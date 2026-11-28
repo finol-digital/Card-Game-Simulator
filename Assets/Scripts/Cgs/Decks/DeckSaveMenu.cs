@@ -35,7 +35,6 @@ namespace Cgs.Decks
 
         [SerializeField] InputField nameInputField;
         [SerializeField] TMP_Text textOutputArea;
-        [SerializeField] Button printPdfButton;
 
         private UnityDeck _currentDeck;
         private OnNameChangeDelegate _nameChangeCallback;
@@ -63,9 +62,6 @@ namespace Cgs.Decks
             _doesAutoOverwrite = overwrite;
             nameInputField.text = _currentDeck.Name;
             textOutputArea.text = _currentDeck.ToString();
-#if UNITY_WEBGL
-            printPdfButton.interactable = false;
-#endif
         }
 
         private void InputFocus(InputAction.CallbackContext callbackContext)
@@ -107,6 +103,10 @@ namespace Cgs.Decks
         {
             _currentDeck.Name = nameInputField.text;
             var deck = _currentDeck;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!_isPrinting)
+                StartCoroutine(PrintBrowserPdf(deck));
+#else
             Uri pdfUri = null;
             try
             {
@@ -114,10 +114,55 @@ namespace Cgs.Decks
             }
             catch (Exception e)
             {
-                Debug.LogError(DeckPrintErrorMessage + e.Message + e.StackTrace);
-                CardGameManager.Instance.Messenger.Show(UiMessage.With("errors.deck.print", DeckPrintErrorMessage + e.Message, ("detail", e.Message)));
+                ShowPrintError(e);
             }
 
+            OpenPrintedPdf(pdfUri);
+#endif
+        }
+
+        private static void ShowPrintError(Exception e)
+        {
+            Debug.LogError(DeckPrintErrorMessage + e.Message + e.StackTrace);
+            CardGameManager.Instance.Messenger.Show(UiMessage.With("errors.deck.print",
+                DeckPrintErrorMessage + e.Message, ("detail", e.Message)));
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private bool _isPrinting;
+
+        // Web builds free memory only between frames, so print one new card image per frame.
+        private System.Collections.IEnumerator PrintBrowserPdf(UnityDeck deck)
+        {
+            _isPrinting = true;
+            Uri pdfUri = null;
+            var export = deck.PrintJpegPdfAcrossFrames(uri => pdfUri = uri);
+            while (true)
+            {
+                try
+                {
+                    if (!export.MoveNext())
+                        break;
+                }
+                catch (Exception e)
+                {
+                    _isPrinting = false;
+                    ShowPrintError(e);
+                    OpenPrintedPdf(null);
+                    yield break;
+                }
+
+                yield return export.Current;
+            }
+
+            _isPrinting = false;
+            OpenPrintedPdf(pdfUri);
+        }
+
+#endif
+
+        private void OpenPrintedPdf(Uri pdfUri)
+        {
             if (pdfUri == null || !pdfUri.IsAbsoluteUri)
             {
                 Debug.LogError(DeckPrintOpenErrorMessage);
@@ -152,6 +197,17 @@ namespace Cgs.Decks
                     CardGameManager.Instance.Messenger.Show(UiMessage.With("errors.check.path", DeckPrintOpenPathErrorMessage + pdfUri.LocalPath, ("detail", pdfUri.LocalPath)));
                 }
             }, false);
+#elif UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                BrowserFileBrowser.Download(pdfUri.LocalPath);
+            }
+            catch (IOException e)
+            {
+                Debug.LogError(DeckPrintOpenPathErrorMessage + e.Message);
+                CardGameManager.Instance.Messenger.Show(UiMessage.With("errors.check.path",
+                    DeckPrintOpenPathErrorMessage + e.Message, ("detail", e.Message)));
+            }
 #elif UNITY_ANDROID && !UNITY_EDITOR
             StartCoroutine(OpenPdf(pdfUri));
 #elif UNITY_IOS && !UNITY_EDITOR
@@ -264,6 +320,10 @@ namespace Cgs.Decks
 
         protected void OnDisable()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Closing the menu stops its coroutines, including a print in progress
+            _isPrinting = false;
+#endif
             InputSystem.actions.FindAction(Tags.SubMenuFocusNext).performed -= InputFocus;
             InputSystem.actions.FindAction(Tags.SubMenuPaste).performed -= InputPaste;
             InputSystem.actions.FindAction(Tags.SubMenuCopyShare).performed -= InputCopyShare;
