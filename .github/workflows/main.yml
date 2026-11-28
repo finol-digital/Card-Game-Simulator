@@ -689,8 +689,9 @@ jobs:
   deployToAmazon:
     name: Deploy to Amazon
     runs-on: ubuntu-latest
-    needs: buildWithLinux
-    if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
+    needs: [tests, buildWithLinux]
+    # Release builds go live. PR builds only produce an APK for Live App Testing, which Amazon's API cannot target.
+    if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
     steps:
       - name: Pre-pull Unity Docker image
         run: |
@@ -759,7 +760,19 @@ jobs:
         env:
           RELEASE_NOTES: ${{ github.event.release.body }}
         run: echo "$RELEASE_NOTES" > fastlane/metadata/android/en-US/changelogs/default.txt
+      - name: Summarize Live App Testing Upload
+        if: needs.tests.outputs.isPr == 'true' && github.event.action != 'published'
+        env:
+          RUN_URL: ${{ format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
+        run: |
+          {
+            echo "### Amazon Live App Testing"
+            echo "Amazon has no API for Live App Testing, so add this build to the test by hand:"
+            echo "1. Download the **Android.apk** artifact from [this run]($RUN_URL)."
+            echo "2. In the [Amazon Developer Console](https://developer.amazon.com/apps-and-games/console/apps/list.html), open Card Game Simulator > Live App Testing, add a new version to the preview test, upload the APK, and submit the test."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Setup Ruby
+        if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
         uses: ruby/setup-ruby@78c62f2208e480ce3d5ae4dfd9b9e181acf48b63 # v1
         env:
           # The default ~/.cache/gem directory may be unwritable after the Unity build.
@@ -768,6 +781,7 @@ jobs:
           ruby-version: 3.4
           bundler-cache: true
       - name: Upload to Amazon
+        if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
         env:
           GEM_SPEC_CACHE: ${{ runner.temp }}/amazon-gem-specs
           AMAZON_CLIENT_ID: ${{ secrets.AMAZON_CLIENT_ID }}
@@ -1071,8 +1085,9 @@ jobs:
   deployToMicrosoftStore:
     name: Deploy to the Microsoft Store
     runs-on: windows-2022
-    needs: buildWSAPlayer
-    if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
+    needs: [tests, buildWSAPlayer]
+    # Release builds go to the public listing. PR builds go to the preview package flight.
+    if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -1225,27 +1240,7 @@ jobs:
           RELEASE_NOTES: ${{ github.event.release.body }}
           MSIX_PATH: ${{ format('{0}\Card Game Simulator_{1}.0_x64_bundle_Master.msixupload', 'C:\Card-Game-Simulator.git', needs.buildWSAPlayer.outputs.buildVersion) }}
         run: |
-          function Invoke-MsStoreWithRetry {
-            param(
-              [string]$Name,
-              [scriptblock]$Action,
-              [int]$MaxAttempts = 5
-            )
-            for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
-              if ($attempt -gt 1) {
-                $delaySeconds = 30 * ($attempt - 1)
-                Write-Host "Waiting $delaySeconds seconds before attempt $attempt of $MaxAttempts for $Name..."
-                Start-Sleep -Seconds $delaySeconds
-              }
-              $output = & $Action
-              if ($LASTEXITCODE -eq 0) {
-                return $output
-              }
-              Write-Host "::warning::$Name failed with exit code $LASTEXITCODE (attempt $attempt of $MaxAttempts). Output: $($output | Out-String)"
-            }
-            Write-Host "::error::$Name failed after $MaxAttempts attempts."
-            exit 1
-          }
+          . C:\Card-Game-Simulator.git\msstore\Invoke-MsStoreWithRetry.ps1
           Write-Host "Retrieving current submission metadata for AppId 9N96N5S4W3J0..."
           $rawSubmission = Invoke-MsStoreWithRetry -Name "msstore submission get" -Action { msstore submission get 9N96N5S4W3J0 --verbose }
           $json = $rawSubmission | ConvertFrom-Json -AsHashtable
@@ -1265,6 +1260,20 @@ jobs:
           Invoke-MsStoreWithRetry -Name "msstore submission publish" -Action { msstore submission publish 9N96N5S4W3J0 --verbose } | Write-Host
           Write-Host "Publishing app package: $env:MSIX_PATH"
           Invoke-MsStoreWithRetry -Name "msstore publish" -Action { msstore publish $env:MSIX_PATH -id 9N96N5S4W3J0 --verbose } | Write-Host
+      - name: Publish App Package to the Preview Package Flight
+        if: needs.tests.outputs.isPr == 'true' && github.event.action != 'published'
+        shell: pwsh
+        env:
+          MICROSOFT_STORE_FLIGHT_ID: ${{ secrets.MICROSOFT_STORE_FLIGHT_ID }}
+          MSIX_PATH: ${{ format('{0}\Card Game Simulator_{1}.0_x64_bundle_Master.msixupload', 'C:\Card-Game-Simulator.git', needs.buildWSAPlayer.outputs.buildVersion) }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:MICROSOFT_STORE_FLIGHT_ID)) {
+            Write-Host "::error title=Missing package flight::Set the MICROSOFT_STORE_FLIGHT_ID secret to the Partner Center package flight ID for preview builds."
+            exit 1
+          }
+          . C:\Card-Game-Simulator.git\msstore\Invoke-MsStoreWithRetry.ps1
+          Write-Host "Publishing app package to package flight: $env:MSIX_PATH"
+          Invoke-MsStoreWithRetry -Name "msstore publish to flight" -Action { msstore publish $env:MSIX_PATH -id 9N96N5S4W3J0 --flightId $env:MICROSOFT_STORE_FLIGHT_ID --verbose } | Write-Host
 
   announceReleaseToSocialMedia:
     name: Announce Release to Social Media
