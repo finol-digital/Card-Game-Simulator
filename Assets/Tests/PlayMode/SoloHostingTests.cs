@@ -213,17 +213,17 @@ namespace Tests.PlayMode
                 : null, "for a player who joins");
         }
 
-        private static Dictionary<CgsNetPlayable, string> Snapshot(PlayController controller) =>
+        private static Dictionary<CgsNetPlayable, (string Description, Vector2 Position)> Snapshot(
+            PlayController controller) =>
             controller.PlayAreaCardZone.GetComponentsInChildren<CgsNetPlayable>()
                 .Where(playable => playable != controller.PlayAreaCardZone)
-                .ToDictionary(playable => playable, Describe);
+                .ToDictionary(playable => playable, playable => (Describe(playable), playable.Position));
 
+        // Positions are compared separately, with a tolerance: synchronizing them can change their last digits, and
+        // rounding them to whole units here could flip at a half unit.
         private static string Describe(CgsNetPlayable playable)
         {
-            // Whole units: a position can differ in its last float digits after a round trip through the network
-            var position = playable.Position;
-            var pose = $"{playable.GetType().Name} at ({position.x:F0}, {position.y:F0}) " +
-                       $"turned {playable.Rotation.eulerAngles.z:F0}";
+            var pose = $"{playable.GetType().Name} turned {playable.Rotation.eulerAngles.z:F0}";
             return playable switch
             {
                 CardStack stack => $"{pose} named {stack.Name}, faceup {stack.IsTopFaceup}: " +
@@ -237,14 +237,17 @@ namespace Tests.PlayMode
             };
         }
 
-        private static void AssertSameTable(Dictionary<CgsNetPlayable, string> table,
+        private static void AssertSameTable(Dictionary<CgsNetPlayable, (string Description, Vector2 Position)> table,
             Func<CgsNetPlayable, CgsNetPlayable> find, string where)
         {
-            foreach (var (playable, description) in table)
+            foreach (var (playable, (description, position)) in table)
             {
                 var found = find(playable);
                 Assert.IsNotNull(found, $"{description} is missing {where}");
                 Assert.AreEqual(description, Describe(found), $"The table changed {where}");
+                // Synchronized positions can lose precision: half floats step by 1 unit between 1024 and 2048
+                Assert.LessOrEqual(Vector2.Distance(position, found.Position), 1f,
+                    $"{description} moved {where} from {position} to {found.Position}");
             }
         }
 
