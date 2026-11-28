@@ -20,9 +20,11 @@ One-time setup:
 
 Each develop→main PR (and each later push to `develop` while that PR is open) submits the `.msixupload` to the flight. Flight submissions go through certification just like releases, so a build can take hours to reach testers. If a submission fails because the previous flight submission is still in certification, wait for it to finish or cancel it in Partner Center, then re-run the job.
 
-To test, sign in to the Microsoft Store on Windows with an account from the group. The store offers the flight build as an update.
+To test, sign in to the Microsoft Store on Windows with an account from the group. The store offers the flight build as an update when it is newer than the installed version. The Store never downgrades an installation. A tester who already has a newer public build gets nothing until the next develop→main PR publishes a newer flight package.
 
-Flight members always get the flight's packages, never the public submission, even after a release ships with a higher version. Testers stay on the last preview build until the next develop→main PR updates the flight. To return a tester to public releases, remove them from the flight group, or delete the flight. Once a higher-version public package is available, they get it as an update.
+Flight members always get the flight's packages, never the public submission, even after a release ships with a higher version. Testers stay on the last preview build until the next develop→main PR updates the flight. To return a tester to public releases, remove them from the flight group. Once a higher-version public package is available, they get it as an update.
+
+Deleting the flight also returns all testers to public releases, but `MICROSOFT_STORE_FLIGHT_ID` would still hold the deleted flight's ID, and the next preview publish would fail. Before the next develop→main PR, create a new flight, copy its ID, and update the secret.
 
 ## Amazon Live App Testing
 
