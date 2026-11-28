@@ -108,6 +108,38 @@ namespace Tests.PlayMode
             }
         }
 
+        [Test]
+        public void DeckExportYieldsAFrameForEachNewImage()
+        {
+            var game = new UnityCardGame(null, "jpeg_pdf_frames_" + Guid.NewGuid())
+            {
+                CardProperties = new List<PropertyDef>(), CardSize = new Float2(2.5f, 3.5f)
+            };
+            try
+            {
+                var ace = CardWithImage(game, "ace", new Color32(255, 0, 0, 255));
+                var king = CardWithImage(game, "king", new Color32(0, 0, 255, 255));
+                var deck = new UnityDeck(game, "Deck #1", DeckFileType.Txt,
+                    new List<UnityCard> { ace, king, ace, king, ace });
+
+                Uri printed = null;
+                var export = deck.PrintJpegPdfAcrossFrames(uri => printed = uri);
+                var frames = 0;
+                while (export.MoveNext())
+                    frames++;
+
+                Assert.AreEqual(2, frames, "Web builds can free each new image's buffers before the next one.");
+                Assert.IsNotNull(printed);
+                Assert.IsTrue(File.Exists(printed.LocalPath), "A # in the deck name stays in the file path.");
+                Assert.AreEqual(2, Regex.Matches(Latin1(File.ReadAllBytes(printed.LocalPath)), "/Subtype /Image").Count);
+            }
+            finally
+            {
+                if (Directory.Exists(game.GameDirectoryPath))
+                    Directory.Delete(game.GameDirectoryPath, true);
+            }
+        }
+
         private static UnityCard CardWithImage(UnityCardGame game, string id, Color32 color)
         {
             var card = new UnityCard(game, id, id, Set.DefaultCode, new Dictionary<string, PropertyDefValuePair>(),

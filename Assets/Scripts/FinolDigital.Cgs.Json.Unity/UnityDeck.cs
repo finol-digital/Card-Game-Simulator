@@ -447,6 +447,24 @@ namespace FinolDigital.Cgs.Json.Unity
         // NOTE: CAN THROW EXCEPTION
         public Uri PrintJpegPdf()
         {
+            Uri printed = null;
+            var export = PrintJpegPdfAcrossFrames(uri => printed = uri);
+            while (export.MoveNext())
+            {
+                // Run every step now; callers that can wait a frame per image use PrintJpegPdfAcrossFrames.
+            }
+
+            return printed;
+        }
+
+        /// <summary>
+        /// Prints the deck as a JPEG-based PDF, yielding a frame after each newly decoded image. Web builds collect
+        /// garbage only between frames, so this lets each image's decoding buffers be freed before the next one.
+        /// </summary>
+        public System.Collections.IEnumerator PrintJpegPdfAcrossFrames(Action<Uri> printed)
+        {
+            if (printed == null)
+                throw new ArgumentNullException(nameof(printed));
             if (!Directory.Exists(PrintPdfDirectory))
                 Directory.CreateDirectory(PrintPdfDirectory);
 
@@ -466,7 +484,10 @@ namespace FinolDigital.Cgs.Json.Unity
 
                 var imageFilePath = _cards[cardNumber].ImageFilePath;
                 if (!pdf.HasImage(imageFilePath))
+                {
                     AddJpegImage(pdf, imageFilePath);
+                    yield return null;
+                }
 
                 var slot = cardNumber % cardsPerPage;
                 pdf.DrawImage(imageFilePath,
@@ -479,7 +500,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 pdf.AddPage();
             pdf.Save(PrintPdfFilePath);
             // Deck names can contain URI characters such as #, so build the URI from the path itself.
-            return new Uri(Path.GetFullPath(PrintPdfFilePath));
+            printed(new Uri(Path.GetFullPath(PrintPdfFilePath)));
         }
 
         // JPEG has no transparency, so show transparent areas as white paper. Export runs within one frame, and Web
