@@ -15,8 +15,9 @@ One-time setup:
 
 1. In Partner Center, open the Card Game Simulator app (`9N96N5S4W3J0`) and choose **Package flights > New package flight**. The Package flights section only appears once the app has a published submission.
 2. Name the flight `Preview`. Create a known user group, for example `CGS Preview`, add the Microsoft account email of each tester, select the group, and save.
-3. Copy the flight ID. Either take it from the flight's Partner Center URL, or run `msstore flights list 9N96N5S4W3J0` with the CLI configured for the same seller.
-4. Add the flight ID to the repository as the Actions secret `MICROSOFT_STORE_FLIGHT_ID`. If the secret is missing, the flight step fails with a clear error.
+3. Partner Center then opens a draft submission for the new flight. Do not add packages to it. Delete that draft instead: open the flight's in-progress submission and choose **Delete**. The Store CLI cannot upload into a submission created in Partner Center, and it fails with "Retrieved a submission that was created in Partner Center". If someone later starts a flight submission in Partner Center, delete it the same way before the next preview publish.
+4. Copy the flight ID. Either take it from the flight's Partner Center URL, or run `msstore flights list 9N96N5S4W3J0` with the CLI configured for the same seller.
+5. Add the flight ID to the repository as the Actions secret `MICROSOFT_STORE_FLIGHT_ID`. If the secret is missing, the flight step fails with a clear error.
 
 Each develop→main PR (and each later push to `develop` while that PR is open) submits the `.msixupload` to the flight. Flight submissions go through certification just like releases, so a build can take hours to reach testers. If a submission fails because the previous flight submission is still in certification, wait for it to finish or cancel it in Partner Center, then re-run the job.
 
