@@ -639,6 +639,7 @@ GameObject:
   - component: {fileID: 3475859695529778832}
   - component: {fileID: 3475859695529778837}
   - component: {fileID: 2478768440402080412}
+  - component: {fileID: 6187310154923874401}
   m_Layer: 5
   m_Name: Card Drawer
   m_TagString: Untagged
@@ -646,6 +647,19 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &6187310154923874401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3475859695529778834}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29e5f42c2967f4040977bc18d0b016e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isBlocker: 1
 --- !u!224 &3475859695529778835
 RectTransform:
   m_ObjectHideFlags: 0
@@ -757,6 +771,7 @@ MonoBehaviour:
   - {fileID: 4395455572271736059}
   - {fileID: 2579611708363832797}
   - {fileID: 7249797241551894050}
+  - {fileID: 6187310154923874401}
   contentCardZone: {fileID: 2576783282754660735}
   contentLayoutGroup: {fileID: 2576730129877765025}
   nameLabel: {fileID: 5810782456423762137}
