@@ -32,6 +32,8 @@ namespace Cgs.Play.Multiplayer
 
         internal const string SignInFailedMessage = "[CgsNet] Sign in anonymously failed: ";
 
+        private const string StartHostFailedDetail = "The host could not start.";
+
         private const int DefaultPort = 7777;
         private const int MaxPlayers = 10;
         private const string RelayClientDisconnectedErrorMessage = "The network client disconnected before joining the host.";
@@ -206,9 +208,10 @@ namespace Cgs.Play.Multiplayer
             finally
             {
                 IsSpawningSceneObjects = false;
+                // Also when hosting fails or throws, so no hand or viewer card stays spawned or tracked
+                CgsNetPlayable.DespawnLocalViews();
             }
 
-            CgsNetPlayable.DespawnLocalViews();
             return isStarted;
         }
 
@@ -287,8 +290,16 @@ namespace Cgs.Play.Multiplayer
 #if UNITY_WEBGL && !UNITY_EDITOR
             Transport.UseWebSockets = true;
 #endif
-            StartHost();
+            var isHosting = StartHost();
             IsStartingHost = false;
+            if (!isHosting)
+            {
+                // Without a host, a lobby would list a game that no one can join
+                Debug.LogError(GenericConnectionErrorMessage + StartHostFailedDetail);
+                CardGameManager.Instance.Messenger.Show(UiMessage.With("errors.connection",
+                    GenericConnectionErrorMessage + StartHostFailedDetail, ("detail", StartHostFailedDetail)));
+                yield break;
+            }
 
             yield return null;
 

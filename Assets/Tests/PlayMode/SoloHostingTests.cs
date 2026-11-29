@@ -238,16 +238,25 @@ namespace Tests.PlayMode
             Assert.IsFalse(controller.Drawer.GetComponentsInChildren<CardModel>().Any(cardModel => cardModel.IsSpawned),
                 "Cards in the hand are not shared when hosting starts");
 
-            // As a drag that ends over the table does: the card leaves the hand and the table adds it
+            var player = CgsNetManager.Instance.LocalPlayer;
+            var handCount = player.HandCards[0].Count;
+
+            // As a drag that ends over the table does (CardModel.FinishMovingToPlaceHolder): the card moves to the table,
+            // the hand removes it, and the table adds it
+            var handZone = handCard.ParentCardZone;
             handCard.transform.SetParent(controller.PlayAreaCardZone.transform, false);
+            handZone.OnRemove(handCard);
             controller.PlayAreaCardZone.OnAdd(handCard);
             for (var frame = 0; frame < 120; frame++)
                 yield return null;
 
             var placed = controller.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
                 .Where(cardModel => cardModel.transform.parent == controller.PlayAreaCardZone.transform).ToList();
-            Assert.IsTrue(placed.Any(cardModel => cardModel.Id == cardId && cardModel.IsSpawned),
-                "The card lands on the hosted table");
+            Assert.AreEqual(1, placed.Count(cardModel => cardModel.Id == cardId && cardModel.IsSpawned),
+                "The card lands on the hosted table once");
+            Assert.AreEqual(handCount - 1, player.HandCards[0].Count, "The hand no longer has the card");
+            Assert.AreEqual(handCount - 1, controller.Drawer.GetComponentsInChildren<CardModel>().Length,
+                "The drawer no longer shows the card");
         }
 
         private static Dictionary<CgsNetPlayable, (string Description, Vector2 Position)> Snapshot(
