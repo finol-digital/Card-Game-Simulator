@@ -57,8 +57,10 @@ namespace Cgs.CardGameView
 
         public void OnDrop(PointerEventData eventData)
         {
+            // The event system and PostDragPlayable can both deliver the same drop,
+            // so a card that a drop has already consumed must not be added again
             var cardModel = CardModel.GetPointerDrag(eventData);
-            if (cardModel == null
+            if (cardModel == null || cardModel.ToDelete
                 || cardModel.ParentCardZone != null && cardModel.ParentCardZone.Type != CardZoneType.Area
                 || cardModel.PlaceHolderCardZone != null && cardModel.PlaceHolderCardZone.Type != CardZoneType.Area
                 || cardModel.gameObject == gameObject)

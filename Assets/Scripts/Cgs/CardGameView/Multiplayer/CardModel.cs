@@ -512,7 +512,8 @@ namespace Cgs.CardGameView.Multiplayer
                 return;
             }
 
-            if (DropTarget != null && DropTarget.gameObject != gameObject)
+            // A drop that the event system already delivered has consumed this card
+            if (!ToDelete && DropTarget != null && DropTarget.gameObject != gameObject)
             {
                 var dropTargetCardModel = DropTarget.GetComponent<CardModel>();
 

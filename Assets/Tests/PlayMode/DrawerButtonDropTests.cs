@@ -104,7 +104,12 @@ namespace Tests.PlayMode
                 var handCount = controller.Drawer.GetLocalHandCardIds()[0].Count;
 
                 yield return DragAndDrop(tableCard, control.gameObject);
-                for (var frame = 0; frame < 60; frame++)
+                for (var frame = 0; frame < TimeoutFrames && !(TableCards(controller).Count == 0 &&
+                         controller.Drawer.GetLocalHandCardIds()[0].Count > handCount &&
+                         CgsNetManager.Instance.LocalPlayer.HandCards[0].Count > handCount); frame++)
+                    yield return null;
+                // A second delivery of the same drop would come right after the first
+                for (var frame = 0; frame < 10; frame++)
                     yield return null;
 
                 Assert.IsEmpty(TableCards(controller), $"The card dropped on the {controlName} left the table");
@@ -186,13 +191,21 @@ namespace Tests.PlayMode
             ExecuteEvents.Execute(eventData.pointerDrag, eventData, ExecuteEvents.dragHandler);
             yield return null;
 
+            // As the input module does, deliver hover and drop to what the raycast hits first under the pointer
             eventData.position = RectTransformUtility.WorldToScreenPoint(null, target.transform.position);
-            Hover(eventData, target);
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(eventData, hits);
+            var hit = hits.Select(result => result.gameObject)
+                .FirstOrDefault(hitObject => !hitObject.transform.IsChildOf(eventData.pointerDrag.transform));
+            Assert.IsNotNull(hit, $"The pointer is over the {target.name}");
+            Assert.IsTrue(hit.transform.IsChildOf(target.transform),
+                $"The pointer is over the {target.name}, not {hit.name}");
+            Hover(eventData, hit);
             ExecuteEvents.Execute(eventData.pointerDrag, eventData, ExecuteEvents.dragHandler);
             yield return null;
 
             ExecuteEvents.Execute(eventData.pointerPress, eventData, ExecuteEvents.pointerUpHandler);
-            ExecuteEvents.ExecuteHierarchy(target, eventData, ExecuteEvents.dropHandler);
+            ExecuteEvents.ExecuteHierarchy(hit, eventData, ExecuteEvents.dropHandler);
             ExecuteEvents.Execute(eventData.pointerDrag, eventData, ExecuteEvents.endDragHandler);
             eventData.dragging = false;
             eventData.pointerDrag = null;
