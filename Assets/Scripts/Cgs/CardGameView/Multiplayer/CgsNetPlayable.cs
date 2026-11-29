@@ -86,6 +86,22 @@ namespace Cgs.CardGameView.Multiplayer
         // Set while the host spawns an object that was created before hosting started
         private bool _isSpawningWithLocalState;
 
+        // When hosting starts, Netcode spawns every network object already in the scene, including the cards shown
+        // only to this player in a hand or a stack viewer. Those are never shared, so they keep their local state and
+        // are despawned again as soon as hosting has started.
+        private static readonly List<CgsNetPlayable> LocalViews = new();
+
+        private bool IsOnTable => PlayController.Instance != null &&
+                                  transform.IsChildOf(PlayController.Instance.PlayAreaCardZone.transform);
+
+        /// <summary>Despawns the hand and viewer cards that Netcode spawned as hosting started.</summary>
+        internal static void DespawnLocalViews()
+        {
+            foreach (var playable in LocalViews.Where(playable => playable != null && playable.IsSpawned))
+                playable.MyNetworkObject.Despawn(false);
+            LocalViews.Clear();
+        }
+
         /// <summary>
         /// Spawns this playable, which was created before hosting started, keeping its local state, so that players
         /// who join see it as it is. Only the host calls this.
@@ -310,6 +326,12 @@ namespace Cgs.CardGameView.Multiplayer
         public override void OnNetworkSpawn()
         {
             CgsNetDiagnostics.Record("object-spawn", this);
+            if (IsServer && CgsNetManager.IsSpawningSceneObjects && !IsOnTable)
+            {
+                LocalViews.Add(this);
+                return;
+            }
+
             if (transform.parent == null)
                 ParentTo(Container == null ? PlayController.Instance.PlayAreaCardZone.transform : Container.transform);
 

@@ -211,6 +211,43 @@ namespace Tests.PlayMode
             AssertSameTable(table, playable => replicas.TryGetValue(playable.NetworkObjectId, out var replica)
                 ? replica.GetComponent<CgsNetPlayable>()
                 : null, "for a player who joins");
+            Assert.AreEqual(table.Keys.OfType<CardModel>().Count(),
+                replicas.Values.Count(replica => replica.GetComponent<CardModel>() != null),
+                "A player who joins gets the cards on the table, but not the cards in the host's hand");
+        }
+
+        [UnityTest]
+        public IEnumerator ACardDraggedFromTheHandAfterHostingLandsOnTheTable()
+        {
+            yield return OpenSoloTable();
+            yield return DealStartingHand(() => { });
+            for (var frame = 0; frame < TimeoutFrames && !IsHosting; frame++)
+            {
+                AnswerStartPrompts();
+                yield return null;
+            }
+
+            Assert.IsTrue(IsHosting, "The solo table is hosted");
+            for (var frame = 0; frame < 10; frame++)
+                yield return null;
+
+            var controller = PlayController.Instance;
+            var handCard = controller.Drawer.GetComponentsInChildren<CardModel>().First();
+            var cardId = handCard.Id;
+            Assert.IsNotEmpty(cardId, "The hand card keeps its card");
+            Assert.IsFalse(controller.Drawer.GetComponentsInChildren<CardModel>().Any(cardModel => cardModel.IsSpawned),
+                "Cards in the hand are not shared when hosting starts");
+
+            // As a drag that ends over the table does: the card leaves the hand and the table adds it
+            handCard.transform.SetParent(controller.PlayAreaCardZone.transform, false);
+            controller.PlayAreaCardZone.OnAdd(handCard);
+            for (var frame = 0; frame < 120; frame++)
+                yield return null;
+
+            var placed = controller.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
+                .Where(cardModel => cardModel.transform.parent == controller.PlayAreaCardZone.transform).ToList();
+            Assert.IsTrue(placed.Any(cardModel => cardModel.Id == cardId && cardModel.IsSpawned),
+                "The card lands on the hosted table");
         }
 
         private static Dictionary<CgsNetPlayable, (string Description, Vector2 Position)> Snapshot(

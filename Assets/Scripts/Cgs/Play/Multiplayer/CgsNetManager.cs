@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+using Cgs.CardGameView.Multiplayer;
 using Cgs.Localization;
 using System;
 using System.Collections;
@@ -190,10 +191,25 @@ namespace Cgs.Play.Multiplayer
             return _servicesInitialization;
         }
 
+        /// <summary>Whether hosting is starting now, while Netcode spawns the network objects already in the scene.</summary>
+        internal static bool IsSpawningSceneObjects { get; private set; }
+
         public new bool StartHost()
         {
             gameObject.GetOrAddComponent<GameContentNetwork>();
-            return base.StartHost();
+            bool isStarted;
+            IsSpawningSceneObjects = true;
+            try
+            {
+                isStarted = base.StartHost();
+            }
+            finally
+            {
+                IsSpawningSceneObjects = false;
+            }
+
+            CgsNetPlayable.DespawnLocalViews();
+            return isStarted;
         }
 
         public new bool StartClient()
