@@ -283,13 +283,21 @@ jobs:
         # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
         # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
         run: |
-          description=$(git describe --long --tags --always HEAD)
-          if [[ ! $description =~ ^v?([0-9.]+)-([0-9]+)-g[0-9a-f]+ ]]; then
-            echo "::error::Cannot derive a semantic version from '$description'"
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
             exit 1
           fi
-          IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-          if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
           echo "Version of this PR build: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
@@ -401,13 +409,21 @@ jobs:
         # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
         # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
         run: |
-          description=$(git describe --long --tags --always HEAD)
-          if [[ ! $description =~ ^v?([0-9.]+)-([0-9]+)-g[0-9a-f]+ ]]; then
-            echo "::error::Cannot derive a semantic version from '$description'"
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
             exit 1
           fi
-          IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-          if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
           echo "Version of this PR build: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
@@ -487,13 +503,21 @@ jobs:
         # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
         # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
         run: |
-          description=$(git describe --long --tags --always HEAD)
-          if [[ ! $description =~ ^v?([0-9.]+)-([0-9]+)-g[0-9a-f]+ ]]; then
-            echo "::error::Cannot derive a semantic version from '$description'"
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
             exit 1
           fi
-          IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-          if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
           echo "Version of this PR build: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
@@ -792,13 +816,21 @@ jobs:
         # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
         # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
         run: |
-          description=$(git describe --long --tags --always HEAD)
-          if [[ ! $description =~ ^v?([0-9.]+)-([0-9]+)-g[0-9a-f]+ ]]; then
-            echo "::error::Cannot derive a semantic version from '$description'"
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
             exit 1
           fi
-          IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-          if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
           echo "Version of this PR build: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
@@ -1040,13 +1072,21 @@ jobs:
         # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
         # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
         run: |
-          description=$(git describe --long --tags --always HEAD)
-          if [[ ! $description =~ ^v?([0-9.]+)-([0-9]+)-g[0-9a-f]+ ]]; then
-            echo "::error::Cannot derive a semantic version from '$description'"
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
             exit 1
           fi
-          IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-          if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
           echo "Version of this PR build: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
@@ -1173,13 +1213,21 @@ jobs:
         # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
         # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
         run: |
-          description=$(git describe --long --tags --always HEAD)
-          if [[ ! $description =~ ^v?([0-9.]+)-([0-9]+)-g[0-9a-f]+ ]]; then
-            echo "::error::Cannot derive a semantic version from '$description'"
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
             exit 1
           fi
-          IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-          if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
           echo "Version of this PR build: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
