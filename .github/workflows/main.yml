@@ -280,6 +280,8 @@ jobs:
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
         env:
+          # The builder versions GITHUB_SHA, which for a PR is the merge commit that the checkout above skips
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
@@ -380,6 +382,8 @@ jobs:
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
         env:
+          # The builder versions GITHUB_SHA, which for a PR is the merge commit that the checkout above skips
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
@@ -448,6 +452,8 @@ jobs:
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
         env:
+          # The builder versions GITHUB_SHA, which for a PR is the merge commit that the checkout above skips
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
@@ -735,6 +741,8 @@ jobs:
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
         env:
+          # The builder versions GITHUB_SHA, which for a PR is the merge commit that the checkout above skips
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
@@ -966,6 +974,8 @@ jobs:
         timeout-minutes: 45
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
         env:
+          # The builder versions GITHUB_SHA, which for a PR is the merge commit that the checkout above skips
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
@@ -1081,6 +1091,8 @@ jobs:
         timeout-minutes: 45
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
         env:
+          # The builder versions GITHUB_SHA, which for a PR is the merge commit that the checkout above skips
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
