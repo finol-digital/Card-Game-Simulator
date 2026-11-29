@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+using Cgs.CardGameView.Multiplayer;
 using Cgs.Localization;
 using System;
 using System.Collections;
@@ -30,6 +31,8 @@ namespace Cgs.Play.Multiplayer
             "[CgsNet] ERROR: Exception thrown when attempting to connect to Server! Exception: ";
 
         internal const string SignInFailedMessage = "[CgsNet] Sign in anonymously failed: ";
+
+        private const string StartHostFailedDetail = "The host could not start.";
 
         private const int DefaultPort = 7777;
         private const int MaxPlayers = 10;
@@ -190,10 +193,26 @@ namespace Cgs.Play.Multiplayer
             return _servicesInitialization;
         }
 
+        /// <summary>Whether hosting is starting now, while Netcode spawns the network objects already in the scene.</summary>
+        internal static bool IsSpawningSceneObjects { get; private set; }
+
         public new bool StartHost()
         {
             gameObject.GetOrAddComponent<GameContentNetwork>();
-            return base.StartHost();
+            bool isStarted;
+            IsSpawningSceneObjects = true;
+            try
+            {
+                isStarted = base.StartHost();
+            }
+            finally
+            {
+                IsSpawningSceneObjects = false;
+                // Also when hosting fails or throws, so no hand or viewer card stays spawned or tracked
+                CgsNetPlayable.DespawnLocalViews();
+            }
+
+            return isStarted;
         }
 
         public new bool StartClient()
@@ -271,8 +290,16 @@ namespace Cgs.Play.Multiplayer
 #if UNITY_WEBGL && !UNITY_EDITOR
             Transport.UseWebSockets = true;
 #endif
-            StartHost();
+            var isHosting = StartHost();
             IsStartingHost = false;
+            if (!isHosting)
+            {
+                // Without a host, a lobby would list a game that no one can join
+                Debug.LogError(GenericConnectionErrorMessage + StartHostFailedDetail);
+                CardGameManager.Instance.Messenger.Show(UiMessage.With("errors.connection",
+                    GenericConnectionErrorMessage + StartHostFailedDetail, ("detail", StartHostFailedDetail)));
+                yield break;
+            }
 
             yield return null;
 

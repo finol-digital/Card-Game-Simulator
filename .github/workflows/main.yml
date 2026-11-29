@@ -250,6 +250,8 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
+          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
@@ -348,6 +350,8 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
+          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
@@ -418,6 +422,8 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
+          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
@@ -699,6 +705,8 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
+          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
@@ -923,6 +931,8 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
+          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
@@ -1038,6 +1048,8 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
+          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
