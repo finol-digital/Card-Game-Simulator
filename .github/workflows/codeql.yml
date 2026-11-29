@@ -82,6 +82,9 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
+      # The container runs as root, so Git rejects the runner-owned checkout unless it is trusted.
+      - name: Trust Workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Cache Library
         uses: actions/cache@v6
         with:
@@ -130,7 +133,8 @@ jobs:
       - name: Build Solution
         env:
           FrameworkPathOverride: /opt/unity/Editor/Data/MonoBleedingEdge/
-        run: dotnet build "$SOLUTION" -p:UseSharedCompilation=false
+        # Unity references cause thousands of harmless assembly-version conflict warnings (MSB3277).
+        run: dotnet build "$SOLUTION" -p:UseSharedCompilation=false -warnAsMessage:MSB3277
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
