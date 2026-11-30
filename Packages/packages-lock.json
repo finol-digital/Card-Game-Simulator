@@ -8,7 +8,7 @@
       "hash": "65aa6b13a629ff91b45e20bfb1543f8839aad75b"
     },
     "com.kyrylokuzyk.primetween": {
-      "version": "1.5.2",
+      "version": "1.5.3",
       "depth": 0,
       "source": "registry",
       "dependencies": {},
@@ -166,7 +166,7 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.pipeline": {
-      "version": "1.0.0-pre.1",
+      "version": "1.0.1",
       "depth": 0,
       "source": "registry",
       "dependencies": {
@@ -267,7 +267,7 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.services.core": {
-      "version": "1.19.0",
+      "version": "1.19.1",
       "depth": 0,
       "source": "registry",
       "dependencies": {
