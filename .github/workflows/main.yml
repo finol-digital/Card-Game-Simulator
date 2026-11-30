@@ -276,6 +276,30 @@ jobs:
           path: Library
           key: Library-buildLinux-${{ matrix.targetPlatform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-buildLinux-${{ matrix.targetPlatform }}-
+      - name: Version the PR Head
+        id: prVersion
+        if: github.event_name == 'pull_request'
+        shell: bash
+        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
+        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
+            exit 1
+          fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "Version of this PR build: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
@@ -284,6 +308,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
+          version: ${{ steps.prVersion.outputs.version }}
           targetPlatform: ${{ matrix.targetPlatform }}
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           androidExportType: androidAppBundle
@@ -376,6 +402,30 @@ jobs:
         uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
         with:
           preinstalled-runtimes: true
+      - name: Version the PR Head
+        id: prVersion
+        if: github.event_name == 'pull_request'
+        shell: bash
+        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
+        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
+            exit 1
+          fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "Version of this PR build: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
@@ -384,6 +434,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
+          version: ${{ steps.prVersion.outputs.version }}
           targetPlatform: ${{ matrix.targetPlatform }}
           buildProfile: ${{ matrix.buildProfile }}
           buildMethod: Cgs.Editor.BuildCgs.BuildWithProfile
@@ -444,6 +496,30 @@ jobs:
           path: Library
           key: Library-buildMac-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-buildMac-
+      - name: Version the PR Head
+        id: prVersion
+        if: github.event_name == 'pull_request'
+        shell: bash
+        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
+        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
+            exit 1
+          fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "Version of this PR build: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
@@ -452,6 +528,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
+          version: ${{ steps.prVersion.outputs.version }}
           targetPlatform: StandaloneOSX
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           cacheUnityInstallationOnMac: true
@@ -731,6 +809,30 @@ jobs:
           path: Library
           key: Library-buildLinuxAmazon-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-buildLinuxAmazon-
+      - name: Version the PR Head
+        id: prVersion
+        if: github.event_name == 'pull_request'
+        shell: bash
+        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
+        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
+            exit 1
+          fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "Version of this PR build: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: buildStep
         uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
@@ -739,6 +841,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
+          version: ${{ steps.prVersion.outputs.version }}
           targetPlatform: Android
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           androidExportType: androidPackage
@@ -961,6 +1065,30 @@ jobs:
         with:
           unity-version: ${{ env.UNITY_VERSION }}
           module: windows-il2cpp
+      - name: Version the PR Head
+        id: prVersion
+        if: github.event_name == 'pull_request'
+        shell: bash
+        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
+        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
+            exit 1
+          fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "Version of this PR build: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: buildStep
         timeout-minutes: 45
@@ -970,6 +1098,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
+          version: ${{ steps.prVersion.outputs.version }}
           targetPlatform: ${{ matrix.targetPlatform }}
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           customImage: ${{ steps.unityPython.outputs.image }}
@@ -1076,6 +1206,30 @@ jobs:
         with:
           unity-version: ${{ env.UNITY_VERSION }}
           module: universal-windows-platform
+      - name: Version the PR Head
+        id: prVersion
+        if: github.event_name == 'pull_request'
+        shell: bash
+        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
+        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
+            exit 1
+          fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "Version of this PR build: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: build
         timeout-minutes: 45
@@ -1085,6 +1239,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
+          version: ${{ steps.prVersion.outputs.version }}
           targetPlatform: WSAPlayer
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           customImage: ${{ steps.unityPython.outputs.image }}

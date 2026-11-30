@@ -253,6 +253,12 @@ namespace Tests.PlayMode
                 Object.Destroy(manager.gameObject);
             yield return null;
 
+            // The held settings share the project's table databases but have no language yet. A lookup that the
+            // previous menu started must finish loading its table first, or it would find no language and log an error.
+            yield return LocalizationSettings.StringDatabase.GetTableAsync(UiTable);
+            yield return LocalizationSettings.AssetDatabase.GetTableAsync(FontTable);
+            yield return null;
+
             CgsLocaleSelector.CommandLineArgs = () => commandLine == null
                 ? new[] { "Unity" }
                 : new[] { "Unity", "-language=" + commandLine };

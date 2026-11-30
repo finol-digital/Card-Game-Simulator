@@ -23,20 +23,27 @@ namespace Cgs.UI
         private Image _image;
         private Outline _outline;
 
+        private Material _material;
+
         protected void Awake()
         {
             _image = GetComponent<Image>();
             _outline = GetComponent<Outline>();
-        }
-
-        protected void Start()
-        {
             if (_image == null)
                 return;
 
+            // Use an instance from the start, since selection can come before Start, and changing the shared
+            // material would change the material asset itself
             var shader = Shader.Find("Shader Graphs/SelectableShader");
-            if (shader != null)
-                _image.material = new Material(shader);
+            _material = shader != null ? new Material(shader) : new Material(_image.material);
+            _material.hideFlags = HideFlags.DontSave;
+            _image.material = _material;
+        }
+
+        protected void OnDestroy()
+        {
+            if (_material != null)
+                Destroy(_material);
         }
 
         public void OnSelect(BaseEventData eventData)

@@ -47,9 +47,24 @@ namespace Tests.PlayMode
             Assert.AreEqual(AtlasPopulationMode.Dynamic, fallback.atlasPopulationMode,
                 "The Japanese TMP fallback must use a dynamic atlas so glyphs rasterize on demand.");
 
-            foreach (var character in Japanese)
-                Assert.IsTrue(fallback.HasCharacter(character, false, true),
-                    $"TextMeshPro cannot rasterize '{character}' from the Japanese fallback.");
+            // Rasterizing into the fallback itself would add glyphs to the project's font asset, which the Editor
+            // then saves, so rasterize with a temporary font asset that has the fallback's font and atlas settings
+            var copy = TMP_FontAsset.CreateFontAsset(fallback.sourceFontFile, (int)fallback.faceInfo.pointSize,
+                fallback.atlasPadding, fallback.atlasRenderMode, fallback.atlasWidth, fallback.atlasHeight,
+                AtlasPopulationMode.Dynamic, fallback.isMultiAtlasTexturesEnabled);
+            try
+            {
+                foreach (var character in Japanese)
+                    Assert.IsTrue(copy.HasCharacter(character, false, true),
+                        $"TextMeshPro cannot rasterize '{character}' from the Japanese fallback.");
+            }
+            finally
+            {
+                foreach (var texture in copy.atlasTextures)
+                    Object.DestroyImmediate(texture);
+                Object.DestroyImmediate(copy.material);
+                Object.DestroyImmediate(copy);
+            }
         }
 
 #if UNITY_EDITOR
