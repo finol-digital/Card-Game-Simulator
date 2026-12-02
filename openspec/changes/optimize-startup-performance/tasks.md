@@ -30,9 +30,9 @@
 
 ## 4. Defer optional services
 
-- [ ] 4.1 Replace eager `UnityServices.InitializeAsync` with a lazy `EnsureServicesAsync` awaited by the lobby, relay, and authentication entry points; verify by a test that services are uninitialized after launch and that the online lobby flow still works in a manual multiplayer check per `developer-docs/multiplayer-debugging.md`
-- [ ] 4.2 Start LAN discovery only when the lobby or hosting needs it; verify that LAN join still works using the LAN guide
-- [ ] 4.3 Initialize Steam after the first interactive frame and only for Steam builds or when Steam is detected; verify on Steam Deck per `developer-docs/steam-deck-validation.md`, and that a non-Steam desktop build logs no Steam initialization
+- [x] 4.1 Replace eager `UnityServices.InitializeAsync` with a lazy `EnsureServicesAsync` awaited by the lobby, relay, and authentication entry points; verify by a test that services are uninitialized after launch and that the online lobby flow still works in a manual multiplayer check per `developer-docs/multiplayer-debugging.md` (`OptionalServicesTests` covers the uninitialized services; the maintainer validated the online lobby flow on 2026-11-30)
+- [x] 4.2 Start LAN discovery only when the lobby or hosting needs it; verify that LAN join still works using the LAN guide (validated by the maintainer on 2026-11-30)
+- [x] 4.3 Initialize Steam after the first interactive frame and only for Steam builds or when Steam is detected; verify on Steam Deck per `developer-docs/steam-deck-validation.md`, and that a non-Steam desktop build logs no Steam initialization (validated by the maintainer on 2026-11-30 on Steam Deck and on a non-Steam desktop build)
 - [x] 4.4 Evaluate moving the network components out of the `CardGameManager` prefab into a lazily created prefab, and record the measured benefit in design.md; verify that the decision and data are written down
 - [x] 4.5 Re-measure and record results in the guide
 
@@ -54,7 +54,7 @@
 
 ## 8. Fast single-player start
 
-- [ ] 8.1 Make solo hosting non-blocking so the table is playable before host startup begins, converting existing table objects into networked objects when hosting starts; verify with a PlayMode test that a card action succeeds before `StartHost` is called, and with a LAN check that a player joining after decks were loaded and cards moved sees the same table and can act on it
+- [x] 8.1 Make solo hosting non-blocking so the table is playable before host startup begins, converting existing table objects into networked objects when hosting starts; verify with a PlayMode test that a card action succeeds before `StartHost` is called, and with a LAN check that a player joining after decks were loaded and cards moved sees the same table and can act on it (`SoloHostingTests` covers the card action before `StartHost`; the maintainer validated the LAN join on 2026-11-30)
 - [x] 8.2 Benchmark the D5 options (deferred auto-host, offline with host-on-demand, lazy network prefab), record the decision in design.md, and implement it; verify that the decision and data are recorded and, if joinability changes, that the player documentation is updated
 - [x] 8.3 Switch Start Game to an unheld `LoadSceneAsync` and cut PlayGame's first-frame cost (lazy menus and viewers per design D7); verify with PlayMode tests that the Main Menu keeps rendering during the load and that the Start Game → play-screen-loaded milestone improves
 - [ ] 8.4 Only if 8.3 data misses the budget, add the gated additive preload from design D7; verify with PlayMode tests that navigating to Settings, Deck Editor, and Cards Explorer during and after the preload adds no delay and creates no host, decks, scene-reset callbacks, or blocked localization loads
