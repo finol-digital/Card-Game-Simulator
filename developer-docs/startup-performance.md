@@ -172,6 +172,11 @@ Start Game and the first card action, from the play summary's `frames`, judged a
 empty for builds from before it was recorded (1.171.154 and earlier). Runs flagged `gameSwitched`, with a start delay, or with
 a run-file error are excluded from budget statistics.
 
+Keep the screen on and unlocked for the whole set. When a screen blanks or locks, the compositor slows hidden
+windows to about one frame per second, so on GNOME a set run unattended shows frames of about 1000 ms from Start Game
+on. Turn off screen blanking for the set, for example on GNOME by running the harness under
+`gnome-session-inhibit --inhibit idle`, and check that `longestFrameMs` is not about 1000 ms.
+
 ### Desktop (Lenovo IdeaPad Y510P, Linux, Steam Deck direct)
 
 ```bash
@@ -334,10 +339,11 @@ days after that deploy. Record the network type and browser version with the res
   the end, so the phone's normal profile is never changed. The Z Flip 3 web baselines below predate this: their repeat
   visits used a normal tab, and the harness then cleared the site's data from the phone's profile.
 
-On a first visit the Main Menu accepts input while the default games are still downloading, so build 1.171.24
-reports the play phase as failed (`benchmarkGameUnavailable`); use only `launchToMenuMs` from those runs. Builds
-with the change described in [Default games on the web](#default-games-on-the-web) select Standard Playing Cards as
-soon as it has downloaded, so the play phase can be measured on first visits too.
+On a first visit the Main Menu accepts input while the default games are still downloading. Builds up to 1.171.204
+chose Start Game before Standard Playing Cards had downloaded and reported the play phase as failed
+(`benchmarkGameUnavailable`); use only `launchToMenuMs` from those runs. Later builds wait, up to 60 s, until the
+game has downloaded before choosing Start Game (`StartupBenchmark.IsBenchmarkGameDownloading`), so on a first visit
+`startToActionMs` excludes the download and `launchToActionMs` includes it.
 
 #### Compression and caching
 
@@ -759,7 +765,9 @@ Notes:
   reference build. First-install runs used `first_install.py`'s method (an empty `XDG_CONFIG_HOME` per run), so CGS
   had no saved data. On first install, the Main Menu becomes interactive about 5.5 s after the first managed
   callback, because the bundled games are copied before it accepts input; after Start Game, the Play screen takes
-  about 2.1 s to load and the first card action follows about 0.9 s after the table is ready.
+  about 2.1 s to load and the first card action follows about 0.9 s after the table is ready. These steps of whole
+  seconds match a blanked screen (see [Harnesses](#harnesses)), so this row's start → action and launch → action are
+  probably not CGS's own times.
 - **Surface Laptop Studio** (2026-11-15, direct launch, 30 runs, plugged in, Best performance power mode, NVIDIA
   GPU). 28 of the 30 runs reached the Main Menu in 1327–1510 ms; the p95 values come from two slow runs: the first
   launch (3395 ms to the menu) and run 29 (8804 ms, almost all of it before the Main Menu's first frame), which looks

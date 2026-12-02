@@ -79,7 +79,7 @@ namespace Cgs
         public static UnityCardGame Current { get; private set; } = UnityCardGame.UnityInvalid;
 
         /// <summary>Startup's own work, such as the web build's default-game downloads, has finished.</summary>
-        private static bool HasStartedUp { get; set; }
+        internal static bool HasStartedUp { get; private set; }
 
         /// <summary>
         /// The current game's properties (name, banner, and other cgs.json values) are available. This is all the Main

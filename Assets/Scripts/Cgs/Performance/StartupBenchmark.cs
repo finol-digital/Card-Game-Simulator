@@ -29,6 +29,7 @@ namespace Cgs.Performance
         private const double ActionTimeoutMs = 5_000;
         private const double DealWithoutDealerAfterMs = 1_000;
         private const double GameLoadTimeoutMs = 30_000;
+        private const double GameDownloadTimeoutMs = 60_000;
         private const int MarkerSize = 96;
 
         private enum Marker
@@ -166,9 +167,24 @@ namespace Cgs.Performance
             Finish();
         }
 
+        /// <summary>
+        /// On a first web visit the Main Menu opens while the default games download, and the benchmark game is one of
+        /// them; it cannot be started until it has downloaded.
+        /// </summary>
+        internal static bool IsBenchmarkGameDownloading(string gameId)
+        {
+            var manager = CardGameManager.Instance;
+            return !manager.AllCardGames.ContainsKey(gameId) &&
+                   (manager.IsDownloadingDefaultGames || !CardGameManager.HasStartedUp);
+        }
+
         private IEnumerator EnsureBenchmarkGame()
         {
             var manager = CardGameManager.Instance;
+            var downloadDeadline = StartupTimeline.ElapsedMs + GameDownloadTimeoutMs;
+            while (IsBenchmarkGameDownloading(_options.GameId) && StartupTimeline.ElapsedMs < downloadDeadline)
+                yield return null;
+
             if (CardGameManager.Current.Id == _options.GameId)
                 yield break;
             if (!manager.AllCardGames.ContainsKey(_options.GameId))
