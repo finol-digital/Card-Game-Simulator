@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using Cgs;
 using Cgs.Menu;
+using Cgs.Performance;
 using Cgs.Play.Multiplayer;
 using FinolDigital.Cgs.Json.Unity;
 using Newtonsoft.Json;
@@ -124,14 +125,8 @@ namespace Tests.PlayMode
                     _directories.Add(game.GameDirectoryPath);
         }
 
-        [UnityTest]
-        public IEnumerator ThePlayersGameDownloadsFirstAndStartsWhileTheOthersDownload()
+        private static IEnumerator OpenMainMenu()
         {
-            var first = CreateSource("DefaultDownloadOther", 10);
-            var preferred = CreateSource("DefaultDownloadPreferred", 10);
-            var last = CreateSource("DefaultDownloadLast", 10);
-            PlayerPrefs.SetString(CardGameManager.PlayerPrefsDefaultGame, "preferred");
-
             foreach (var existing in Object.FindObjectsByType<CardGameManager>())
                 Object.Destroy(existing.gameObject);
             yield return null;
@@ -140,6 +135,18 @@ namespace Tests.PlayMode
             var mainMenu = Object.FindObjectsByType<MainMenu>().Single();
             for (var frame = 0; frame < TimeoutFrames && mainMenu.IsWaitingForLanguage; frame++)
                 yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ThePlayersGameDownloadsFirstAndStartsWhileTheOthersDownload()
+        {
+            var first = CreateSource("DefaultDownloadOther", 10);
+            var preferred = CreateSource("DefaultDownloadPreferred", 10);
+            var last = CreateSource("DefaultDownloadLast", 10);
+            PlayerPrefs.SetString(CardGameManager.PlayerPrefsDefaultGame, "preferred");
+
+            yield return OpenMainMenu();
+            var mainMenu = Object.FindObjectsByType<MainMenu>().Single();
 
             var manager = CardGameManager.Instance;
             var download = manager.GetDefaultCardGames(new[] { ("other", first), ("preferred", preferred), ("last", last) });
@@ -179,6 +186,45 @@ namespace Tests.PlayMode
                     "Game selection shows a background-downloaded game's card back before it is selected");
                 for (var frame = 0; frame < TimeoutFrames && mainMenu != null && mainMenu.IsOpeningPlayScreen; frame++)
                     yield return null;
+            }
+            finally
+            {
+                TrackDownloadedGames();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheBenchmarkWaitsForItsGameOnlyWhileTheDefaultGamesDownload()
+        {
+            var preferred = CreateSource("DefaultDownloadBenchmark", 10);
+            var other = CreateSource("DefaultDownloadBenchmarkOther", 10);
+            PlayerPrefs.SetString(CardGameManager.PlayerPrefsDefaultGame, "preferred");
+            const string missing = "Missing@benchmark.example";
+
+            yield return OpenMainMenu();
+            // The benchmark also waits for startup itself to finish, as the Main Menu does
+            for (var frame = 0; frame < TimeoutFrames && !CardGameManager.HasStartedUp; frame++)
+                yield return null;
+            Assert.IsFalse(StartupBenchmark.IsBenchmarkGameDownloading(missing),
+                "A missing game is not waited for when no default games are downloading");
+
+            var manager = CardGameManager.Instance;
+            var download = manager.StartCoroutine(manager.GetDefaultCardGames(new[] { ("preferred", preferred), ("other", other) }));
+            try
+            {
+                Assert.IsTrue(StartupBenchmark.IsBenchmarkGameDownloading(missing),
+                    "On a first web visit the benchmark waits while the default games download");
+                yield return download;
+                TrackDownloadedGames();
+                Assert.IsFalse(StartupBenchmark.IsBenchmarkGameDownloading(GameFrom(preferred).Id),
+                    "The benchmark starts its game as soon as it has downloaded");
+
+                for (var frame = 0; frame < TimeoutFrames && manager.IsDownloadingDefaultGames; frame++)
+                    yield return null;
+                TrackDownloadedGames();
+                Assert.IsFalse(manager.IsDownloadingDefaultGames);
+                Assert.IsFalse(StartupBenchmark.IsBenchmarkGameDownloading(missing),
+                    "A game that is not among the default games stops being waited for once they have downloaded");
             }
             finally
             {
