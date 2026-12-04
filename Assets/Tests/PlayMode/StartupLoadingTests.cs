@@ -195,6 +195,19 @@ namespace Tests.PlayMode
             game.LoadPreviewImages();
             Assert.AreNotSame(banner, game.BannerImageSprite);
             Assert.AreSame(cardBack, game.CardBackImageSprite);
+
+            // A file that fails to decode keeps the shown sprite, and the next load tries it again
+            var cardBackPath = game.CardBackImageFilePath;
+            var png = File.ReadAllBytes(cardBackPath);
+            var writeTime = DateTime.UtcNow.AddMinutes(2);
+            File.WriteAllBytes(cardBackPath, new byte[] { 1, 2, 3 });
+            File.SetLastWriteTimeUtc(cardBackPath, writeTime);
+            game.LoadPreviewImages();
+            Assert.AreSame(cardBack, game.CardBackImageSprite, "A card back that fails to decode is not replaced");
+            File.WriteAllBytes(cardBackPath, png);
+            File.SetLastWriteTimeUtc(cardBackPath, writeTime);
+            game.LoadPreviewImages();
+            Assert.AreNotSame(cardBack, game.CardBackImageSprite, "A card back that failed to decode is decoded again");
         }
 
         [UnityTest]

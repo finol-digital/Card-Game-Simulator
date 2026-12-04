@@ -369,21 +369,32 @@ namespace FinolDigital.Cgs.Json.Unity
             }
         }
 
-        /// <summary>Decodes the banner and card back whose files have changed since they were last decoded.</summary>
+        /// <summary>
+        /// Decodes the banner and card back whose files have changed since they were last decoded. A file that fails to
+        /// decode keeps the current sprite and is tried again by the next load.
+        /// </summary>
         private void DecodePreviewImages()
         {
             if (HasChanged(BannerImageFilePath, _bannerImageFile))
             {
                 var bannerFile = FileVersion(BannerImageFilePath);
-                BannerImageSprite = UnityFileMethods.CreateSprite(BannerImageFilePath);
-                _bannerImageFile = bannerFile;
+                var bannerSprite = UnityFileMethods.CreateSprite(BannerImageFilePath);
+                if (bannerSprite != null)
+                {
+                    BannerImageSprite = bannerSprite;
+                    _bannerImageFile = bannerFile;
+                }
             }
 
             if (HasChanged(CardBackImageFilePath, _cardBackImageFile))
             {
                 var cardBackFile = FileVersion(CardBackImageFilePath);
-                CardBackImageSprite = UnityFileMethods.CreateSprite(CardBackImageFilePath);
-                _cardBackImageFile = cardBackFile;
+                var cardBackSprite = UnityFileMethods.CreateSprite(CardBackImageFilePath);
+                if (cardBackSprite != null)
+                {
+                    CardBackImageSprite = cardBackSprite;
+                    _cardBackImageFile = cardBackFile;
+                }
             }
 
             HasPreviewImages = true;
@@ -888,8 +899,12 @@ namespace FinolDigital.Cgs.Json.Unity
                     Sprite bannerSprite = null;
                     yield return UnityFileMethods.CreateSpriteFromFileAsync(BannerImageFilePath,
                         output => bannerSprite = output);
-                    BannerImageSprite = bannerSprite;
-                    _bannerImageFile = bannerFile;
+                    if (bannerSprite != null)
+                    {
+                        BannerImageSprite = bannerSprite;
+                        _bannerImageFile = bannerFile;
+                    }
+
                     yield return null;
                 }
 
@@ -899,8 +914,12 @@ namespace FinolDigital.Cgs.Json.Unity
                     Sprite cardBackSprite = null;
                     yield return UnityFileMethods.CreateSpriteFromFileAsync(CardBackImageFilePath,
                         output => cardBackSprite = output);
-                    CardBackImageSprite = cardBackSprite;
-                    _cardBackImageFile = cardBackFile;
+                    if (cardBackSprite != null)
+                    {
+                        CardBackImageSprite = cardBackSprite;
+                        _cardBackImageFile = cardBackFile;
+                    }
+
                     yield return null;
                 }
 
