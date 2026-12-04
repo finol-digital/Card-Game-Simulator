@@ -204,6 +204,17 @@ namespace FinolDigital.Cgs.Json.Unity
 
         private static Sprite _defaultCardBackImageSprite;
 
+        // The file version that each sprite was decoded from. A load decodes a file again only once it has changed,
+        // because replacing a sprite destroys it while game selection may still be showing it.
+        private (string Path, DateTime WriteTimeUtc) _bannerImageFile;
+        private (string Path, DateTime WriteTimeUtc) _cardBackImageFile;
+
+        private static (string Path, DateTime WriteTimeUtc) FileVersion(string path) =>
+            (path, File.GetLastWriteTimeUtc(path));
+
+        private static bool HasChanged(string path, (string Path, DateTime WriteTimeUtc) decoded) =>
+            File.Exists(path) && FileVersion(path) != decoded;
+
         public Sprite PlayMatImageSprite
         {
             get
@@ -349,17 +360,33 @@ namespace FinolDigital.Cgs.Json.Unity
         {
             try
             {
-                if (File.Exists(BannerImageFilePath))
-                    BannerImageSprite = UnityFileMethods.CreateSprite(BannerImageFilePath);
-                if (File.Exists(CardBackImageFilePath))
-                    CardBackImageSprite = UnityFileMethods.CreateSprite(CardBackImageFilePath);
-                HasPreviewImages = true;
+                DecodePreviewImages();
             }
             catch (Exception e)
             {
                 // Optional artwork cannot roll back a successfully installed definition.
                 Error += e.Message + e.StackTrace + Environment.NewLine;
             }
+        }
+
+        /// <summary>Decodes the banner and card back whose files have changed since they were last decoded.</summary>
+        private void DecodePreviewImages()
+        {
+            if (HasChanged(BannerImageFilePath, _bannerImageFile))
+            {
+                var bannerFile = FileVersion(BannerImageFilePath);
+                BannerImageSprite = UnityFileMethods.CreateSprite(BannerImageFilePath);
+                _bannerImageFile = bannerFile;
+            }
+
+            if (HasChanged(CardBackImageFilePath, _cardBackImageFile))
+            {
+                var cardBackFile = FileVersion(CardBackImageFilePath);
+                CardBackImageSprite = UnityFileMethods.CreateSprite(CardBackImageFilePath);
+                _cardBackImageFile = cardBackFile;
+            }
+
+            HasPreviewImages = true;
         }
 
         /// <summary>
@@ -369,12 +396,14 @@ namespace FinolDigital.Cgs.Json.Unity
         public IEnumerator LoadPreviewImagesAsync()
         {
             Sprite bannerSprite = null;
-            if (File.Exists(BannerImageFilePath))
+            var bannerFile = FileVersion(BannerImageFilePath);
+            if (HasChanged(BannerImageFilePath, _bannerImageFile))
                 yield return UnityFileMethods.CreateSpriteFromFileAsync(BannerImageFilePath,
                     output => bannerSprite = output);
 
             Sprite cardBackSprite = null;
-            if (!HasPreviewImages && File.Exists(CardBackImageFilePath))
+            var cardBackFile = FileVersion(CardBackImageFilePath);
+            if (!HasPreviewImages && HasChanged(CardBackImageFilePath, _cardBackImageFile))
                 yield return UnityFileMethods.CreateSpriteFromFileAsync(CardBackImageFilePath,
                     output => cardBackSprite = output);
 
@@ -386,9 +415,17 @@ namespace FinolDigital.Cgs.Json.Unity
             }
 
             if (bannerSprite != null)
+            {
                 BannerImageSprite = bannerSprite;
+                _bannerImageFile = bannerFile;
+            }
+
             if (cardBackSprite != null)
+            {
                 CardBackImageSprite = cardBackSprite;
+                _cardBackImageFile = cardBackFile;
+            }
+
             HasPreviewImages = true;
         }
 
@@ -729,11 +766,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 CoroutineRunner.StartCoroutine(loadSetCardsCoroutine(this));
 
             // We also re-load the banner and cardBack images now in case they've changed since we ReadProperties
-            if (File.Exists(BannerImageFilePath))
-                BannerImageSprite = UnityFileMethods.CreateSprite(BannerImageFilePath);
-            if (File.Exists(CardBackImageFilePath))
-                CardBackImageSprite = UnityFileMethods.CreateSprite(CardBackImageFilePath);
-            HasPreviewImages = true;
+            DecodePreviewImages();
 
             if (Directory.Exists(BacksDirectoryPath))
             {
@@ -849,21 +882,25 @@ namespace FinolDigital.Cgs.Json.Unity
                     yield return loadSetCardsCoroutine(this);
 
                 // We also re-load the banner and cardBack images now in case they've changed since we ReadProperties
-                if (File.Exists(BannerImageFilePath))
+                if (HasChanged(BannerImageFilePath, _bannerImageFile))
                 {
+                    var bannerFile = FileVersion(BannerImageFilePath);
                     Sprite bannerSprite = null;
                     yield return UnityFileMethods.CreateSpriteFromFileAsync(BannerImageFilePath,
                         output => bannerSprite = output);
                     BannerImageSprite = bannerSprite;
+                    _bannerImageFile = bannerFile;
                     yield return null;
                 }
 
-                if (File.Exists(CardBackImageFilePath))
+                if (HasChanged(CardBackImageFilePath, _cardBackImageFile))
                 {
+                    var cardBackFile = FileVersion(CardBackImageFilePath);
                     Sprite cardBackSprite = null;
                     yield return UnityFileMethods.CreateSpriteFromFileAsync(CardBackImageFilePath,
                         output => cardBackSprite = output);
                     CardBackImageSprite = cardBackSprite;
+                    _cardBackImageFile = cardBackFile;
                     yield return null;
                 }
 
