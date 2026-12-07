@@ -1,4 +1,5 @@
 ## What's Changed
-* Keep selected cards and pieces visible beside action panels
-* Improve Play Menu spacing and card hover previews
-* Show authored game content in the selected language
+* Start faster by opening on the Main Menu
+* Roll all dice when the phone is shaken
+* Add Starvoxel with SVD3 deck codes
+* Preview face-up card stacks on hover
