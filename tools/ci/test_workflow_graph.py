@@ -2,6 +2,7 @@
 from pathlib import Path
 import unittest
 import os
+import re
 import subprocess
 import tempfile
 import yaml
@@ -146,6 +147,16 @@ class WorkflowTests(unittest.TestCase):
         prepare = next(s for s in deploy if s.get('name', '').startswith('Prepare project by fixing UnityWSAPlayerDir'))
         download = next(s for s in deploy if s.get('name') == 'Download Unity UWP player support')
         self.assertEqual(prepare['env']['UnityWsaPlayerDir'].rstrip('\\').replace('\\', '/'), download['with']['path'])
+
+    def test_external_actions_are_pinned_to_full_shas(self):
+        # The repository enforces "Require actions to be pinned to a full-length commit SHA".
+        pinned = re.compile(r'^[^@\s]+@[0-9a-f]{40}$')
+        for path in sorted((ROOT / '.github').rglob('*.y*ml')):
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                match = re.match(r'\s*(?:-\s*)?uses:\s*["\']?([^"\'\s#]+)', line)
+                if match and not match.group(1).startswith('./') and not match.group(1).startswith('docker://'):
+                    with self.subTest(file=str(path.relative_to(ROOT)), line=number):
+                        self.assertRegex(match.group(1), pinned)
 
     def test_library_fallbacks_are_compatible(self):
         jobs = list(self.jobs.values()) + list(self.linux['jobs'].values())

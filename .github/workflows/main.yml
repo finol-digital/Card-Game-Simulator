@@ -68,13 +68,13 @@ jobs:
       run: ${{ steps.route.outputs.run }}
       isPr: ${{ steps.route.outputs.isPr }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Select event owner
         id: route
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const { route } = require('./tools/ci/preview-routing.cjs');
@@ -121,13 +121,13 @@ jobs:
         run: |
           docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-linux-il2cpp-3 &
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -138,7 +138,7 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-test-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -183,7 +183,7 @@ jobs:
       # Keep automated metadata on develop; main changes arrive through release PRs.
       - name: Checkout Release Notes Branch
         if: github.event.action == 'published'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: develop
           path: Temp/release-notes
@@ -215,12 +215,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           lfs: true
           fetch-depth: 0
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-lint-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -342,7 +342,7 @@ jobs:
         run: |
           docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-webgl-3 &
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -350,7 +350,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -361,7 +361,7 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-buildProfiles-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -392,7 +392,7 @@ jobs:
           target: ${{ matrix.buildProfile }}
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform)
         with:
           path: build/${{ matrix.targetPlatform }}
@@ -413,7 +413,7 @@ jobs:
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Stage release archive
         if: github.event.action == 'published'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-cgs-Web-buildProfile.zip
           path: cgs-Web-buildProfile.zip
@@ -430,7 +430,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -438,7 +438,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -449,7 +449,7 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-buildMac-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -497,7 +497,7 @@ jobs:
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cgs-StandaloneOSX
           path: build/StandaloneOSX
@@ -510,7 +510,7 @@ jobs:
           target: StandaloneOSX
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload App
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
         with:
           path: build/StandaloneOSX/Card Game Simulator.app
@@ -531,7 +531,7 @@ jobs:
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Stage release archive
         if: github.event.action == 'published'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-cgs-StandaloneOSX.zip
           path: build/StandaloneOSX/cgs-StandaloneOSX.zip
@@ -548,9 +548,9 @@ jobs:
     if: needs.tests.outputs.isPr == 'true'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download iOS Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-iOS
           path: build/iOS
@@ -606,7 +606,7 @@ jobs:
           bundle exec fastlane ios build
       - name: Verify preview is still current
         if: needs.tests.outputs.isPr == 'true'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
@@ -627,9 +627,9 @@ jobs:
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'iOS'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download iOS Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-iOS
           path: build/iOS
@@ -697,9 +697,9 @@ jobs:
     if: needs.tests.outputs.isPr == 'true'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download Android Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-Android
           path: build/Android
@@ -726,7 +726,7 @@ jobs:
           bundler-cache: true
       - name: Verify preview is still current
         if: needs.tests.outputs.isPr == 'true'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
@@ -747,9 +747,9 @@ jobs:
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download Android Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-Android
           path: build/Android
@@ -797,7 +797,7 @@ jobs:
         run: |
           docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-android-3 &
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -805,7 +805,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -822,7 +822,7 @@ jobs:
       # Reuse the Android Library (same target and settings; only APK vs AAB differs) without saving
       # a second ~6 GB copy that would push other Libraries out of the repository cache.
       - name: Cache Library
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-buildLinux-Android-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -854,7 +854,7 @@ jobs:
           target: Android-APK
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: build/Android/Android.apk
           name: Android.apk
@@ -866,9 +866,9 @@ jobs:
     if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download Amazon APK
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: Android.apk
           path: build/Android
@@ -940,13 +940,13 @@ jobs:
     if: needs.tests.outputs.isPr == 'true'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24.18.0"
       - name: Download WebGL Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-WebGL
           path: build/WebGL
@@ -970,7 +970,7 @@ jobs:
           cp "$source/WebGL/"*.bundle "$destination/WebGL/"
       - name: Verify preview is still current
         if: needs.tests.outputs.isPr == 'true'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
@@ -994,13 +994,13 @@ jobs:
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WebGL'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24.18.0"
       - name: Download WebGL Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-WebGL
           path: build/WebGL
@@ -1038,9 +1038,9 @@ jobs:
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'StandaloneOSX'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download StandaloneOSX Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneOSX
           path: build/StandaloneOSX
@@ -1087,7 +1087,7 @@ jobs:
           - StandaloneWindows64
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -1095,7 +1095,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -1106,7 +1106,7 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-buildWindows-${{ matrix.targetPlatform }}-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -1141,7 +1141,7 @@ jobs:
           target: ${{ matrix.targetPlatform }}
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform) || (contains(github.event.inputs.workflow_mode, 'Steam') && contains(matrix.targetPlatform, 'StandaloneWindows'))
         with:
           path: build/${{ matrix.targetPlatform }}
@@ -1162,7 +1162,7 @@ jobs:
           version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Stage release archive
         if: github.event.action == 'published' && matrix.targetPlatform != 'WSAPlayer'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-cgs-${{ matrix.targetPlatform }}.zip
           path: cgs-${{ matrix.targetPlatform }}.zip
@@ -1179,9 +1179,9 @@ jobs:
     if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Steam'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download StandaloneWindows Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneWindows
           path: build/StandaloneWindows
@@ -1193,7 +1193,7 @@ jobs:
           target: StandaloneWindows
           version: ${{ needs.buildWithWindows.outputs.buildVersion }}
       - name: Download StandaloneLinux64 Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneLinux64
           path: build/StandaloneLinux64
@@ -1205,7 +1205,7 @@ jobs:
           target: StandaloneLinux64
           version: ${{ needs.buildLinux.outputs.buildVersion }}
       - name: Download StandaloneWindows64 Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneWindows64
           path: build/StandaloneWindows64
@@ -1217,7 +1217,7 @@ jobs:
           target: StandaloneWindows64
           version: ${{ needs.buildWithWindows.outputs.buildVersion }}
       - name: Download App
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: Card Game Simulator.app
           path: build/StandaloneOSX/Card Game Simulator.app
@@ -1230,7 +1230,7 @@ jobs:
           version: ${{ needs.buildWithMac.outputs.buildVersion }}
       - name: Verify preview is still current
         if: needs.tests.outputs.isPr == 'true'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
@@ -1258,7 +1258,7 @@ jobs:
       buildVersion: ${{ steps.build.outputs.buildVersion }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -1266,7 +1266,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -1277,7 +1277,7 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-WSAPlayer-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -1310,7 +1310,7 @@ jobs:
           target: WSAPlayer
           version: ${{ steps.build.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cgs-WSAPlayer
           path: build/WSAPlayer
@@ -1337,7 +1337,7 @@ jobs:
           version: ${{ steps.build.outputs.buildVersion }}
       - name: Upload Unity UWP player support
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cgs-WSAPlayer-MetroSupport
           path: UnityMetroSupport
@@ -1355,9 +1355,9 @@ jobs:
     if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download WSAPlayer Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-WSAPlayer
           path: build/WSAPlayer
@@ -1369,7 +1369,7 @@ jobs:
           target: WSAPlayer
           version: ${{ needs.buildWSAPlayer.outputs.buildVersion }}
       - name: Download Unity UWP player support
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-WSAPlayer-MetroSupport
           path: C:/UnityMetroSupport
@@ -1405,7 +1405,7 @@ jobs:
           $updatedContent | Set-Content -Path ".\$env:UwpProjectDirectory\Card Game Simulator.vcxproj"
           cat ".\$env:UwpProjectDirectory\Card Game Simulator.vcxproj"
       - name: Upload Build2
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cgs-WSAPlayer2
           path: ${{ format('{0}\build\WSAPlayer', 'C:\Card-Game-Simulator.git') }}
@@ -1483,7 +1483,7 @@ jobs:
           upload_path: ${{ format('Card Game Simulator_{0}.0_x64_bundle_Master.msixupload', needs.buildWSAPlayer.outputs.buildVersion) }}
         run: Copy-Item ".\$env:APPX_PATH" -Destination ".\$env:upload_path"
       - name: Upload .msixupload
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           if-no-files-found: error
           name: ${{ format('Card Game Simulator_{0}.0_x64_bundle_Master.msixupload', needs.buildWSAPlayer.outputs.buildVersion) }}
@@ -1541,7 +1541,7 @@ jobs:
           Invoke-MsStoreWithRetry -Name "msstore publish" -Action { msstore publish $env:MSIX_PATH -id 9N96N5S4W3J0 --verbose } | Write-Host
       - name: Verify preview is still current
         if: needs.tests.outputs.isPr == 'true'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const { verifyCurrentPreview } = require('C:/Card-Game-Simulator.git/tools/ci/preview-routing.cjs');
@@ -1567,9 +1567,9 @@ jobs:
     needs: [tests, lint, buildLinux, buildWebProfiles, buildWithMac, buildWithWindows]
     if: github.event.action == 'published'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download staged release archives
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: release-*
           path: release-archives
@@ -1628,7 +1628,7 @@ jobs:
     if: github.event.action == 'published'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Update Release Notes

@@ -6,7 +6,10 @@ version: 2
 updates:
 
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # The repository requires full-length SHA pins; include local composite actions.
+    directories:
+      - "/"
+      - "/.github/actions/*"
     target-branch: "develop"
     schedule:
       # Check for updates to GitHub Actions every weekday
