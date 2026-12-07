@@ -67,6 +67,21 @@ platform :ios do
     upload_to_testflight(skip_waiting_for_build_processing: true)
   end
 
+  desc "Upload an already-built Beta package to Apple TestFlight"
+  lane :upload_beta do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch('APPSTORE_KEY_ID'),
+      issuer_id: ENV.fetch('APPSTORE_ISSUER_ID'),
+      key_content: ENV.fetch('APPSTORE_P8')
+    )
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: ENV.fetch('IOS_BUNDLE_ID'),
+      ipa: ENV.fetch('IOS_IPA_PATH'),
+      skip_waiting_for_build_processing: true
+    )
+  end
+
   desc "Create .ipa"
   lane :build do
     setup_ci

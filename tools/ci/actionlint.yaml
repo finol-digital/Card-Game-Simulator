@@ -1,0 +1,4 @@
+# Existing Apple runner label used by main.yml.
+self-hosted-runner:
+  labels:
+    - xcode-27
