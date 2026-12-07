@@ -154,7 +154,19 @@ Raw reports stay in ignored Temp/ or Logs/.
 
 Reproduced baselines from job timestamps: Dec 4, 11,323 seconds; Dec 2, 11,179
 seconds. These end at the last non-skipped job, so they differ by roughly a second
-from run-updated timestamps. There are no optimized-run results yet.
+from run-updated timestamps.
+
+Optimized PR #651 runs (minutes from workflow creation to the last job):
+
+| Run | Head | Total | Notes |
+| --- | --- | --- | --- |
+| 47761875163 | 56a0e223 | 67 | Android/Amazon Library evicted; Store installed Unity |
+| 47783648600 | 0a8a937a | 73 | Android/Amazon Library evicted; Store used exported MetroSupport (54) |
+
+In both, every other preview finished by 58 minutes, and Android took 13
+minutes on the one run that restored its Library. The repository cache limit was
+raised from 10 GB to 15 GB on 2026-12-07; the full Library set is roughly 25 GB,
+so later runs must confirm that Android's Library survives eviction.
 
 Before marking the change complete, benchmark Android and UWP on available
 capacity, validate cold-cache behavior, confirm store/package equivalence, and run
