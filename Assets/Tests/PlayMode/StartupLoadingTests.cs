@@ -158,6 +158,59 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MainMenuKeepsShowingTheGamesBannerAndCardBackWhileCardsLoad()
+        {
+            // Install the bundled games first, so that the fixture is not the only game
+            yield return ColdStart();
+            CreateFixture("StartupLoadingImages", 40, 250, previewImages: true);
+            yield return ColdStart();
+
+            var menu = Object.FindObjectsByType<MainMenu>().Single();
+            const BindingFlags field = BindingFlags.NonPublic | BindingFlags.Instance;
+            var bannerImage = (Image)typeof(MainMenu).GetField("currentBannerImage", field)?.GetValue(menu);
+            var cardBackImage = (Image)typeof(MainMenu).GetField("currentCardImage", field)?.GetValue(menu);
+            Assert.IsNotNull(bannerImage);
+            Assert.IsNotNull(cardBackImage);
+            var game = CardGameManager.Current;
+            Assert.IsFalse(game.HasLoaded);
+            var banner = game.BannerImageSprite;
+            var cardBack = game.CardBackImageSprite;
+            Assert.AreEqual(2, banner.texture.width, "The banner was decoded from the game's file");
+            Assert.AreEqual(2, cardBack.texture.width, "The card back was decoded from the game's file");
+            Assert.AreSame(banner, bannerImage.sprite);
+            Assert.AreSame(cardBack, cardBackImage.sprite);
+
+            // Replacing a shown sprite destroys it, and a destroyed sprite draws as a black box
+            yield return WaitUntil(() =>
+            {
+                Assert.IsTrue(bannerImage.sprite != null, "The menu showed a destroyed banner");
+                Assert.IsTrue(cardBackImage.sprite != null, "The menu showed a destroyed card back");
+                return CardGameManager.IsCurrentContentReady;
+            });
+            Assert.AreSame(banner, game.BannerImageSprite, "An unchanged banner file must not be decoded again");
+            Assert.AreSame(cardBack, game.CardBackImageSprite, "An unchanged card back file must not be decoded again");
+
+            // A file that has changed since it was decoded is decoded again
+            File.SetLastWriteTimeUtc(game.BannerImageFilePath, DateTime.UtcNow.AddMinutes(1));
+            game.LoadPreviewImages();
+            Assert.AreNotSame(banner, game.BannerImageSprite);
+            Assert.AreSame(cardBack, game.CardBackImageSprite);
+
+            // A file that fails to decode keeps the shown sprite, and the next load tries it again
+            var cardBackPath = game.CardBackImageFilePath;
+            var png = File.ReadAllBytes(cardBackPath);
+            var writeTime = DateTime.UtcNow.AddMinutes(2);
+            File.WriteAllBytes(cardBackPath, new byte[] { 1, 2, 3 });
+            File.SetLastWriteTimeUtc(cardBackPath, writeTime);
+            game.LoadPreviewImages();
+            Assert.AreSame(cardBack, game.CardBackImageSprite, "A card back that fails to decode is not replaced");
+            File.WriteAllBytes(cardBackPath, png);
+            File.SetLastWriteTimeUtc(cardBackPath, writeTime);
+            game.LoadPreviewImages();
+            Assert.AreNotSame(cardBack, game.CardBackImageSprite, "A card back that failed to decode is decoded again");
+        }
+
+        [UnityTest]
         public IEnumerator CorruptGameShowsLoadErrorWithoutBlockingTheMenu()
         {
             yield return ColdStart();
@@ -414,13 +467,21 @@ namespace Tests.PlayMode
         /// one card file per frame, so a game with many pages keeps loading for many frames.
         /// </summary>
         private string CreateFixture(string name, int pages, int cardsPerPage, int autoUpdate = -1,
-            string autoUpdateUrl = null, string startDeck = null)
+            string autoUpdateUrl = null, string startDeck = null, bool previewImages = false)
         {
             var directory = Path.Combine(UnityCardGame.GamesDirectoryPath, name);
             if (Directory.Exists(directory))
                 Directory.Delete(directory, true);
             Directory.CreateDirectory(directory);
             _fixtureDirectories.Add(directory);
+            if (previewImages)
+            {
+                var texture = new Texture2D(2, 2);
+                var png = texture.EncodeToPNG();
+                Object.Destroy(texture);
+                File.WriteAllBytes(Path.Combine(directory, "Banner.png"), png);
+                File.WriteAllBytes(Path.Combine(directory, "CardBack.png"), png);
+            }
 
             var definition = new Dictionary<string, object>
             {

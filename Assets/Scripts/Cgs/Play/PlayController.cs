@@ -297,19 +297,27 @@ namespace Cgs.Play
         protected void OnEnable()
         {
             // The viewers are created when first used, so they are not on the way to a playable table
-            CardViewer.Create = () => Instantiate(cardViewerPrefab).GetOrAddComponent<CardViewer>();
+            CardViewer.Create = () => InstantiateScaled(cardViewerPrefab).GetOrAddComponent<CardViewer>();
             CardViewer.Created = cardViewer =>
             {
                 if (Cgs.Menu.Settings.PreviewOnMouseOver)
                     cardViewer.Mode = CardViewerMode.Expanded;
                 cardViewer.IsActionable = true;
             };
-            PlayableViewer.Create = () => Instantiate(playableViewerPrefab).GetOrAddComponent<PlayableViewer>();
+            PlayableViewer.Create = () => InstantiateScaled(playableViewerPrefab).GetOrAddComponent<PlayableViewer>();
             CardGameManager.Instance.OnSceneActions.Add(ResetPlayArea);
 
             InputSystem.actions.FindAction(Tags.PlayGameMenu).performed += InputPlayGameMenu;
             InputSystem.actions.FindAction(Tags.PlayGameHelp).performed += InputPlayHelp;
             InputSystem.actions.FindAction(Tags.PlayerCancel).performed += InputCancel;
+        }
+
+        // The scene's canvases were scaled to the Settings resolution when it loaded, before this one existed
+        private static GameObject InstantiateScaled(GameObject prefab)
+        {
+            var instance = Instantiate(prefab);
+            ResolutionManager.ScaleResolution(instance);
+            return instance;
         }
 
         protected IEnumerator Start()

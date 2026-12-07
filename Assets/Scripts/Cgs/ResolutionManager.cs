@@ -81,5 +81,12 @@ namespace Cgs
             foreach (var canvasScaler in FindObjectsByType<CanvasScaler>())
                 canvasScaler.referenceResolution = Resolution;
         }
+
+        /// <summary>Scales the canvases of UI created after its scene loaded, such as a viewer made on first use.</summary>
+        public static void ScaleResolution(GameObject root)
+        {
+            foreach (var canvasScaler in root.GetComponentsInChildren<CanvasScaler>(true))
+                canvasScaler.referenceResolution = Resolution;
+        }
     }
 }

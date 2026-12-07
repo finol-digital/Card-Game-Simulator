@@ -14,6 +14,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode
@@ -28,6 +29,7 @@ namespace Tests.PlayMode
         private int _hasSeenWelcome;
         private string _defaultGame;
         private bool _isMenuLoaded;
+        private int _resolutionIndex;
 
         [SetUp]
         public void SetUp()
@@ -38,6 +40,7 @@ namespace Tests.PlayMode
             PlayerPrefs.SetInt(HasSeenWelcome, 1);
             PlayerPrefs.SetString(CardGameManager.PlayerPrefsDefaultGame, Tags.StandardPlayingCardsDirectoryName);
             _isMenuLoaded = false;
+            _resolutionIndex = ResolutionManager.ResolutionIndex;
         }
 
         [UnityTearDown]
@@ -45,6 +48,7 @@ namespace Tests.PlayMode
         {
             CardGameManager.LaunchDeepLink = _launchDeepLink;
             PlayerPrefs.SetInt(HasSeenWelcome, _hasSeenWelcome);
+            ResolutionManager.ResolutionIndex = _resolutionIndex;
             if (string.IsNullOrEmpty(_defaultGame))
                 PlayerPrefs.DeleteKey(CardGameManager.PlayerPrefsDefaultGame);
             else
@@ -153,6 +157,25 @@ namespace Tests.PlayMode
             Assert.AreSame(cardViewer, CardViewer.Existing, "The created card viewer is the one in use");
             Assert.IsTrue(cardViewer.IsActionable, "The play screen's card viewer offers card actions");
             Assert.IsNotNull(PlayableViewer.Instance, "Using the playable viewer creates it");
+        }
+
+        [UnityTest]
+        public IEnumerator ViewersCreatedAfterThePlayScreenOpensUseTheSettingsResolution()
+        {
+            // 3840 x 2160, unlike the viewer prefabs' own reference resolution
+            ResolutionManager.ResolutionIndex = 3;
+            yield return OpenMainMenu();
+            Object.FindObjectsByType<MainMenu>().Single().StartGame();
+            for (var frame = 0; frame < TimeoutFrames && PlayController.Instance == null; frame++)
+                yield return null;
+
+            Assert.IsNull(CardViewer.Existing, "The card viewer is created after the play screen opens");
+            var scalers = CardViewer.Instance.GetComponentsInChildren<CanvasScaler>(true)
+                .Concat(PlayableViewer.Instance.GetComponentsInChildren<CanvasScaler>(true)).ToList();
+            Assert.IsNotEmpty(scalers);
+            foreach (var scaler in scalers)
+                Assert.AreEqual(ResolutionManager.Resolution, scaler.referenceResolution,
+                    $"{scaler.name} scales with the resolution chosen in Settings");
         }
     }
 }

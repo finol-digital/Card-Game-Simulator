@@ -63,7 +63,7 @@ jobs:
           restore-keys: Library-buildLinux-${{ inputs.target-platform }}-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Build Unity Project
         id: buildStep
-        uses: game-ci/unity-builder@107e018f9df656df4d66d24cff5eb903171214e3 # main
+        uses: game-ci/unity-builder@199699bd3746b96dc0490a5a39ab00618c4bd2b1 # main
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
