@@ -1,0 +1,130 @@
+name: Build Linux-hosted Unity target
+on:
+  workflow_call:
+    inputs:
+      target-platform:
+        required: true
+        type: string
+      is-pr:
+        required: true
+        type: string
+      pr-version:
+        required: false
+        type: string
+        default: ''
+    outputs:
+      buildVersion:
+        value: ${{ jobs.build.outputs.buildVersion }}
+permissions:
+  contents: read
+env:
+  UNITY_VERSION: 6000.6.8f1
+jobs:
+  build:
+    name: Build for ${{ inputs.target-platform }}
+    runs-on: ubuntu-latest
+    outputs:
+      buildVersion: ${{ steps.buildStep.outputs.buildVersion }}
+    timeout-minutes: 90
+    steps:
+      - name: Pre-pull Unity Docker image
+        env:
+          UNITY_MODULE: ${{ inputs.target-platform == 'StandaloneLinux64' && 'linux-il2cpp' || inputs.target-platform == 'Android' && 'android' || inputs.target-platform == 'iOS' && 'ios' || 'webgl' }}
+        run: |
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-${UNITY_MODULE}-3 &
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Create LFS file list
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+      - name: Restore LFS cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: lfs-cache
+        with:
+          path: .git/lfs
+          key: ${{ runner.os }}-lfs-${{ hashFiles('.lfs-assets-id') }}
+      - name: Git LFS Pull
+        run: |
+          git lfs pull
+          git add .
+          git reset --hard
+      - name: Free Disk Space
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          preinstalled-runtimes: true
+      - name: Cache Library
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: Library
+          key: Library-buildLinux-${{ inputs.target-platform }}-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-buildLinux-${{ inputs.target-platform }}-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
+      - name: Build Unity Project
+        id: buildStep
+        uses: game-ci/unity-builder@199699bd3746b96dc0490a5a39ab00618c4bd2b1 # main
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
+        with:
+          versioning: ${{ inputs.pr-version && 'Custom' || 'Semantic' }}
+          version: ${{ inputs.pr-version }}
+          targetPlatform: ${{ inputs.target-platform }}
+          buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
+          androidExportType: androidAppBundle
+          androidKeystoreName: finoldigital.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: cgs
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+          androidTargetSdkVersion: AndroidApiLevel36
+      - name: Startup Regression Check
+        if: inputs.target-platform == 'StandaloneLinux64'
+        timeout-minutes: 20
+        run: |
+          # The player sits next to its <name>_Data folder
+          data=$(ls -d build/StandaloneLinux64/*_Data | head -n 1)
+          player="${data%_Data}"
+          if [ ! -f "$player" ] && [ -f "$player.x86_64" ]; then player="$player.x86_64"; fi
+          sudo chmod +x "$player"
+          # Shows a missing system library, which would stop the player before it writes a log
+          ldd "$player" | grep "not found" || true
+          python3 tools/startup-benchmark/regression_check.py --player "$player" --runs 10 --nographics
+      - name: Record artifact provenance
+        if: inputs.is-pr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, inputs.target-platform) || (contains(github.event.inputs.workflow_mode, 'Steam') && inputs.target-platform == 'StandaloneLinux64')
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: cgs-${{ inputs.target-platform }}
+          target: ${{ inputs.target-platform }}
+          version: ${{ steps.buildStep.outputs.buildVersion }}
+      - name: Upload Build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: inputs.is-pr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, inputs.target-platform) || (contains(github.event.inputs.workflow_mode, 'Steam') && inputs.target-platform == 'StandaloneLinux64')
+        with:
+          path: build/${{ inputs.target-platform }}
+          name: cgs-${{ inputs.target-platform }}
+      - name: Zip Build
+        uses: vimtor/action-zip@5407800dfb2b1b37d48df912330cb22f4ab6f422 # v1.3
+        if: github.event.action == 'published' && inputs.target-platform == 'StandaloneLinux64'
+        with:
+          files: build/${{ inputs.target-platform }}/
+          dest: cgs-${{ inputs.target-platform }}.zip
+      - name: Record artifact provenance
+        if: github.event.action == 'published' && inputs.target-platform == 'StandaloneLinux64'
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: release-cgs-${{ inputs.target-platform }}.zip
+          target: ${{ inputs.target-platform }}
+          version: ${{ steps.buildStep.outputs.buildVersion }}
+      - name: Stage release archive
+        if: github.event.action == 'published' && inputs.target-platform == 'StandaloneLinux64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-cgs-${{ inputs.target-platform }}.zip
+          path: cgs-${{ inputs.target-platform }}.zip
+          if-no-files-found: error
+

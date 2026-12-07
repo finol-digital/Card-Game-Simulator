@@ -15,7 +15,7 @@ jobs:
         id: requestActivationFile
         uses: game-ci/unity-request-activation-file@de1240e14622163607d94eecb76d8fbc250d4504 # v2.0-alpha-1
       - name: Upload activation file
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ steps.requestActivationFile.outputs.filePath }}
           path: ${{ steps.requestActivationFile.outputs.filePath }}

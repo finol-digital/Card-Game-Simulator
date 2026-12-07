@@ -1,0 +1,42 @@
+name: Record or verify build provenance
+description: Bind an artifact to its source revision, workflow run, target, and build version.
+inputs:
+  mode:
+    required: true
+    description: write or verify
+  artifact:
+    required: true
+    description: Exact Actions artifact name
+  target:
+    required: true
+    description: Platform or build profile
+  version:
+    required: true
+    description: Built version when writing; expected producer version when verifying
+runs:
+  using: composite
+  steps:
+    - name: Download provenance
+      if: inputs.mode == 'verify'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: provenance-${{ inputs.artifact }}
+        path: ${{ runner.temp }}/cgs-provenance
+    - name: Check artifact identity
+      shell: bash
+      env:
+        CGS_PROVENANCE_TOOL: ${{ github.action_path }}/../../../tools/ci/artifact_provenance.py
+        CGS_PROVENANCE_FILE: ${{ runner.temp }}/cgs-provenance/manifest.json
+        CGS_PROVENANCE_MODE: ${{ inputs.mode }}
+        CGS_ARTIFACT: ${{ inputs.artifact }}
+        CGS_TARGET: ${{ inputs.target }}
+        CGS_VERSION: ${{ inputs.version }}
+        CGS_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: python "$CGS_PROVENANCE_TOOL"
+    - name: Upload provenance
+      if: inputs.mode == 'write'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: provenance-${{ inputs.artifact }}
+        path: ${{ runner.temp }}/cgs-provenance/manifest.json
+        if-no-files-found: error

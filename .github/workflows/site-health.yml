@@ -37,7 +37,7 @@ jobs:
       renew: ${{ steps.certificate.outputs.renew }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: tools/site-health
       - name: Test the Health Check
@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: tools/site-health
       # Switches the Cloudflare records to DNS only for a few minutes, restarts provisioning by removing and

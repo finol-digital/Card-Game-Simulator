@@ -1,7 +1,8 @@
 name: Test, Build, and Deploy with GameCI
 concurrency:
-  group: unity
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Preview cancellation cannot cancel a release or manual production run.
+  group: unity-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 env:
   UNITY_VERSION: 6000.6.8f1
 on:
@@ -13,11 +14,17 @@ on:
       - 'Packages/**'
       - 'ProjectSettings/**'
       - '.github/workflows/main.yml'
+      - '.github/workflows/unity-linux-build.yml'
+      - 'tools/ci/**'
+      - 'fastlane/Fastfile'
       - '.github/actions/unity-windows-python/**'
+      - '.github/actions/artifact-provenance/**'
       - 'tools/unity-log-scan/**'
   pull_request:
     types:
       - opened
+      - synchronize
+      - reopened
     branches:
       - main
     paths:
@@ -25,7 +32,11 @@ on:
       - 'Packages/**'
       - 'ProjectSettings/**'
       - '.github/workflows/main.yml'
+      - '.github/workflows/unity-linux-build.yml'
+      - 'tools/ci/**'
+      - 'fastlane/Fastfile'
       - '.github/actions/unity-windows-python/**'
+      - '.github/actions/artifact-provenance/**'
       - 'tools/unity-log-scan/**'
   release:
     types:
@@ -40,31 +51,83 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
 
+  prepare:
+    name: Select validation revision
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sourceSha: ${{ github.event.pull_request.head.sha || github.sha }}
+      validationSha: ${{ github.sha }}
+      prVersion: ${{ steps.prVersion.outputs.version }}
+      run: ${{ steps.route.outputs.run }}
+      isPr: ${{ steps.route.outputs.isPr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Select event owner
+        id: route
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { route } = require('./tools/ci/preview-routing.cjs');
+            await route({ github, context, core });
+      - name: Version the PR Head
+        id: prVersion
+        if: github.event_name == 'pull_request' && steps.route.outputs.run == 'true'
+        shell: bash
+        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
+        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --porcelain
+            echo "::error::Refusing to base the semantic version on uncommitted changes"
+            exit 1
+          fi
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
+             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
+               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            version="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "Version of this PR build: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   tests:
     name: Unit Tests
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
     runs-on: ubuntu-latest
     permissions:
       checks: write
       contents: write
       pull-requests: read
     outputs:
-      isPr: ${{ steps.PR.outputs.pr_found }}
+      isPr: ${{ needs.prepare.outputs.isPr }}
     timeout-minutes: 30
     steps:
       - name: Pre-pull Unity Docker image
         run: |
-          docker pull unityci/editor:${{ env.UNITY_VERSION }}-linux-il2cpp-3 &
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-linux-il2cpp-3 &
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -75,11 +138,11 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
-          key: Library-test-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-test-
+          key: Library-test-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-test-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Free Disk Space
         uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
         with:
@@ -120,7 +183,7 @@ jobs:
       # Keep automated metadata on develop; main changes arrive through release PRs.
       - name: Checkout Release Notes Branch
         if: github.event.action == 'published'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: develop
           path: Temp/release-notes
@@ -141,24 +204,10 @@ jobs:
           branch: develop
           file_pattern: fastlane/metadata
           commit_message: Update Release Notes (MINOR)
-      - name: Find Open Pull Request
-        uses: actions/github-script@v9
-        id: PR
-        with:
-          script: |
-            if (context.payload.pull_request) {
-              core.setOutput('pr_found', context.payload.pull_request.state === 'open');
-              return;
-            }
-            const commit_sha = context.sha;
-            const pullRequests = await github.paginate(
-              github.rest.repos.listPullRequestsAssociatedWithCommit,
-              { ...context.repo, commit_sha, per_page: 100 }
-            );
-            core.setOutput('pr_found', pullRequests.some(pr => pr.state === 'open'));
-
   lint:
     name: Quality Check
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
     runs-on: ubuntu-latest
     container:
       image: unityci/editor:ubuntu-6000.6.8f1-linux-il2cpp-3
@@ -166,16 +215,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           lfs: true
           fetch-depth: 0
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
-          key: Library-lint-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-lint-
+          key: Library-lint-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-lint-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Activate Unity
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
@@ -228,136 +277,55 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-  buildWithLinux:
-    name: Build for ${{ matrix.targetPlatform }}
-    runs-on: ubuntu-latest
-    needs: [tests, lint]
-    strategy:
-      fail-fast: false
-      matrix:
-        targetPlatform:
-          - Android
-          - iOS
-          - StandaloneLinux64
-          - WebGL
-    outputs:
-      buildVersion: ${{ steps.buildStep.outputs.buildVersion }}
-    timeout-minutes: 90
-    steps:
-      - name: Pre-pull Unity Docker image
-        run: |
-          docker pull unityci/editor:${{ env.UNITY_VERSION }}-linux-${{ matrix.targetPlatform }}-3 &
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - name: Create LFS file list
-        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
-      - name: Restore LFS cache
-        uses: actions/cache@v6
-        id: lfs-cache
-        with:
-          path: .git/lfs
-          key: ${{ runner.os }}-lfs-${{ hashFiles('.lfs-assets-id') }}
-      - name: Git LFS Pull
-        run: |
-          git lfs pull
-          git add .
-          git reset --hard
-      - name: Free Disk Space
-        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
-        with:
-          preinstalled-runtimes: true
-      - name: Cache Library
-        uses: actions/cache@v6
-        with:
-          path: Library
-          key: Library-buildLinux-${{ matrix.targetPlatform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-buildLinux-${{ matrix.targetPlatform }}-
-      - name: Version the PR Head
-        id: prVersion
-        if: github.event_name == 'pull_request'
-        shell: bash
-        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
-        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
-        run: |
-          if [[ -n $(git status --porcelain) ]]; then
-            git status --porcelain
-            echo "::error::Refusing to base the semantic version on uncommitted changes"
-            exit 1
-          fi
-          description=$(git describe --long --tags --always HEAD)
-          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
-             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
-            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
-          else
-            version="0.0.$(git rev-list --count HEAD)"
-          fi
-          echo "Version of this PR build: $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Build Unity Project
-        id: buildStep
-        uses: game-ci/unity-builder@199699bd3746b96dc0490a5a39ab00618c4bd2b1 # main
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
-        with:
-          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
-          version: ${{ steps.prVersion.outputs.version }}
-          targetPlatform: ${{ matrix.targetPlatform }}
-          buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
-          androidExportType: androidAppBundle
-          androidKeystoreName: finoldigital.keystore
-          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-          androidKeyaliasName: cgs
-          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
-          androidTargetSdkVersion: AndroidApiLevel36
-      - name: Startup Regression Check
-        if: matrix.targetPlatform == 'StandaloneLinux64'
-        timeout-minutes: 20
-        run: |
-          # The player sits next to its <name>_Data folder
-          data=$(ls -d build/StandaloneLinux64/*_Data | head -n 1)
-          player="${data%_Data}"
-          if [ ! -f "$player" ] && [ -f "$player.x86_64" ]; then player="$player.x86_64"; fi
-          sudo chmod +x "$player"
-          # Shows a missing system library, which would stop the player before it writes a log
-          ldd "$player" | grep "not found" || true
-          python3 tools/startup-benchmark/regression_check.py --player "$player" --runs 10 --nographics
-      - name: Upload Build
-        uses: actions/upload-artifact@v7
-        if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform) || (contains(github.event.inputs.workflow_mode, 'Steam') && matrix.targetPlatform == 'StandaloneLinux64')
-        with:
-          path: build/${{ matrix.targetPlatform }}
-          name: cgs-${{ matrix.targetPlatform }}
-      - name: Zip Build
-        uses: vimtor/action-zip@5407800dfb2b1b37d48df912330cb22f4ab6f422 # v1.3
-        if: github.event.action == 'published' && matrix.targetPlatform == 'StandaloneLinux64'
-        with:
-          files: build/${{ matrix.targetPlatform }}/
-          dest: cgs-${{ matrix.targetPlatform }}.zip
-      - name: Upload Zip to GitHub Release
-        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # v2
-        if: github.event.action == 'published' && matrix.targetPlatform == 'StandaloneLinux64'
-        with:
-          repo_token: ${{ secrets.CGS_PAT }}
-          asset_name: cgs-${{ matrix.targetPlatform }}.zip
-          file: cgs-${{ matrix.targetPlatform }}.zip
-          tag: ${{ github.ref }}
-          overwrite: true
-          body: ${{ github.event.release.body }}
+  buildAndroid:
+    name: Build for Android
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
+    uses: ./.github/workflows/unity-linux-build.yml
+    with:
+      target-platform: Android
+      is-pr: ${{ needs.prepare.outputs.isPr }}
+      pr-version: ${{ needs.prepare.outputs.prVersion }}
+    secrets: inherit
+
+  buildIOS:
+    name: Build for iOS
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
+    uses: ./.github/workflows/unity-linux-build.yml
+    with:
+      target-platform: iOS
+      is-pr: ${{ needs.prepare.outputs.isPr }}
+      pr-version: ${{ needs.prepare.outputs.prVersion }}
+    secrets: inherit
+
+  buildLinux:
+    name: Build for StandaloneLinux64
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
+    uses: ./.github/workflows/unity-linux-build.yml
+    with:
+      target-platform: StandaloneLinux64
+      is-pr: ${{ needs.prepare.outputs.isPr }}
+      pr-version: ${{ needs.prepare.outputs.prVersion }}
+    secrets: inherit
+
+  buildWebGL:
+    name: Build for WebGL
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
+    uses: ./.github/workflows/unity-linux-build.yml
+    with:
+      target-platform: WebGL
+      is-pr: ${{ needs.prepare.outputs.isPr }}
+      pr-version: ${{ needs.prepare.outputs.prVersion }}
+    secrets: inherit
 
   buildWebProfiles:
     name: Build for buildProfile
     runs-on: ubuntu-latest
-    needs: [tests, lint]
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -372,9 +340,9 @@ jobs:
     steps:
       - name: Pre-pull Unity Docker image
         run: |
-          docker pull unityci/editor:${{ env.UNITY_VERSION }}-linux-${{ matrix.targetPlatform }}-3 &
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-webgl-3 &
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -382,7 +350,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -393,39 +361,15 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
-          key: Library-buildProfiles-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-buildProfiles-
+          key: Library-buildProfiles-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-buildProfiles-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Free Disk Space
         uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
         with:
           preinstalled-runtimes: true
-      - name: Version the PR Head
-        id: prVersion
-        if: github.event_name == 'pull_request'
-        shell: bash
-        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
-        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
-        run: |
-          if [[ -n $(git status --porcelain) ]]; then
-            git status --porcelain
-            echo "::error::Refusing to base the semantic version on uncommitted changes"
-            exit 1
-          fi
-          description=$(git describe --long --tags --always HEAD)
-          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
-             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
-            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
-          else
-            version="0.0.$(git rev-list --count HEAD)"
-          fi
-          echo "Version of this PR build: $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: buildStep
         uses: game-ci/unity-builder@199699bd3746b96dc0490a5a39ab00618c4bd2b1 # main
@@ -434,14 +378,22 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
-          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
-          version: ${{ steps.prVersion.outputs.version }}
+          versioning: ${{ needs.prepare.outputs.prVersion && 'Custom' || 'Semantic' }}
+          version: ${{ needs.prepare.outputs.prVersion }}
           targetPlatform: ${{ matrix.targetPlatform }}
           buildProfile: ${{ matrix.buildProfile }}
           buildMethod: Cgs.Editor.BuildCgs.BuildWithProfile
+      - name: Record artifact provenance
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform)
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: cgs-Web-buildProfile
+          target: ${{ matrix.buildProfile }}
+          version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
-        if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform)
         with:
           path: build/${{ matrix.targetPlatform }}
           name: cgs-Web-buildProfile
@@ -451,28 +403,34 @@ jobs:
         with:
           files: build/${{ matrix.targetPlatform }}/
           dest: cgs-Web-buildProfile.zip
-      - name: Upload Zip to GitHub Release
-        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # v2
+      - name: Record artifact provenance
         if: github.event.action == 'published'
+        uses: ./.github/actions/artifact-provenance
         with:
-          repo_token: ${{ secrets.CGS_PAT }}
-          asset_name: cgs-Web-buildProfile.zip
-          file: cgs-Web-buildProfile.zip
-          tag: ${{ github.ref }}
-          overwrite: true
-          body: ${{ github.event.release.body }}
+          mode: write
+          artifact: release-cgs-Web-buildProfile.zip
+          target: ${{ matrix.buildProfile }}
+          version: ${{ steps.buildStep.outputs.buildVersion }}
+      - name: Stage release archive
+        if: github.event.action == 'published'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-cgs-Web-buildProfile.zip
+          path: cgs-Web-buildProfile.zip
+          if-no-files-found: error
+
 
   buildWithMac:
     name: Build for StandaloneOSX
     runs-on: macos-15
-    needs: [tests, lint]
-    if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'release') || contains(github.event.inputs.workflow_mode, 'Steam') || contains(github.event.inputs.workflow_mode, 'Standalone')
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true' && (needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'release') || contains(github.event.inputs.workflow_mode, 'Steam') || contains(github.event.inputs.workflow_mode, 'Standalone'))
     outputs:
       buildVersion: ${{ steps.buildStep.outputs.buildVersion }}
     timeout-minutes: 180
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -480,7 +438,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -491,35 +449,11 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
-          key: Library-buildMac-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-buildMac-
-      - name: Version the PR Head
-        id: prVersion
-        if: github.event_name == 'pull_request'
-        shell: bash
-        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
-        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
-        run: |
-          if [[ -n $(git status --porcelain) ]]; then
-            git status --porcelain
-            echo "::error::Refusing to base the semantic version on uncommitted changes"
-            exit 1
-          fi
-          description=$(git describe --long --tags --always HEAD)
-          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
-             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
-            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
-          else
-            version="0.0.$(git rev-list --count HEAD)"
-          fi
-          echo "Version of this PR build: $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          key: Library-buildMac-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-buildMac-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Build Unity Project
         id: buildStep
         uses: game-ci/unity-builder@199699bd3746b96dc0490a5a39ab00618c4bd2b1 # main
@@ -528,8 +462,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
-          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
-          version: ${{ steps.prVersion.outputs.version }}
+          versioning: ${{ needs.prepare.outputs.prVersion && 'Custom' || 'Semantic' }}
+          version: ${{ needs.prepare.outputs.prVersion }}
           targetPlatform: StandaloneOSX
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           cacheUnityInstallationOnMac: true
@@ -553,15 +487,31 @@ jobs:
           find $MAC_BUILD_PATH -type f -name "**.sh" -exec chmod +x {} \;
           chmod +x fastlane/sign-mac-build.sh
           ./fastlane/sign-mac-build.sh
+      - name: Record artifact provenance
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: cgs-StandaloneOSX
+          target: StandaloneOSX
+          version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
-        if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
-        uses: actions/upload-artifact@v7
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cgs-StandaloneOSX
           path: build/StandaloneOSX
+      - name: Record artifact provenance
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: Card Game Simulator.app
+          target: StandaloneOSX
+          version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload App
-        uses: actions/upload-artifact@v7
-        if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
         with:
           path: build/StandaloneOSX/Card Game Simulator.app
           name: Card Game Simulator.app
@@ -571,30 +521,46 @@ jobs:
         with:
           directory: build/StandaloneOSX/
           filename: cgs-StandaloneOSX.zip
-      - name: Upload Zip to GitHub Release
-        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # v2
+      - name: Record artifact provenance
         if: github.event.action == 'published'
+        uses: ./.github/actions/artifact-provenance
         with:
-          repo_token: ${{ secrets.CGS_PAT }}
-          asset_name: cgs-StandaloneOSX.zip
-          file: build/StandaloneOSX/cgs-StandaloneOSX.zip
-          tag: ${{ github.ref }}
-          overwrite: true
-          body: ${{ github.event.release.body }}
+          mode: write
+          artifact: release-cgs-StandaloneOSX.zip
+          target: StandaloneOSX
+          version: ${{ steps.buildStep.outputs.buildVersion }}
+      - name: Stage release archive
+        if: github.event.action == 'published'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-cgs-StandaloneOSX.zip
+          path: build/StandaloneOSX/cgs-StandaloneOSX.zip
+          if-no-files-found: error
+
 
   deployToAppleTest:
+    concurrency:
+      group: unity-deployToAppleTest-${{ github.event_name == 'release' && 'production' || 'preview' }}
+      cancel-in-progress: false
     name: Deploy to Apple TestFlight
     runs-on: xcode-27
-    needs: [tests, buildWithLinux]
+    needs: [tests, lint, buildIOS]
     if: needs.tests.outputs.isPr == 'true'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download iOS Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-iOS
           path: build/iOS
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-iOS
+          target: iOS
+          version: ${{ needs.buildIOS.outputs.buildVersion }}
       - name: Setup xcode
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
@@ -609,7 +575,7 @@ jobs:
             echo "::error title=Xcode too old::App Store uploads need the iOS 27 SDK or later, but this runner has iOS SDK $sdk_version"
             exit 1
           fi
-      - name: Fix File Permissions and Run Fastlane
+      - name: Build and sign TestFlight package
         env:
           APPLE_CONNECT_EMAIL: ${{ secrets.APPLE_CONNECT_EMAIL }}
           APPLE_DEVELOPER_EMAIL: ${{ secrets.APPLE_DEVELOPER_EMAIL }}
@@ -625,6 +591,8 @@ jobs:
           USYM_UPLOAD_AUTH_TOKEN: ${{ secrets.USYM_UPLOAD_AUTH_TOKEN }}
           IOS_BUILD_PATH: ${{ format('{0}/build/iOS', github.workspace) }}
           IOS_BUNDLE_ID: com.finoldigital.CardGameSim
+          GYM_OUTPUT_DIRECTORY: build/ios-package
+          GYM_OUTPUT_NAME: CardGameSimulator.ipa
           PROJECT_NAME: Card Game Simulator
         run: |
           xcrun simctl list > /dev/null # Required to prevent the next command from sometimes not working
@@ -635,21 +603,43 @@ jobs:
           find $IOS_BUILD_PATH -type f -iname "usymtool*" -exec chmod +x {} \;
           bundle config set deployment true
           bundle install
-          bundle exec fastlane ios beta
+          bundle exec fastlane ios build
+      - name: Verify preview is still current
+        if: needs.tests.outputs.isPr == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
+      - name: Upload TestFlight package
+        env:
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          IOS_BUNDLE_ID: com.finoldigital.CardGameSim
+          IOS_IPA_PATH: build/ios-package/CardGameSimulator.ipa
+        run: bundle exec fastlane ios upload_beta
 
   deployToAppStore:
     name: Deploy to the App Store
     runs-on: xcode-27
-    needs: buildWithLinux
+    needs: [tests, lint, buildIOS]
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'iOS'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download iOS Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-iOS
           path: build/iOS
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-iOS
+          target: iOS
+          version: ${{ needs.buildIOS.outputs.buildVersion }}
       - name: Update Release Notes
         if: github.event.action == 'published'
         env:
@@ -698,18 +688,28 @@ jobs:
           bundle exec fastlane ios release
 
   deployToGooglePlayTest:
+    concurrency:
+      group: unity-deployToGooglePlayTest-${{ github.event_name == 'release' && 'production' || 'preview' }}
+      cancel-in-progress: false
     name: Deploy to the Google Play Store Test
     runs-on: ubuntu-latest
-    needs: [tests, buildWithLinux]
+    needs: [tests, lint, buildAndroid]
     if: needs.tests.outputs.isPr == 'true'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download Android Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-Android
           path: build/Android
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-Android
+          target: Android
+          version: ${{ needs.buildAndroid.outputs.buildVersion }}
       - name: Update Release Notes
         env:
           RELEASE_NOTES: ${{ github.event.pull_request.body }}
@@ -720,10 +720,17 @@ jobs:
           GOOGLE_PLAY_KEY_FILE_PATH: ${{ format('{0}/fastlane/api-finoldigital.json', github.workspace) }}
         run: echo "$GOOGLE_PLAY_KEY_FILE" > $GOOGLE_PLAY_KEY_FILE_PATH
       - name: Setup Ruby
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1
         with:
           ruby-version: 3.4
           bundler-cache: true
+      - name: Verify preview is still current
+        if: needs.tests.outputs.isPr == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
       - name: Upload to Google Play
         env:
           GOOGLE_PLAY_KEY_FILE_PATH: ${{ format('{0}/fastlane/api-finoldigital.json', github.workspace) }}
@@ -736,16 +743,23 @@ jobs:
   deployToGooglePlayProduction:
     name: Deploy to the Google Play Store Production
     runs-on: ubuntu-latest
-    needs: buildWithLinux
+    needs: [tests, lint, buildAndroid]
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download Android Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-Android
           path: build/Android
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-Android
+          target: Android
+          version: ${{ needs.buildAndroid.outputs.buildVersion }}
       - name: Update Release Notes
         if: github.event.action == 'published'
         env:
@@ -757,7 +771,7 @@ jobs:
           GOOGLE_PLAY_KEY_FILE_PATH: ${{ format('{0}/fastlane/api-finoldigital.json', github.workspace) }}
         run: echo "$GOOGLE_PLAY_KEY_FILE" > $GOOGLE_PLAY_KEY_FILE_PATH
       - name: Setup Ruby
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1
         with:
           ruby-version: 3.4
           bundler-cache: true
@@ -770,18 +784,20 @@ jobs:
         with:
           lane: 'android playprod'
 
-  deployToAmazon:
-    name: Deploy to Amazon
+  buildAmazon:
+    name: Build Amazon APK
+    outputs:
+      buildVersion: ${{ steps.buildStep.outputs.buildVersion }}
     runs-on: ubuntu-latest
-    needs: [tests, buildWithLinux]
+    needs: prepare
     # Release builds go live. PR builds only produce an APK for Live App Testing, which Amazon's API cannot target.
-    if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
+    if: needs.prepare.outputs.run == 'true' && (needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android')))
     steps:
       - name: Pre-pull Unity Docker image
         run: |
-          docker pull unityci/editor:${{ env.UNITY_VERSION }}-linux-android-3 &
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-android-3 &
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -789,7 +805,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -803,36 +819,14 @@ jobs:
         uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
         with:
           preinstalled-runtimes: true
+      # Reuse the Android Library (same target and settings; only APK vs AAB differs) without saving
+      # a second ~6 GB copy that would push other Libraries out of the repository cache.
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
-          key: Library-buildLinuxAmazon-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-buildLinuxAmazon-
-      - name: Version the PR Head
-        id: prVersion
-        if: github.event_name == 'pull_request'
-        shell: bash
-        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
-        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
-        run: |
-          if [[ -n $(git status --porcelain) ]]; then
-            git status --porcelain
-            echo "::error::Refusing to base the semantic version on uncommitted changes"
-            exit 1
-          fi
-          description=$(git describe --long --tags --always HEAD)
-          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
-             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
-            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
-          else
-            version="0.0.$(git rev-list --count HEAD)"
-          fi
-          echo "Version of this PR build: $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          key: Library-buildLinux-Android-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-buildLinux-Android-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Build Unity Project
         id: buildStep
         uses: game-ci/unity-builder@199699bd3746b96dc0490a5a39ab00618c4bd2b1 # main
@@ -841,8 +835,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
-          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
-          version: ${{ steps.prVersion.outputs.version }}
+          versioning: ${{ needs.prepare.outputs.prVersion && 'Custom' || 'Semantic' }}
+          version: ${{ needs.prepare.outputs.prVersion }}
           targetPlatform: Android
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           androidExportType: androidPackage
@@ -852,11 +846,39 @@ jobs:
           androidKeyaliasName: cgs
           androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
           androidTargetSdkVersion: AndroidApiLevel36
+      - name: Record artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: Android.apk
+          target: Android-APK
+          version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: build/Android/Android.apk
           name: Android.apk
+
+  deployToAmazon:
+    name: Deploy to Amazon
+    runs-on: ubuntu-latest
+    needs: [tests, lint, buildAmazon]
+    if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Download Amazon APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Android.apk
+          path: build/Android
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: Android.apk
+          target: Android-APK
+          version: ${{ needs.buildAmazon.outputs.buildVersion }}
       - name: Upload to GitHub Release
         if: github.event.action == 'published'
         uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # v2
@@ -885,7 +907,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Setup Ruby
         if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1
         env:
           # The default ~/.cache/gem directory may be unwritable after the Unity build.
           GEM_SPEC_CACHE: ${{ runner.temp }}/amazon-gem-specs
@@ -905,26 +927,36 @@ jobs:
           lane: 'android amazon'
 
   deployToFirebaseTest:
+    concurrency:
+      group: unity-deployToFirebaseTest-${{ github.event_name == 'release' && 'production' || 'preview' }}
+      cancel-in-progress: false
     name: Deploy to the Web via Firebase Test
     runs-on: ubuntu-latest
     permissions:
       contents: read
       checks: write
       pull-requests: write
-    needs: [tests, buildWithLinux]
+    needs: [tests, lint, buildWebGL]
     if: needs.tests.outputs.isPr == 'true'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24.18.0"
       - name: Download WebGL Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-WebGL
           path: build/WebGL
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-WebGL
+          target: WebGL
+          version: ${{ needs.buildWebGL.outputs.buildVersion }}
       - name: Copy the WebGL build files to the Firebase public directory
         run: cp -r build/WebGL/WebGL/Build/. firebase/public/Build
       - name: Copy the UnityServicesProjectConfiguration.json to the Firebase public directory
@@ -936,6 +968,13 @@ jobs:
           mkdir -p "$destination/WebGL"
           cp "$source/settings.json" "$source/catalog.bin" "$source/catalog.hash" "$destination/"
           cp "$source/WebGL/"*.bundle "$destination/WebGL/"
+      - name: Verify preview is still current
+        if: needs.tests.outputs.isPr == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
       - name: Firebase Deploy
         uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
@@ -951,20 +990,27 @@ jobs:
       checks: write
     name: Deploy to the Web via Firebase Production
     runs-on: ubuntu-latest
-    needs: buildWithLinux
+    needs: [tests, lint, buildWebGL]
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WebGL'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24.18.0"
       - name: Download WebGL Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-WebGL
           path: build/WebGL
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-WebGL
+          target: WebGL
+          version: ${{ needs.buildWebGL.outputs.buildVersion }}
       - name: Copy the WebGL build files to the Firebase public directory
         run: cp -r build/WebGL/WebGL/Build/. firebase/public/Build
       - name: Copy the UnityServicesProjectConfiguration.json to the Firebase public directory
@@ -988,16 +1034,23 @@ jobs:
   deployToMacAppStore:
     name: Deploy to the Mac App Store
     runs-on: macos-15
-    needs: buildWithMac
+    needs: [tests, lint, buildWithMac]
     if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'StandaloneOSX'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download StandaloneOSX Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneOSX
           path: build/StandaloneOSX
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-StandaloneOSX
+          target: StandaloneOSX
+          version: ${{ needs.buildWithMac.outputs.buildVersion }}
       - name: Update Release Notes
         if: github.event.action == 'published'
         env:
@@ -1022,7 +1075,8 @@ jobs:
   buildWithWindows:
     name: Build for ${{ matrix.targetPlatform }}
     runs-on: windows-2022
-    needs: [tests, buildWithLinux, buildWithMac]
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true' && (needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'release') || contains(github.event.inputs.workflow_mode, 'Steam') || contains(github.event.inputs.workflow_mode, 'Standalone'))
     outputs:
       buildVersion: ${{ steps.buildStep.outputs.buildVersion }}
     strategy:
@@ -1033,7 +1087,7 @@ jobs:
           - StandaloneWindows64
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -1041,7 +1095,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -1052,43 +1106,18 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
-          key: Library-buildWindows-${{ matrix.targetPlatform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-buildWindows-${{ matrix.targetPlatform }}-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-buildWindows-${{ matrix.targetPlatform }}-
-            Library-buildWindows-
+            Library-buildWindows-${{ matrix.targetPlatform }}-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Prepare Unity container with Python
         id: unityPython
         uses: ./.github/actions/unity-windows-python
         with:
           unity-version: ${{ env.UNITY_VERSION }}
           module: windows-il2cpp
-      - name: Version the PR Head
-        id: prVersion
-        if: github.event_name == 'pull_request'
-        shell: bash
-        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
-        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
-        run: |
-          if [[ -n $(git status --porcelain) ]]; then
-            git status --porcelain
-            echo "::error::Refusing to base the semantic version on uncommitted changes"
-            exit 1
-          fi
-          description=$(git describe --long --tags --always HEAD)
-          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
-             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
-            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
-          else
-            version="0.0.$(git rev-list --count HEAD)"
-          fi
-          echo "Version of this PR build: $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: buildStep
         timeout-minutes: 45
@@ -1098,14 +1127,22 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
-          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
-          version: ${{ steps.prVersion.outputs.version }}
+          versioning: ${{ needs.prepare.outputs.prVersion && 'Custom' || 'Semantic' }}
+          version: ${{ needs.prepare.outputs.prVersion }}
           targetPlatform: ${{ matrix.targetPlatform }}
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           customImage: ${{ steps.unityPython.outputs.image }}
+      - name: Record artifact provenance
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform) || (contains(github.event.inputs.workflow_mode, 'Steam') && contains(matrix.targetPlatform, 'StandaloneWindows'))
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: cgs-${{ matrix.targetPlatform }}
+          target: ${{ matrix.targetPlatform }}
+          version: ${{ steps.buildStep.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
-        if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform) || (contains(github.event.inputs.workflow_mode, 'Steam') && contains(matrix.targetPlatform, 'StandaloneWindows'))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, matrix.targetPlatform) || (contains(github.event.inputs.workflow_mode, 'Steam') && contains(matrix.targetPlatform, 'StandaloneWindows'))
         with:
           path: build/${{ matrix.targetPlatform }}
           name: cgs-${{ matrix.targetPlatform }}
@@ -1115,47 +1152,91 @@ jobs:
         with:
           files: build/${{ matrix.targetPlatform }}/
           dest: cgs-${{ matrix.targetPlatform }}.zip
-      - name: Upload Zip to GitHub Release
-        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # v2
+      - name: Record artifact provenance
         if: github.event.action == 'published' && matrix.targetPlatform != 'WSAPlayer'
+        uses: ./.github/actions/artifact-provenance
         with:
-          repo_token: ${{ secrets.CGS_PAT }}
-          asset_name: cgs-${{ matrix.targetPlatform }}.zip
-          file: cgs-${{ matrix.targetPlatform }}.zip
-          tag: ${{ github.ref }}
-          overwrite: true
-          body: ${{ github.event.release.body }}
+          mode: write
+          artifact: release-cgs-${{ matrix.targetPlatform }}.zip
+          target: ${{ matrix.targetPlatform }}
+          version: ${{ steps.buildStep.outputs.buildVersion }}
+      - name: Stage release archive
+        if: github.event.action == 'published' && matrix.targetPlatform != 'WSAPlayer'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-cgs-${{ matrix.targetPlatform }}.zip
+          path: cgs-${{ matrix.targetPlatform }}.zip
+          if-no-files-found: error
+
 
   deployToSteam:
+    concurrency:
+      group: unity-deployToSteam-${{ github.event_name == 'release' && 'production' || 'preview' }}
+      cancel-in-progress: false
     name: Deploy to the Steam Marketplace
     runs-on: ubuntu-latest
-    needs: [tests, buildWithLinux, buildWithMac, buildWithWindows]
+    needs: [tests, lint, buildLinux, buildWithMac, buildWithWindows]
     if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Steam'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download StandaloneWindows Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneWindows
           path: build/StandaloneWindows
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-StandaloneWindows
+          target: StandaloneWindows
+          version: ${{ needs.buildWithWindows.outputs.buildVersion }}
       - name: Download StandaloneLinux64 Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneLinux64
           path: build/StandaloneLinux64
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-StandaloneLinux64
+          target: StandaloneLinux64
+          version: ${{ needs.buildLinux.outputs.buildVersion }}
       - name: Download StandaloneWindows64 Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-StandaloneWindows64
           path: build/StandaloneWindows64
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-StandaloneWindows64
+          target: StandaloneWindows64
+          version: ${{ needs.buildWithWindows.outputs.buildVersion }}
       - name: Download App
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: Card Game Simulator.app
           path: build/StandaloneOSX/Card Game Simulator.app
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: Card Game Simulator.app
+          target: StandaloneOSX
+          version: ${{ needs.buildWithMac.outputs.buildVersion }}
+      - name: Verify preview is still current
+        if: needs.tests.outputs.isPr == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
       - name: Deploy to Steam
-        uses: game-ci/steam-deploy@1c487ecde10efac6b6630e38978187c09497c427 # main
+        uses: game-ci/steam-deploy@e7611639217c867b632617692cdfe82aab92e12e # main
         with:
           username: ${{ secrets.STEAM_USERNAME }}
           configVdf: ${{ secrets.STEAM_CONFIG_VDF }}
@@ -1171,12 +1252,13 @@ jobs:
   buildWSAPlayer:
     name: Build for WSAPlayer
     runs-on: windows-2022
-    needs: buildWithWindows
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true' && (needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'release') || contains(github.event.inputs.workflow_mode, 'Steam') || contains(github.event.inputs.workflow_mode, 'Standalone') || contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
     outputs:
       buildVersion: ${{ steps.build.outputs.buildVersion }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Build the PR head, not the merge commit, so its version doesn't collide with the next push to develop.
           ref: ${{ github.event.pull_request.head.sha }}
@@ -1184,7 +1266,7 @@ jobs:
       - name: Create LFS file list
         run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
       - name: Restore LFS cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: lfs-cache
         with:
           path: .git/lfs
@@ -1195,41 +1277,17 @@ jobs:
           git add .
           git reset --hard
       - name: Cache Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
-          key: Library-WSAPlayer-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-WSAPlayer
+          key: Library-WSAPlayer-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-WSAPlayer-${{ runner.os }}-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
       - name: Prepare Unity container with Python
         id: unityPython
         uses: ./.github/actions/unity-windows-python
         with:
           unity-version: ${{ env.UNITY_VERSION }}
           module: universal-windows-platform
-      - name: Version the PR Head
-        id: prVersion
-        if: github.event_name == 'pull_request'
-        shell: bash
-        # The builder's Semantic versioning describes GITHUB_SHA, which for a PR is the merge commit that the checkout
-        # above skips, and GITHUB_SHA can't be overridden. So version the checked-out head the same way.
-        run: |
-          if [[ -n $(git status --porcelain) ]]; then
-            git status --porcelain
-            echo "::error::Refusing to base the semantic version on uncommitted changes"
-            exit 1
-          fi
-          description=$(git describe --long --tags --always HEAD)
-          if [[ $(git tag --list --merged HEAD | grep -cE '^v?([0-9]+\.)*[0-9]+.*') -gt 0 ]] &&
-             { [[ $description =~ ^v?([0-9.]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+)-([0-9]+)-g[A-Za-z0-9_]+ ]] ||
-               [[ $description =~ ^v?([0-9.]+-[A-Za-z0-9_]+\.[0-9]+)-([0-9]+)-g[A-Za-z0-9_]+ ]]; }; then
-            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-            if [[ $patch =~ ^[0-9]+$ ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
-          else
-            version="0.0.$(git rev-list --count HEAD)"
-          fi
-          echo "Version of this PR build: $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Unity Project
         id: build
         timeout-minutes: 45
@@ -1239,31 +1297,89 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
-          versioning: ${{ steps.prVersion.outputs.version && 'Custom' || 'Semantic' }}
-          version: ${{ steps.prVersion.outputs.version }}
+          versioning: ${{ needs.prepare.outputs.prVersion && 'Custom' || 'Semantic' }}
+          version: ${{ needs.prepare.outputs.prVersion }}
           targetPlatform: WSAPlayer
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           customImage: ${{ steps.unityPython.outputs.image }}
+      - name: Record artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: cgs-WSAPlayer
+          target: WSAPlayer
+          version: ${{ steps.build.outputs.buildVersion }}
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cgs-WSAPlayer
           path: build/WSAPlayer
+      # MSBuild packaging only needs these MetroSupport folders, so the Store job can skip installing Unity.
+      - name: Export Unity UWP player support
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
+        shell: pwsh
+        env:
+          CGS_IMAGE: ${{ steps.unityPython.outputs.image }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          docker run --rm --entrypoint C:/Python/python.exe --volume "${env:GITHUB_WORKSPACE}:C:/github/workspace" $env:CGS_IMAGE `
+            C:/github/workspace/tools/ci/export_uwp_player_support.py `
+            --metro-support "C:/UnityEditor/$env:UNITY_VERSION/Editor/Data/PlaybackEngines/MetroSupport" `
+            --output C:/github/workspace/UnityMetroSupport --platform x64 --configuration Master
+          if ($LASTEXITCODE -ne 0) { throw 'Could not export Unity UWP player support.' }
+      - name: Record Unity UWP player support provenance
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: write
+          artifact: cgs-WSAPlayer-MetroSupport
+          target: WSAPlayer
+          version: ${{ steps.build.outputs.buildVersion }}
+      - name: Upload Unity UWP player support
+        if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cgs-WSAPlayer-MetroSupport
+          path: UnityMetroSupport
+          if-no-files-found: error
+          retention-days: 3
 
   deployToMicrosoftStore:
+    concurrency:
+      group: unity-deployToMicrosoftStore-${{ github.event_name == 'release' && 'production' || 'preview' }}
+      cancel-in-progress: false
     name: Deploy to the Microsoft Store
     runs-on: windows-2022
-    needs: [tests, buildWSAPlayer]
+    needs: [tests, lint, buildWSAPlayer]
     # Release builds go to the public listing. PR builds go to the preview package flight.
     if: needs.tests.outputs.isPr == 'true' || github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'WSAPlayer'))
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download WSAPlayer Artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cgs-WSAPlayer
           path: build/WSAPlayer
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-WSAPlayer
+          target: WSAPlayer
+          version: ${{ needs.buildWSAPlayer.outputs.buildVersion }}
+      - name: Download Unity UWP player support
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cgs-WSAPlayer-MetroSupport
+          path: C:/UnityMetroSupport
+      - name: Verify Unity UWP player support provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-WSAPlayer-MetroSupport
+          target: WSAPlayer
+          version: ${{ needs.buildWSAPlayer.outputs.buildVersion }}
       - name: Move Card-Game-Simulator.git
         run: |
           mkdir C:/Card-Game-Simulator.git
@@ -1273,7 +1389,7 @@ jobs:
         working-directory: C:/Card-Game-Simulator.git
         shell: pwsh
         env:
-          UnityWsaPlayerDir: ${{ format('C:\Program Files\Unity\Hub\Editor\{0}\Editor\Data\PlaybackEngines\MetroSupport\', env.UNITY_VERSION) }}
+          UnityWsaPlayerDir: C:\UnityMetroSupport\
           WsaPlayerDirectory: build\WSAPlayer\WSAPlayer
           UwpProjectDirectory: build\WSAPlayer\WSAPlayer\Card Game Simulator
         run: |
@@ -1289,7 +1405,7 @@ jobs:
           $updatedContent | Set-Content -Path ".\$env:UwpProjectDirectory\Card Game Simulator.vcxproj"
           cat ".\$env:UwpProjectDirectory\Card Game Simulator.vcxproj"
       - name: Upload Build2
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cgs-WSAPlayer2
           path: ${{ format('{0}\build\WSAPlayer', 'C:\Card-Game-Simulator.git') }}
@@ -1340,19 +1456,14 @@ jobs:
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
-      - name: Setup Unity
-        uses: davidmfinol/setup-unity@070c3c5edc77bbb47fb5ebaf501b37db86e2b3f6 # master
-        with:
-          project-path: C:/Card-Game-Simulator.git
-          unity-modules: universal-windows-platform
       - name: Build the .msixupload with MSBuild
         working-directory: C:/Card-Game-Simulator.git
         shell: pwsh
         env:
           SolutionPath: build\WSAPlayer\WSAPlayer\Card Game Simulator.sln
           SigningCertificate:  C:\Card-Game-Simulator.git\build\WSAPlayer\WSAPlayer\Card Game Simulator\Card Game Simulator_StoreKey.pfx
-        run: msbuild $env:SolutionPath /p:Configuration="Master" /p:Platform="x64" /p:UapAppxPackageBuildMode="StoreUpload" /p:AppxBundle="Always" /p:AppxBundlePlatforms="x64" /p:AppxPackageSigningEnabled=false
-#        run: msbuild $env:SolutionPath /p:Configuration="Master" /p:Platform="x64" /p:UapAppxPackageBuildMode="StoreUpload" /p:AppxBundle="Always" /p:AppxBundlePlatforms="x64" /p:AppxPackageSigningEnabled=true /p:PackageCertificateThumbprint="" /p:PackageCertificateKeyFile=$env:SigningCertificate
+        run: msbuild $env:SolutionPath /m:2 /p:Configuration="Master" /p:Platform="x64" /p:UapAppxPackageBuildMode="StoreUpload" /p:AppxBundle="Always" /p:AppxBundlePlatforms="x64" /p:AppxPackageSigningEnabled=false
+#        run: msbuild $env:SolutionPath /m:2 /p:Configuration="Master" /p:Platform="x64" /p:UapAppxPackageBuildMode="StoreUpload" /p:AppxBundle="Always" /p:AppxBundlePlatforms="x64" /p:AppxPackageSigningEnabled=true /p:PackageCertificateThumbprint="" /p:PackageCertificateKeyFile=$env:SigningCertificate
       - name: Remove the .pfx
         if: always()
         shell: pwsh
@@ -1372,7 +1483,7 @@ jobs:
           upload_path: ${{ format('Card Game Simulator_{0}.0_x64_bundle_Master.msixupload', needs.buildWSAPlayer.outputs.buildVersion) }}
         run: Copy-Item ".\$env:APPX_PATH" -Destination ".\$env:upload_path"
       - name: Upload .msixupload
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           if-no-files-found: error
           name: ${{ format('Card Game Simulator_{0}.0_x64_bundle_Master.msixupload', needs.buildWSAPlayer.outputs.buildVersion) }}
@@ -1428,6 +1539,13 @@ jobs:
           Invoke-MsStoreWithRetry -Name "msstore submission publish" -Action { msstore submission publish 9N96N5S4W3J0 --verbose } | Write-Host
           Write-Host "Publishing app package: $env:MSIX_PATH"
           Invoke-MsStoreWithRetry -Name "msstore publish" -Action { msstore publish $env:MSIX_PATH -id 9N96N5S4W3J0 --verbose } | Write-Host
+      - name: Verify preview is still current
+        if: needs.tests.outputs.isPr == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('C:/Card-Game-Simulator.git/tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
       - name: Publish App Package to the Preview Package Flight
         if: needs.tests.outputs.isPr == 'true' && github.event.action != 'published'
         shell: pwsh
@@ -1443,14 +1561,74 @@ jobs:
           Write-Host "Publishing app package to package flight: $env:MSIX_PATH"
           Invoke-MsStoreWithRetry -Name "msstore publish to flight" -Action { msstore publish $env:MSIX_PATH -id 9N96N5S4W3J0 --flightId $env:MICROSOFT_STORE_FLIGHT_ID --verbose } | Write-Host
 
+  publishReleaseArchives:
+    name: Publish validated release archives
+    runs-on: ubuntu-latest
+    needs: [tests, lint, buildLinux, buildWebProfiles, buildWithMac, buildWithWindows]
+    if: github.event.action == 'published'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Download staged release archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: release-*
+          path: release-archives
+          merge-multiple: true
+      - name: Verify release archive provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: release-cgs-StandaloneLinux64.zip
+          target: StandaloneLinux64
+          version: ${{ needs.buildLinux.outputs.buildVersion }}
+      - name: Verify release archive provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: release-cgs-Web-buildProfile.zip
+          target: Assets/Settings/Build Profiles/Web_SinglePlayer.asset
+          version: ${{ needs.buildWebProfiles.outputs.buildVersion }}
+      - name: Verify release archive provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: release-cgs-StandaloneOSX.zip
+          target: StandaloneOSX
+          version: ${{ needs.buildWithMac.outputs.buildVersion }}
+      - name: Verify release archive provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: release-cgs-StandaloneWindows.zip
+          target: StandaloneWindows
+          version: ${{ needs.buildWithWindows.outputs.buildVersion }}
+      - name: Verify release archive provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: release-cgs-StandaloneWindows64.zip
+          target: StandaloneWindows64
+          version: ${{ needs.buildWithWindows.outputs.buildVersion }}
+      - name: Publish release archives
+        env:
+          GH_TOKEN: ${{ secrets.CGS_PAT }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          for archive in cgs-StandaloneLinux64.zip cgs-Web-buildProfile.zip cgs-StandaloneOSX.zip cgs-StandaloneWindows.zip cgs-StandaloneWindows64.zip; do
+            test -s "release-archives/$archive"
+          done
+          gh release upload "$RELEASE_TAG" release-archives/*.zip --clobber
+
   announceReleaseToSocialMedia:
     name: Announce Release to Social Media
     runs-on: ubuntu-latest
-    needs: [buildWithWindows, deployToAppStore, deployToGooglePlayProduction, deployToFirebaseProduction, deployToMacAppStore, deployToSteam, deployToMicrosoftStore]
+    needs: [publishReleaseArchives, buildWithWindows, deployToAppStore, deployToGooglePlayProduction, deployToFirebaseProduction, deployToMacAppStore, deployToSteam, deployToMicrosoftStore]
     if: github.event.action == 'published'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Update Release Notes
