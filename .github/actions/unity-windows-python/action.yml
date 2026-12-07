@@ -27,7 +27,17 @@ runs:
         CGS_ACTION_PATH: ${{ github.action_path }}
       run: |
         $ErrorActionPreference = 'Stop'
-        $context = Join-Path $env:RUNNER_TEMP 'unity-windows-python'
+        # Hosted Windows runners occasionally start a job before the Docker engine is up.
+        $dockerService = Get-Service docker -ErrorAction SilentlyContinue
+        if ($dockerService -and $dockerService.Status -ne 'Running') { Start-Service docker }
+        for ($attempt = 1; $attempt -le 12; $attempt++) {
+          docker version *> $null
+          if ($LASTEXITCODE -eq 0) { break }
+          Write-Host "Waiting for the Docker engine ($attempt/12)..."
+          Start-Sleep -Seconds 10
+        }
+        if ($LASTEXITCODE -ne 0) { throw 'The Docker engine is not available on this runner.' }
+        $context =Join-Path $env:RUNNER_TEMP 'unity-windows-python'
         New-Item -ItemType Directory -Path $context -Force | Out-Null
         Copy-Item -LiteralPath $env:pythonLocation -Destination (Join-Path $context 'python') -Recurse
         Copy-Item -LiteralPath (Join-Path $env:CGS_ACTION_PATH 'Dockerfile') -Destination $context
