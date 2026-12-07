@@ -1234,7 +1234,7 @@ jobs:
             const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
             await verifyCurrentPreview({ github, context, core });
       - name: Deploy to Steam
-        uses: game-ci/steam-deploy@1c487ecde10efac6b6630e38978187c09497c427 # main
+        uses: game-ci/steam-deploy@e7611639217c867b632617692cdfe82aab92e12e # main
         with:
           username: ${{ secrets.STEAM_USERNAME }}
           configVdf: ${{ secrets.STEAM_CONFIG_VDF }}
