@@ -26,7 +26,7 @@ class WorkflowTests(unittest.TestCase):
         for name, job in self.jobs.items():
             if name.startswith('deploy') or name == 'publishReleaseArchives':
                 with self.subTest(name=name):
-                    self.assertTrue({'tests', 'lint'} <= self.ancestors(name))
+                    self.assertLessEqual({'tests', 'lint'}, self.ancestors(name))
                     # No always()/failure() override of the implicit success gate.
                     self.assertNotIn('always()', job.get('if', ''))
                     self.assertNotIn('failure()', job.get('if', ''))
@@ -38,7 +38,7 @@ class WorkflowTests(unittest.TestCase):
         for name, required in [('deployToAppleTest', 'buildIOS'), ('deployToFirebaseTest', 'buildWebGL')]:
             self.assertIn(required, self.ancestors(name))
             self.assertNotIn('buildAndroid', self.ancestors(name))
-        self.assertTrue({'buildLinux', 'buildWithMac', 'buildWithWindows'} <= self.ancestors('deployToSteam'))
+        self.assertLessEqual({'buildLinux', 'buildWithMac', 'buildWithWindows'}, self.ancestors('deployToSteam'))
 
     def test_linux_target_coverage_and_versioning(self):
         targets = {j['with']['target-platform'] for j in self.jobs.values() if j.get('uses', '').endswith('unity-linux-build.yml')}
