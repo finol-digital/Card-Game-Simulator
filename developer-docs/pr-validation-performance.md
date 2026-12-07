@@ -76,10 +76,20 @@ historical build stages missed their caches. PR merge-ref caches are not a share
 cache available to every branch or a future PR. Avoid adding a large Unity
 installation cache without accounting for existing cache pressure.
 
-Microsoft packaging now uses MSBuild `/m:2` to permit two project workers.
-Its performance and peak memory must be measured in the Windows runner. Unity
-installation and Unity/Python Docker image preparation remain unchanged pending
-benchmarks; pulling a prebuilt image may still dominate setup time. Linux image
+PR #651 measurements on 2026-12-07 found 7 caches totaling 15.7 GB, above the
+10 GB default, so Android and Amazon Libraries (about 6 GB each) evicted each
+other: Android took 13 minutes with a cache hit and 62 minutes without one. The
+Amazon APK job now restores the Android Library read-only (same target and
+settings; only APK vs AAB differs) instead of saving a second copy.
+
+Microsoft packaging uses MSBuild `/m:2`; the solution has only two projects and
+IL2CPP parallelizes its own C++ compile, so a higher `/m` would not help. The Store
+job no longer installs Unity (about 10-15 minutes). The generated solution bundles
+IL2CPP and only reads `Players/UAP/il2cpp/x64/Master`, `External/AgilitySdk/x64`
+and `External/DirectML/x64` through `$(UnityWSAPlayerDir)`, so `buildWSAPlayer`
+exports those folders from its Unity container (`tools/ci/export_uwp_player_support.py`)
+as `cgs-WSAPlayer-MetroSupport`. If a Unity upgrade adds references, extend that
+list. The remaining Store cost is the roughly 29-minute MSBuild/IL2CPP compile. Linux image
 pre-pulls now use explicit Ubuntu module tags (android, ios, webgl, linux-il2cpp),
 instead of constructing invalid module names from Unity target names.
 

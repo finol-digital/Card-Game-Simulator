@@ -127,6 +127,26 @@ class WorkflowTests(unittest.TestCase):
                                check=True, capture_output=True, text=True)
                 self.assertEqual(output.read_text().strip(), 'version=' + expected)
 
+    def test_amazon_reuses_android_library_without_saving(self):
+        android = next(s for s in self.linux['jobs']['build']['steps'] if s.get('name') == 'Cache Library')
+        amazon = next(s for s in self.jobs['buildAmazon']['steps'] if s.get('name') == 'Cache Library')
+        self.assertTrue(amazon['uses'].startswith('actions/cache/restore@'))
+        expected = android['with']['key'].replace('${{ inputs.target-platform }}', 'Android')
+        self.assertEqual(amazon['with']['key'], expected)
+
+    def test_microsoft_store_packages_without_installing_unity(self):
+        build = self.jobs['buildWSAPlayer']['steps']
+        export = next(s for s in build if s.get('name') == 'Export Unity UWP player support')
+        self.assertIn('export_uwp_player_support.py', export['run'])
+        self.assertEqual(export['if'], self.jobs['deployToMicrosoftStore']['if'].replace('needs.tests', 'needs.prepare'))
+        deploy = self.jobs['deployToMicrosoftStore']['steps']
+        self.assertFalse(any('setup-unity' in s.get('uses', '') for s in deploy))
+        downloads = [s['with']['name'] for s in deploy if s.get('uses', '').startswith('actions/download-artifact')]
+        self.assertIn('cgs-WSAPlayer-MetroSupport', downloads)
+        prepare = next(s for s in deploy if s.get('name', '').startswith('Prepare project by fixing UnityWSAPlayerDir'))
+        download = next(s for s in deploy if s.get('name') == 'Download Unity UWP player support')
+        self.assertEqual(prepare['env']['UnityWsaPlayerDir'].rstrip('\\').replace('\\', '/'), download['with']['path'])
+
     def test_library_fallbacks_are_compatible(self):
         jobs = list(self.jobs.values()) + list(self.linux['jobs'].values())
         for job in jobs:
