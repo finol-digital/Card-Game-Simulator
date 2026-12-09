@@ -720,7 +720,7 @@ jobs:
           GOOGLE_PLAY_KEY_FILE_PATH: ${{ format('{0}/fastlane/api-finoldigital.json', github.workspace) }}
         run: echo "$GOOGLE_PLAY_KEY_FILE" > $GOOGLE_PLAY_KEY_FILE_PATH
       - name: Setup Ruby
-        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: 3.4
           bundler-cache: true
@@ -771,7 +771,7 @@ jobs:
           GOOGLE_PLAY_KEY_FILE_PATH: ${{ format('{0}/fastlane/api-finoldigital.json', github.workspace) }}
         run: echo "$GOOGLE_PLAY_KEY_FILE" > $GOOGLE_PLAY_KEY_FILE_PATH
       - name: Setup Ruby
-        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: 3.4
           bundler-cache: true
@@ -907,7 +907,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Setup Ruby
         if: github.event.action == 'published' || (contains(github.event.inputs.workflow_mode, 'release') && contains(github.event.inputs.workflow_mode, 'Android'))
-        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         env:
           # The default ~/.cache/gem directory may be unwritable after the Unity build.
           GEM_SPEC_CACHE: ${{ runner.temp }}/amazon-gem-specs
