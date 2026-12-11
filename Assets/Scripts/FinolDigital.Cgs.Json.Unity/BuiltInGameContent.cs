@@ -8,11 +8,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace FinolDigital.Cgs.Json.Unity
 {
     // Shipped author catalogs, not machine translation or source-text substitution.
+    [NoAutoStaticsCleanup]
     public static class BuiltInGameContent
     {
         private static readonly Dictionary<string, JObject> Packages = new();

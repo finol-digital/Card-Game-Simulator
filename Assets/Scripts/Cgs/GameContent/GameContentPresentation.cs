@@ -11,11 +11,13 @@ using System.Runtime.CompilerServices;
 using Cgs.Localization;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Cgs.GameContent
 {
     // Presentation owns no gameplay objects and starts no canonical loads/downloads.
+    [NoAutoStaticsCleanup]
     public static class GameContentPresentation
     {
         private sealed class Entry

@@ -1,8 +1,10 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if UNITY_IOS
 using System.Runtime.InteropServices;
 #endif
 
+[NoAutoStaticsCleanup]
 public class UniClipboard
 {
     static IBoard _board;

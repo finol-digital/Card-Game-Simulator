@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Name="PdfSharp" Description="Default.ruleset rules, plus no static-cleanup analysis for this vendored library: its statics are caches and font resolvers that stay valid across Play mode sessions." ToolsVersion="16.0">
+  <Rules AnalyzerId="Microsoft.CodeAnalysis.CSharp" RuleNamespace="Microsoft.CodeAnalysis.CSharp">
+    <Rule Id="CS0612" Action="Error" />
+    <Rule Id="CS0618" Action="Error" />
+  </Rules>
+  <Rules AnalyzerId="Unity.SerializationAnalyzer" RuleNamespace="Unity.SerializationAnalyzer">
+    <Rule Id="UAC1001" Action="Error" />
+  </Rules>
+  <Rules AnalyzerId="Unity.Analyzers.LongLiving" RuleNamespace="Unity.Analyzers.LongLiving">
+    <Rule Id="UAL0010" Action="None" />
+    <Rule Id="UAL0013" Action="None" />
+  </Rules>
+</RuleSet>

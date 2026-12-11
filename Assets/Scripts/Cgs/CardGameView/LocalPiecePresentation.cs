@@ -5,11 +5,13 @@
 using System.Collections.Generic;
 using Cgs.Play;
 using Cgs.UI;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace Cgs.CardGameView
 {
+    [NoAutoStaticsCleanup]
     public sealed class LocalPiecePresentation : MonoBehaviour
     {
         [SerializeField] UnityEngine.UI.Image visual;

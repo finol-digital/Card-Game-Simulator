@@ -23,6 +23,7 @@ using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -34,6 +35,7 @@ using CardAction = FinolDigital.Cgs.Json.CardAction;
 namespace Cgs.Play
 {
     [RequireComponent(typeof(Canvas))]
+    [NoAutoStaticsCleanup]
     public class PlayController : MonoBehaviour, ICardDropHandler, ICardContainer
     {
         public const string MainMenuPrompt = "Go back to the main menu?";

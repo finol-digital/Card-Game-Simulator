@@ -15,6 +15,7 @@ using Cgs.Cards;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -26,6 +27,7 @@ using UnityExtensionMethods;
 namespace Cgs.Decks
 {
     [RequireComponent(typeof(Canvas))]
+    [NoAutoStaticsCleanup]
     public class DeckEditor : MonoBehaviour, ICardDropHandler
     {
         public const string NewDeckPrompt = "Clear the editor and start a new Untitled deck?";

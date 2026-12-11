@@ -7,12 +7,14 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Newtonsoft.Json;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Cgs.Play.Multiplayer
 {
     // BroadcastChannel carries Netcode packets between tabs on the same origin. Players on other devices on the
     // same network connect through WebRTC data channels after BrowserNetworkLan exchanges offers through Lobby.
+    [NoAutoStaticsCleanup]
     public sealed class BrowserLanTransport : NetworkTransport, IBrowserLanSignals
     {
         private const string ConnectionFailureMessage = "Unable to start browser LAN {0}: {1}";

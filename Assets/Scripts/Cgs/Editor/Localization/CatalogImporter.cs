@@ -172,7 +172,7 @@ namespace Cgs.Editor.Localization
                     language => (JObject)ReadObject(Path.Combine(directory, language.Code + ".json"))["entries"])
             };
             // Validate against the installed formatter, including representative zero/one/many counts.
-            var formatter = UnityEngine.Localization.SmartFormat.Smart.CreateDefaultSmartFormat();
+            var formatter = Unity.SmartStrings.Smart.CreateDefaultSmartFormat();
             foreach (var language in languages)
             foreach (var source in result.English.Properties())
             {

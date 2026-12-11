@@ -13,6 +13,7 @@ using Cgs.UI;
 using JetBrains.Annotations;
 using PrimeTween;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -37,6 +38,7 @@ namespace Cgs.CardGameView.Multiplayer
         Warn
     }
 
+    [NoAutoStaticsCleanup]
     public class CgsNetPlayable : NetworkBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler,
         IPointerUpHandler, ISelectHandler, IDeselectHandler, IBeginDragHandler, IDragHandler, IEndDragHandler,
         IMaterialModifier
