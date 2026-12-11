@@ -9,10 +9,12 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace FinolDigital.Cgs.Json.Unity
 {
+    [NoAutoStaticsCleanup]
     public sealed class LocalizationCache
     {
         public sealed class Request

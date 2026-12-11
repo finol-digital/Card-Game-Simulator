@@ -18,7 +18,9 @@ on:
 permissions:
   contents: read
 env:
-  UNITY_VERSION: 6000.6.8f1
+  UNITY_VERSION: 6000.7.0f1
+  # unityci/editor image version; game-ci actions default to 3, which has no Unity 6.7 images.
+  UNITY_IMAGE_VERSION: 4
 jobs:
   build:
     name: Build for ${{ inputs.target-platform }}
@@ -31,7 +33,7 @@ jobs:
         env:
           UNITY_MODULE: ${{ inputs.target-platform == 'StandaloneLinux64' && 'linux-il2cpp' || inputs.target-platform == 'Android' && 'android' || inputs.target-platform == 'iOS' && 'ios' || 'webgl' }}
         run: |
-          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-${UNITY_MODULE}-3 &
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-${UNITY_MODULE}-${{ env.UNITY_IMAGE_VERSION }} &
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -73,6 +75,7 @@ jobs:
           version: ${{ inputs.pr-version }}
           targetPlatform: ${{ inputs.target-platform }}
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
+          containerRegistryImageVersion: ${{ env.UNITY_IMAGE_VERSION }}
           androidExportType: androidAppBundle
           androidKeystoreName: finoldigital.keystore
           androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

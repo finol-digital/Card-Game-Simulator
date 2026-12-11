@@ -11,6 +11,7 @@ using System.Text;
 using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Drawer;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityExtensionMethods;
@@ -22,6 +23,7 @@ namespace Cgs.Performance
     /// video markers, and delivers machine-readable results. It never changes saved preferences or game selection,
     /// and never downloads content named by a link or argument.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public sealed class StartupBenchmark : MonoBehaviour
     {
         public const string LogPrefix = "[CgsBenchmark] ";

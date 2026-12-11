@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
@@ -35,6 +36,7 @@ namespace Cgs.Localization
     }
 
     [Serializable]
+    [NoAutoStaticsCleanup]
     public sealed class CgsLocaleSelector : IStartupLocaleSelector
     {
         public const string PreferenceKey = "LanguageCode";

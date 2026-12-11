@@ -41,7 +41,7 @@ runs:
         New-Item -ItemType Directory -Path $context -Force | Out-Null
         Copy-Item -LiteralPath $env:pythonLocation -Destination (Join-Path $context 'python') -Recurse
         Copy-Item -LiteralPath (Join-Path $env:CGS_ACTION_PATH 'Dockerfile') -Destination $context
-        $baseImage = "unityci/editor:windows-$env:CGS_UNITY_VERSION-$env:CGS_UNITY_MODULE-3"
+        $baseImage = "unityci/editor:windows-$env:CGS_UNITY_VERSION-$env:CGS_UNITY_MODULE-4"
         $image = "cgs-unity-python:$env:CGS_UNITY_MODULE"
         docker build --build-arg "BASE_IMAGE=$baseImage" --tag $image $context
         if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the Unity/Python image.' }

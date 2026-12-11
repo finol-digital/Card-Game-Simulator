@@ -4,12 +4,14 @@
 
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityExtensionMethods;
 using Object = UnityEngine.Object;
 
 namespace FinolDigital.Cgs.Json.Unity
 {
+    [NoAutoStaticsCleanup]
     public class UnityCard : Card
     {
         public UnityCardGame Game => SourceGame as UnityCardGame ?? UnityCardGame.UnityInvalid;

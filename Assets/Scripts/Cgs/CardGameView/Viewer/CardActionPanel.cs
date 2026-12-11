@@ -8,6 +8,7 @@ using Cgs.Play;
 using Cgs.Play.Multiplayer;
 using Cgs.UI;
 using JetBrains.Annotations;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ namespace Cgs.CardGameView.Viewer
 {
     public delegate void CardAction(CardModel cardModel);
 
+    [NoAutoStaticsCleanup]
     public class CardActionPanel : MonoBehaviour
     {
         public static IReadOnlyDictionary<FinolDigital.Cgs.Json.CardAction, CardAction> CardActionDictionary =>

@@ -4,7 +4,9 @@ concurrency:
   group: unity-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 env:
-  UNITY_VERSION: 6000.6.8f1
+  UNITY_VERSION: 6000.7.0f1
+  # unityci/editor image version; game-ci actions default to 3, which has no Unity 6.7 images.
+  UNITY_IMAGE_VERSION: 4
 on:
   push:
     branches:
@@ -119,7 +121,7 @@ jobs:
     steps:
       - name: Pre-pull Unity Docker image
         run: |
-          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-linux-il2cpp-3 &
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-linux-il2cpp-${{ env.UNITY_IMAGE_VERSION }} &
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -154,6 +156,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          containerRegistryImageVersion: ${{ env.UNITY_IMAGE_VERSION }}
           testMode: editmode
       - name: Run PlayMode Tests
         uses: game-ci/unity-test-runner@da348b21c37c18b7d40cf75fe39aa87bb5bc1194 # main
@@ -162,6 +165,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          containerRegistryImageVersion: ${{ env.UNITY_IMAGE_VERSION }}
           testMode: playmode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
       # The test runner writes each Unity Editor log to artifacts/<testMode>.log.
@@ -210,7 +214,7 @@ jobs:
     if: needs.prepare.outputs.run == 'true'
     runs-on: ubuntu-latest
     container:
-      image: unityci/editor:ubuntu-6000.6.8f1-linux-il2cpp-3
+      image: unityci/editor:ubuntu-6000.7.0f1-linux-il2cpp-4
       options: --shm-size=1025m
     timeout-minutes: 30
     steps:
@@ -340,7 +344,7 @@ jobs:
     steps:
       - name: Pre-pull Unity Docker image
         run: |
-          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-webgl-3 &
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-webgl-${{ env.UNITY_IMAGE_VERSION }} &
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -378,6 +382,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          containerRegistryImageVersion: ${{ env.UNITY_IMAGE_VERSION }}
           versioning: ${{ needs.prepare.outputs.prVersion && 'Custom' || 'Semantic' }}
           version: ${{ needs.prepare.outputs.prVersion }}
           targetPlatform: ${{ matrix.targetPlatform }}
@@ -795,7 +800,7 @@ jobs:
     steps:
       - name: Pre-pull Unity Docker image
         run: |
-          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-android-3 &
+          docker pull unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-android-${{ env.UNITY_IMAGE_VERSION }} &
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -835,6 +840,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         with:
+          containerRegistryImageVersion: ${{ env.UNITY_IMAGE_VERSION }}
           versioning: ${{ needs.prepare.outputs.prVersion && 'Custom' || 'Semantic' }}
           version: ${{ needs.prepare.outputs.prVersion }}
           targetPlatform: Android

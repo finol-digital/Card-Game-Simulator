@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using ICSharpCode.SharpZipLib.Zip;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Networking;
 using WebP.Experiment.Animation;
@@ -22,6 +23,7 @@ using ICSharpCode.SharpZipLib.Core;
 
 namespace UnityExtensionMethods
 {
+    [NoAutoStaticsCleanup]
     public static class UnityFileMethods
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
