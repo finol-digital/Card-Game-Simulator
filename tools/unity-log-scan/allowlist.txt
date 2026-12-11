@@ -10,3 +10,7 @@
 # URP package deferred-lighting shaders, unsupported by the graphics API on the Linux CI runners. The project uses the
 # 2D Renderer, which never uses deferred lighting.
 ^WARNING: Shader Unsupported: 'Hidden/Universal Render Pipeline/(?:ClusterDeferred|StencilDeferred)'
+
+# Unity 6.7 Editor message when importing font textures with -nographics on the Linux CI runners, where there is no
+# GPU to report texture memory. It names no asset and does not appear with a graphics device.
+^Non streaming texture memory tracking failed\.$
