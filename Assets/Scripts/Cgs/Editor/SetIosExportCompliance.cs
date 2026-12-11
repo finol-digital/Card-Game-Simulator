@@ -27,7 +27,10 @@ namespace Cgs.Editor
             if (report.summary.platform != BuildTarget.iOS)
                 return;
 
-            var plistPath = Path.Combine(report.summary.outputPath, "Info.plist");
+            // Unity 6.7's Swift Xcode project type keeps Info.plist in MainApp/.
+            var plistPath = Path.Combine(report.summary.outputPath, "MainApp", "Info.plist");
+            if (!File.Exists(plistPath))
+                plistPath = Path.Combine(report.summary.outputPath, "Info.plist");
             var plist = new PlistDocument();
             plist.ReadFromFile(plistPath);
             plist.root.SetBoolean(EncryptionKey, false);
