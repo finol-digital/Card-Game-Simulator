@@ -27,10 +27,14 @@ namespace Cgs.Editor
             if (report.summary.platform != BuildTarget.iOS)
                 return;
 
-            // Unity 6.7's Swift Xcode project type keeps Info.plist in MainApp/.
-            var plistPath = Path.Combine(report.summary.outputPath, "MainApp", "Info.plist");
-            if (!File.Exists(plistPath))
-                plistPath = Path.Combine(report.summary.outputPath, "Info.plist");
+            // Ask the Xcode project which plist the app uses: Unity 6.7's Swift project type keeps it in MainApp/, and
+            // an Append build can leave a stale copy from the other project type behind.
+            var outputPath = report.summary.outputPath;
+            var project = new PBXProject();
+            project.ReadFromFile(PBXProject.GetPBXProjectPath(outputPath));
+            var plistFile = project.GetBuildPropertyForAnyConfig(project.GetUnityMainTargetGuid(), "INFOPLIST_FILE");
+            var plistPath = Path.Combine(outputPath,
+                string.IsNullOrEmpty(plistFile) ? "Info.plist" : plistFile.Replace("$(SRCROOT)/", string.Empty));
             var plist = new PlistDocument();
             plist.ReadFromFile(plistPath);
             plist.root.SetBoolean(EncryptionKey, false);
