@@ -855,7 +855,7 @@ PlayerSettings:
     Standalone: 1
     Windows Store Apps: 1
   il2cppCompilerConfiguration:
-    Android: 2
+    Android: 1
     Standalone: 1
     WebGL: 2
   il2cppCodeGeneration: {}
