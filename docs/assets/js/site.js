@@ -10,11 +10,6 @@
       title: 'MAKE THE TABLE YOUR OWN',
       copy: 'Bring custom cards and play the game you imagine.',
       cards: [['Moon', '☾', 'Concept'], ['Forest', '✦', 'Concept'], ['Storm', '≈', 'Concept'], ['Ember', '✧', 'Concept']]
-    },
-    prototype: {
-      title: 'TRY YOUR NEXT IDEA',
-      copy: 'Test a deck with friends. Adjust it. Play another round.',
-      cards: [['Idea 4', '☆', 'Draft'], ['Idea 1', '?', 'Draft'], ['Idea 2', '+', 'Draft'], ['Idea 3', '!', 'Draft']]
     }
   };
 

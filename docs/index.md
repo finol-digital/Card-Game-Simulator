@@ -17,7 +17,6 @@ description: Create, share, and play card games with Card Game Simulator. No acc
 <div class="table-options" hidden role="group" aria-label="Explore tabletop possibilities">
   <button type="button" data-deck="classic" aria-pressed="true">Classic cards</button>
   <button type="button" data-deck="custom" aria-pressed="false">Custom creations</button>
-  <button type="button" data-deck="prototype" aria-pressed="false">Your next idea</button>
 </div>
 <section class="table-preview wood" aria-label="Illustrative tabletop possibilities">
   <div class="table-copy" aria-live="polite" aria-atomic="true">
