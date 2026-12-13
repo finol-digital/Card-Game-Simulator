@@ -11,6 +11,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 using System.Runtime.InteropServices;
@@ -23,6 +24,7 @@ namespace Cgs
     /// The player registers itself as the link handler and reads the link from its launch arguments. A launch
     /// that finds CGS already running forwards its link to that window over the local machine, then quits.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public sealed class DesktopDeepLinks : MonoBehaviour
     {
         public const string Scheme = "cardgamesim";

@@ -12,12 +12,14 @@ using FinolDigital.Cgs.Json.Unity;
 using Newtonsoft.Json;
 using Unity.Collections;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Cgs.Play.Multiplayer
 {
     // Optional named messages: baseline RPCs/network variables never acquire new fields.
     // No session persistence is introduced; all scopes below are live connections.
+    [NoAutoStaticsCleanup]
     public sealed class GameContentNetwork : MonoBehaviour
     {
         private const string Channel = "game-content-labels-v1";

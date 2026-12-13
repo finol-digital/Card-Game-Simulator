@@ -6,6 +6,7 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using Cgs.Localization;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Debug = UnityEngine.Debug;
@@ -16,6 +17,7 @@ namespace Cgs.Performance
     /// Records in-app startup milestones from the earliest managed startup callback. Release builds write only the
     /// launch and play summary log lines; nothing is shown to the player.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class StartupTimeline
     {
         private static Stopwatch _stopwatch;

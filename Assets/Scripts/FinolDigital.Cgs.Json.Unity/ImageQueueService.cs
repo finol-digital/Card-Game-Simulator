@@ -6,12 +6,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityExtensionMethods;
 
 namespace FinolDigital.Cgs.Json.Unity
 {
+    [NoAutoStaticsCleanup]
     public class ImageQueueService
     {
         public const string SizeWarningMessage = "WARNING: Card image for {0} ({1}) is too large! \n" +

@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using JetBrains.Annotations;
 using PrimeTween;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -20,6 +21,7 @@ using UnityExtensionMethods;
 
 namespace Cgs.Menu
 {
+    [NoAutoStaticsCleanup]
     public class MainMenu : MonoBehaviour, IDragHandler, IEndDragHandler
     {
         public static string WelcomeMessage => "Welcome to CGS!\n" + WelcomeMessageExt;

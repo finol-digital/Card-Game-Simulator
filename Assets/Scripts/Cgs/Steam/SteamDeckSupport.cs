@@ -7,11 +7,13 @@ using System;
 using Cgs.Performance;
 using Cgs.UI;
 using Steamworks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Cgs.Steam
 {
+    [NoAutoStaticsCleanup]
     public sealed class SteamDeckSupport : MonoBehaviour, IFloatingTextKeyboard
     {
         private const string SteamUnavailableMessage = "Steam Deck features unavailable: ";

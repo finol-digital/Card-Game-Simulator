@@ -34,6 +34,7 @@ namespace Cgs.Editor
 
             // Set it as active
             BuildProfile.SetActiveBuildProfile(buildProfile);
+            DisableEngineDiagnostics();
 
             // Get all buildOptions from options
             var buildOptions = (from buildOptionString in Enum.GetNames(typeof(BuildOptions))
@@ -134,7 +135,17 @@ namespace Cgs.Editor
             }
 
             // Custom build
+            DisableEngineDiagnostics();
             Build(buildTarget, options["customBuildPath"]);
+        }
+
+        private static void DisableEngineDiagnostics()
+        {
+#if UNITY_6000_7_OR_NEWER
+            // Unity 6.7 moved diagnostics collection from the project to each build profile and enables it by
+            // default; keep it off as the project-wide setting was before.
+            UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings.enabled = false;
+#endif
         }
 
         private static Dictionary<string, string> GetValidatedOptions()

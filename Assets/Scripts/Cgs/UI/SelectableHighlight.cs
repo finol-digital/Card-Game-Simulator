@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -9,6 +10,7 @@ using UnityEngine.UI;
 namespace Cgs.UI
 {
     [RequireComponent(typeof(Image))]
+    [NoAutoStaticsCleanup]
     public class SelectableHighlight : MonoBehaviour, ISelectHandler, IDeselectHandler
     {
         public static int IsSelectedPropertyId => _isSelectedPropertyId ??= Shader.PropertyToID("_IsSelected");

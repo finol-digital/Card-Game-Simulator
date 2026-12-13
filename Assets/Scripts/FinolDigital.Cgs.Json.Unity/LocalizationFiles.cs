@@ -9,11 +9,13 @@ using System.Linq;
 using System.Security.Cryptography;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityExtensionMethods;
 
 namespace FinolDigital.Cgs.Json.Unity
 {
+    [NoAutoStaticsCleanup]
     public static class LocalizationFiles
     {
         private static readonly Dictionary<string, object> Gates = new();

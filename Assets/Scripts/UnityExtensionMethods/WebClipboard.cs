@@ -7,10 +7,12 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using AOT;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace UnityExtensionMethods
 {
+    [NoAutoStaticsCleanup]
     internal static class WebClipboard
     {
         private const string RequiresWebGlPlayerMessage = "Browser clipboard requires a WebGL player.";

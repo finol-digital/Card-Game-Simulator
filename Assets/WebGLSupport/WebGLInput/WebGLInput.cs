@@ -3,6 +3,7 @@
 #endif
 
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using System;
@@ -104,6 +105,7 @@ namespace WebGLSupport
 #endif
     }
 
+    [NoAutoStaticsCleanup]
     public class WebGLInput : MonoBehaviour, IComparable<WebGLInput>
     {
         public static event KeyboardEventHandler OnKeyboardDown;
@@ -458,6 +460,7 @@ namespace WebGLSupport
         /// to manage tab focus
         /// base on scene position
         /// </summary>
+        [NoAutoStaticsCleanup]
         static class WebGLInputTabFocus
         {
             static List<WebGLInput> inputs = new List<WebGLInput>();

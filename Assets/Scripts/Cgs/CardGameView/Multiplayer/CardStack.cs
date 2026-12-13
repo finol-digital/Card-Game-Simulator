@@ -18,6 +18,7 @@ using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -26,6 +27,7 @@ using Random = System.Random;
 
 namespace Cgs.CardGameView.Multiplayer
 {
+    [NoAutoStaticsCleanup]
     public static class ThreadSafeRandom
     {
         [ThreadStatic] private static Random _local;

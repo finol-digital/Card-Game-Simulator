@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
@@ -12,6 +13,7 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Cgs.Localization
 {
+    [NoAutoStaticsCleanup]
     public static class CgsLocalization
     {
         public const string TableName = "CgsUi";

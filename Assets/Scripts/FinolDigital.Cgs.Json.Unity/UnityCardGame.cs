@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityExtensionMethods;
 using Object = UnityEngine.Object;
@@ -29,6 +30,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
     public delegate IEnumerator CardGameCoroutineDelegate(UnityCardGame cardGame);
 
+    [NoAutoStaticsCleanup]
     public class UnityCardGame : CardGame
     {
         private static readonly Regex JsonLineBreakRegex = new(@"\[br\]|<br\s*/?>",

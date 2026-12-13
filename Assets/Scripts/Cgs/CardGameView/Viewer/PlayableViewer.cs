@@ -7,6 +7,7 @@ using Cgs.CardGameView.Multiplayer;
 using Cgs.Play;
 using Cgs.UI;
 using JetBrains.Annotations;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -16,6 +17,7 @@ using UnityExtensionMethods;
 
 namespace Cgs.CardGameView.Viewer
 {
+    [NoAutoStaticsCleanup]
     public class PlayableViewer : MonoBehaviour, IPointerDownHandler, ISelectHandler, IDeselectHandler
     {
         /// <summary>The viewer, created on first use on a screen that does not include one.</summary>

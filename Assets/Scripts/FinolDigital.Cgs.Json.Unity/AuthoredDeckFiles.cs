@@ -9,12 +9,14 @@ using System.IO;
 using System.Security.Cryptography;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityExtensionMethods;
 
 namespace FinolDigital.Cgs.Json.Unity
 {
     // Sidecars attest an installation event; a matching name or card list never does.
+    [NoAutoStaticsCleanup]
     public static class AuthoredDeckFiles
     {
         public sealed class Binding

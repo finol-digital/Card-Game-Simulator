@@ -5,10 +5,12 @@
 using Cgs.CardGameView.Multiplayer;
 using Cgs.UI.ScrollRects;
 using System;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Cgs.Play
 {
+    [NoAutoStaticsCleanup]
     public static class PlaySettings
     {
         private const string PlayerPrefsAutoStackCards = "AutoStackCards";

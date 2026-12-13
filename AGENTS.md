@@ -7,7 +7,7 @@ This file contains guidelines and commands for agentic coding agents working on 
 Card Game Simulator (CGS) is a Unity-based digital platform for playing card games on a virtual tabletop. The project uses C# with Unity Engine and follows specific coding conventions.
 
 **Tech Stack:**
-- Unity 6.6
+- Unity 6.7
 - C# (.NET Standard)
 - Unity UI System (uGUI)
 - Unity Netcode for GameObjects (multiplayer)

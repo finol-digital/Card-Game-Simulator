@@ -16,6 +16,7 @@ using Cgs.Play.Multiplayer;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -29,6 +30,7 @@ using UnityEngine.Networking;
 
 namespace Cgs
 {
+    [NoAutoStaticsCleanup]
     public class CardGameManager : MonoBehaviour
     {
         public const string SelectionErrorMessage = "Could not select the card game because it is not recognized!: ";

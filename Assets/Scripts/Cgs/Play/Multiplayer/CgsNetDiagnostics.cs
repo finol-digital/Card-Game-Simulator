@@ -10,6 +10,7 @@ using Cgs.CardGameView.Multiplayer;
 using Cgs.Menu;
 using Cgs.Localization;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -22,6 +23,7 @@ using UnityExtensionMethods;
 namespace Cgs.Play.Multiplayer
 {
     /// <summary>Local, bounded gameplay diagnostics enabled by Settings > Developer Mode.</summary>
+    [NoAutoStaticsCleanup]
     public class CgsNetDiagnostics : MonoBehaviour
     {
         private const int MaxEntries = 2000;

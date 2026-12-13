@@ -11,6 +11,7 @@ using Cgs.Play;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -26,6 +27,7 @@ namespace Cgs.CardGameView.Viewer
         Maximal = 2
     }
 
+    [NoAutoStaticsCleanup]
     public class CardViewer : MonoBehaviour, ICardDisplay, ICardPresentationDisplay, IPointerDownHandler, ISelectHandler, IDeselectHandler
     {
         private const string SetLabel = "Set";
