@@ -371,23 +371,6 @@ p {
   font: 11px Arial;
 }
 
-.choice-card.prototype {
-  background: #f5e8c9;
-  border: 1px dashed #76633f;
-  font: 12px Arial;
-  color: #524630;
-}
-
-.choice-card.prototype span {
-  font: 32px Georgia;
-  margin-top: 9px;
-}
-
-.choice-card.prototype small {
-  font: 11px Arial;
-  transform: none;
-}
-
 .benefits {
   display: grid;
   grid-template-columns: repeat(3,1fr);
@@ -927,7 +910,7 @@ a:hover {
 
   .table-options {
     display: grid;
-    grid-template-columns: repeat(3,minmax(0,1fr));
+    grid-template-columns: repeat(2,minmax(0,1fr));
     padding: 0 20px;
   }
 
