@@ -63,10 +63,11 @@ class CheckCertificateCommandTests(unittest.TestCase):
             code = site_health.main(["check-certificate", "--repository", "owner/repo", "--github"])
         return code, outputs["renew"], stdout.getvalue()
 
-    def test_stuck_certificate_fails_the_check_without_renewing(self):
+    def test_stuck_certificate_warns_without_failing_or_renewing(self):
         code, renew_output, output = self.run_check(pages_site("bad_authz", "2026-11-21"))
-        self.assertEqual((code, renew_output), (1, "false"))
-        self.assertIn("::error title=GitHub Pages certificate::Not renewing automatically", output)
+        self.assertEqual((code, renew_output), (0, "false"))
+        self.assertIn("::warning title=GitHub Pages certificate::Not renewing automatically", output)
+        self.assertNotIn("::error", output)
 
     def test_valid_certificate_near_expiry_is_renewed(self):
         expiring = pages_site(expires=str(datetime.date.today() + datetime.timedelta(days=10)))
