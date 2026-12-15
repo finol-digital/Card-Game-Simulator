@@ -125,6 +125,7 @@ namespace Tests.PlayMode
                 yield return null;
                 yield return null;
                 var narrowScale = panel.localScale;
+                var narrowPosition = panel.anchoredPosition;
                 fit.SetAvoidanceTarget(target);
                 target.localRotation = Quaternion.identity;
                 target.localScale = Vector3.one;
@@ -141,12 +142,28 @@ namespace Tests.PlayMode
                     }
                 }
 
+                // A full-width selection leaves no room beside it, but shorter panels fit below it at full size.
+                if (entry.Item2 != "Card Action Panel")
+                {
+                    target.sizeDelta = new Vector2(800, 200);
+                    target.localPosition = new Vector2(viewport.rect.center.x, BoundsIn(viewport, panel).center.y);
+                    fit.SetAvoidanceTarget(null);
+                    yield return null;
+                    target.localPosition = new Vector2(viewport.rect.center.x, BoundsIn(viewport, panel).center.y);
+                    fit.SetAvoidanceTarget(target);
+                    yield return null;
+                    AssertClearOfSelection(viewport, panel, target);
+                    Assert.Less(BoundsIn(viewport, panel).yMax, BoundsIn(viewport, target).yMin, entry.ToString());
+                    Assert.AreEqual(narrowScale, panel.localScale, "Move below without shrinking.");
+                }
+
                 // No non-overlapping on-screen placement exists for a viewport-filling selection.
                 target.sizeDelta = viewport.sizeDelta * 2;
                 target.localPosition = viewport.rect.center;
                 yield return null;
                 Assert.AreEqual(narrowScale, panel.localScale, "Keep pointer actions reachable at full size.");
-                AssertInViewport(viewport, panel);
+                Assert.AreEqual(narrowPosition.x, panel.anchoredPosition.x, 0.1f, "Stay put when nothing helps.");
+                Assert.AreEqual(narrowPosition.y, panel.anchoredPosition.y, 0.1f, "Stay put when nothing helps.");
 
                 viewport.sizeDelta = new Vector2(3200, 1800);
                 target.sizeDelta = new Vector2(400, 800);
