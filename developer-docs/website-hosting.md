@@ -48,7 +48,7 @@ unaffected while the SSL mode is Full; the website checks fail it if the site it
 
 To renew by hand, run **Website Health** from the Actions tab with **Renew the GitHub Pages certificate now**
 checked. The same steps can be run locally with `python3 tools/site-health/site_health.py renew` and the
-environment variables below.
+environment variables below. Do not renew a certificate in `bad_authz`; ask GitHub Support to reset it instead.
 
 ### Secrets and variables
 
@@ -60,13 +60,14 @@ environment variables below.
 
 Without these, the daily check still tests the site and reports the certificate's state, but the renewal job fails. If the token is not an admin's, renewal stops before it changes Cloudflare or GitHub Pages.
 
-## When the health check fails
+## When the health check fails or warns
 
 - **A website check failed:** open the failed URL. Cloudflare error 526 means the SSL mode is on Full (strict) and
   GitHub's certificate is invalid; set it back to Full. Error 522 or 523 means Cloudflare cannot reach GitHub.
 - **Renewal failed:** the job log shows GitHub's DNS check for each domain and each certificate state. Check that
   the secrets above are valid, that GitHub Pages deploys from GitHub Actions, and that there are no `CAA` records,
-  or that one allows `letsencrypt.org`. Then run the workflow again with renewal checked.
+  or that one allows `letsencrypt.org`. Then run the workflow again with renewal checked, unless the certificate
+  state is `bad_authz`: renewing again does not fix that state, so ask GitHub Support to reset the certificate.
 - **"Not renewing automatically" warning:** the certificate has failed or expired. Visitors are unaffected, so
   this is not urgent. If the state is `bad_authz`, do not renew: ask GitHub Support to reset the certificate for
   the custom domain. For other states, you can run the workflow once with renewal checked at a quiet time; if the
