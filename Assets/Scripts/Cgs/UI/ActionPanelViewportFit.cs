@@ -15,7 +15,7 @@ namespace Cgs.UI
         [SerializeField, Min(0)] float anchorGap = 20;
 
         private const float SelectionGap = 20;
-        private const float MinimumSelectionScale = 0.25f;
+        private const float OverlapTolerance = 0.01f;
 
         private RectTransform _rectTransform;
         private RectTransform _viewport;
@@ -103,74 +103,64 @@ namespace Cgs.UI
             {
                 var availableViewport = new Rect(viewport.xMin, viewport.yMin + bottomInset,
                     viewport.width, availableHeight);
-                position = PositionBesideSelection(availableViewport, targetBounds.Value, panelBounds, ref scale);
+                position = PositionAroundSelection(availableViewport, targetBounds.Value, panelBounds);
             }
 
+            // The scale depends only on the viewport, so the actions keep one size for every selection.
             _rectTransform.localScale = new Vector3(scale, scale, 1);
             _rectTransform.anchoredPosition = position - new Vector2(anchorX, anchorY);
         }
 
-        private Vector2 PositionBesideSelection(Rect viewport, Rect target, Rect panelBounds, ref float scale)
+        private Vector2 PositionAroundSelection(Rect viewport, Rect target, Rect panelBounds)
         {
-            var width = panelBounds.width;
-            var height = panelBounds.height;
-            var positionX = panelBounds.xMin + width * _rectTransform.pivot.x;
-            var positionY = panelBounds.yMin + height * _rectTransform.pivot.y;
-            var leftSpace = Mathf.Clamp(target.xMin - SelectionGap - viewport.xMin, 0, viewport.width);
-            var rightSpace = Mathf.Clamp(viewport.xMax - target.xMax - SelectionGap, 0, viewport.width);
-            var leftX = target.xMin - SelectionGap - width * (1 - _rectTransform.pivot.x);
-            var rightX = target.xMax + SelectionGap + width * _rectTransform.pivot.x;
-            // Prefer the nearest side that fits; use the larger side on a narrow screen.
-            var moveLeft = leftSpace >= width && (rightSpace < width ||
-                Mathf.Abs(positionX - leftX) <= Mathf.Abs(positionX - rightX));
-            if (leftSpace < width && rightSpace < width)
+            var size = panelBounds.size;
+            var pivot = _rectTransform.pivot;
+            var preferred = panelBounds.min + Vector2.Scale(size, pivot);
+            var minimum = viewport.min + Vector2.Scale(size, pivot);
+            var maximum = viewport.max - Vector2.Scale(size, Vector2.one - pivot);
+            var best = preferred;
+            var bestOverlap = OverlapArea(panelBounds, target);
+            var bestIsVertical = true;
+            var bestDistance = float.PositiveInfinity;
+            // Rank spots by least overlap, then beside before above/below, then nearest the usual place.
+            // When no spot reduces the overlap (a selection filling the view), keep the usual place.
+            for (var i = 0; i < 4; i++)
             {
-                moveLeft = leftSpace >= rightSpace;
-                var sideScale = (moveLeft ? leftSpace : rightSpace) / _rectTransform.rect.width;
-                if (sideScale < Mathf.Min(scale, MinimumSelectionScale))
-                    return PositionAboveOrBelowSelection(viewport, target, panelBounds, ref scale);
+                var candidate = preferred;
+                if (i == 0)
+                    candidate.x = target.xMin - SelectionGap - size.x * (1 - pivot.x);
+                else if (i == 1)
+                    candidate.x = target.xMax + SelectionGap + size.x * pivot.x;
+                else if (i == 2)
+                    candidate.y = target.yMin - SelectionGap - size.y * (1 - pivot.y);
+                else
+                    candidate.y = target.yMax + SelectionGap + size.y * pivot.y;
+                candidate.x = Mathf.Clamp(candidate.x, minimum.x, Mathf.Max(minimum.x, maximum.x));
+                candidate.y = Mathf.Clamp(candidate.y, minimum.y, Mathf.Max(minimum.y, maximum.y));
+                var overlap = OverlapArea(new Rect(candidate - Vector2.Scale(size, pivot), size), target);
+                var isVertical = i >= 2;
+                var distance = Vector2.Distance(candidate, preferred);
+                var better = overlap < bestOverlap - OverlapTolerance
+                             || (overlap <= bestOverlap + OverlapTolerance && bestDistance < float.PositiveInfinity
+                                 && (bestIsVertical && !isVertical
+                                     || bestIsVertical == isVertical && distance < bestDistance));
+                if (!better)
+                    continue;
 
-                scale = Mathf.Min(scale, sideScale);
-                width = _rectTransform.rect.width * scale;
-                height = _rectTransform.rect.height * scale;
-                // Keep the top of the actions fixed when shrinking beside a large selection.
-                positionY = panelBounds.yMax - height * (1 - _rectTransform.pivot.y);
+                best = candidate;
+                bestOverlap = overlap;
+                bestIsVertical = isVertical;
+                bestDistance = distance;
             }
 
-            positionX = moveLeft
-                ? target.xMin - SelectionGap - width * (1 - _rectTransform.pivot.x)
-                : target.xMax + SelectionGap + width * _rectTransform.pivot.x;
-            return new Vector2(positionX, positionY);
+            return best;
         }
 
-        private Vector2 PositionAboveOrBelowSelection(Rect viewport, Rect target, Rect panelBounds, ref float scale)
+        private static float OverlapArea(Rect a, Rect b)
         {
-            var belowSpace = Mathf.Clamp(target.yMin - SelectionGap - viewport.yMin, 0, viewport.height);
-            var aboveSpace = Mathf.Clamp(viewport.yMax - target.yMax - SelectionGap, 0, viewport.height);
-            var position = panelBounds.min + Vector2.Scale(panelBounds.size, _rectTransform.pivot);
-            var belowY = target.yMin - SelectionGap - panelBounds.height * (1 - _rectTransform.pivot.y);
-            var aboveY = target.yMax + SelectionGap + panelBounds.height * _rectTransform.pivot.y;
-            var moveBelow = belowSpace >= panelBounds.height && (aboveSpace < panelBounds.height ||
-                Mathf.Abs(position.y - belowY) <= Mathf.Abs(position.y - aboveY));
-            if (belowSpace < panelBounds.height && aboveSpace < panelBounds.height)
-                moveBelow = belowSpace >= aboveSpace;
-
-            var verticalScale = Mathf.Min(scale,
-                (moveBelow ? belowSpace : aboveSpace) / _rectTransform.rect.height);
-            // A selection covering the entire available view cannot be avoided. Keep the
-            // normal on-screen controls reachable so the player can still act on it.
-            if (verticalScale < Mathf.Min(scale, MinimumSelectionScale))
-                return position;
-
-            scale = verticalScale;
-            var width = _rectTransform.rect.width * scale;
-            var height = _rectTransform.rect.height * scale;
-            position.x = Mathf.Clamp(position.x, viewport.xMin + width * _rectTransform.pivot.x,
-                viewport.xMax - width * (1 - _rectTransform.pivot.x));
-            position.y = moveBelow
-                ? target.yMin - SelectionGap - height * (1 - _rectTransform.pivot.y)
-                : target.yMax + SelectionGap + height * _rectTransform.pivot.y;
-            return position;
+            var width = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+            var height = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            return width > 0 && height > 0 ? width * height : 0;
         }
 
         private Rect? GetTargetBounds()
