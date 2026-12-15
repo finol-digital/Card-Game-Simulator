@@ -126,8 +126,8 @@ def renews_without_outage(pages: dict, today: datetime.date) -> bool:
     """Whether the certificate is still valid, so visitors keep working HTTPS while the records are DNS only.
 
     A certificate that has failed or expired is not renewed on a schedule: visitors would get HTTPS errors for up to
-    an hour, and removing and re-adding the domain does not always restart provisioning (in November 2026 it never
-    moved a certificate stuck in 'bad_authz'). Renew it by hand, or ask GitHub Support to reset it.
+    an hour, and removing and re-adding the domain does not always restart provisioning (in November and December
+    2026 nothing moved a certificate stuck in 'bad_authz'). Only GitHub Support can reset it.
     """
     certificate = pages.get("https_certificate") or {}
     expires = certificate.get("expires_at")
@@ -353,12 +353,14 @@ def main(argv: list[str] | None = None) -> int:
         elif problem and renews_without_outage(site, today):
             _annotate("warning", "GitHub Pages certificate", f"Renewing: {problem}", args.github)
         elif problem:
-            _annotate("error", "GitHub Pages certificate",
+            # Visitors only see Cloudflare's certificate, so a failed origin certificate is not an outage. The website
+            # checks above still fail the run if the site itself breaks (for example error 526 under Full (strict)).
+            _annotate("warning", "GitHub Pages certificate",
                       f"Not renewing automatically because the certificate is no longer valid: {problem.rstrip('.')}. "
                       "Visitors are unaffected while Cloudflare's SSL mode is Full. "
                       "See developer-docs/website-hosting.md.", args.github)
             _set_output("renew", "false")
-            return 1
+            return 0
         else:
             print("The GitHub Pages certificate is healthy.")
         _set_output("renew", "true" if problem or force else "false")
