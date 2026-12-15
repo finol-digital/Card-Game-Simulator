@@ -119,36 +119,51 @@ namespace Tests.PlayMode
                 yield return null;
                 AssertClearOfSelection(viewport, panel, target);
 
-                // A wide selection on a narrow screen requires fitting the panel into a side strip.
+                // The panel keeps the size its viewport gives it, whatever the selection's size or position.
                 viewport.sizeDelta = new Vector2(800, 1800);
+                fit.SetAvoidanceTarget(null);
+                yield return null;
+                yield return null;
+                var narrowScale = panel.localScale;
+                var narrowPosition = panel.anchoredPosition;
+                fit.SetAvoidanceTarget(target);
                 target.localRotation = Quaternion.identity;
                 target.localScale = Vector3.one;
-                target.sizeDelta = new Vector2(400, 800);
-                target.localPosition = new Vector2(viewport.rect.center.x, preferredBounds.center.y);
-                yield return null;
-                yield return null;
-                AssertClearOfSelection(viewport, panel, target);
-                Assert.Less(panel.localScale.x, 1);
-
-                // With no useful horizontal strip, use the space above or below the selection.
-                foreach (var width in new[] { 740f, 800f, 1000f })
+                foreach (var selection in new[] { new Vector2(240, 340), new Vector2(400, 800),
+                             new Vector2(740, 200), new Vector2(800, 200), new Vector2(1000, 200) })
                 {
-                    target.sizeDelta = new Vector2(width, 200);
+                    target.sizeDelta = selection;
+                    foreach (var x in new[] { viewport.rect.xMin + 150, viewport.rect.center.x, viewport.rect.xMax - 150 })
+                    {
+                        target.localPosition = new Vector2(x, preferredBounds.center.y);
+                        yield return null;
+                        Assert.AreEqual(narrowScale, panel.localScale, $"Keep one size for a {selection} selection.");
+                        AssertInViewport(viewport, panel);
+                    }
+                }
+
+                // A full-width selection leaves no room beside it, but shorter panels fit below it at full size.
+                if (entry.Item2 != "Card Action Panel")
+                {
+                    target.sizeDelta = new Vector2(800, 200);
+                    target.localPosition = new Vector2(viewport.rect.center.x, BoundsIn(viewport, panel).center.y);
+                    fit.SetAvoidanceTarget(null);
+                    yield return null;
+                    target.localPosition = new Vector2(viewport.rect.center.x, BoundsIn(viewport, panel).center.y);
+                    fit.SetAvoidanceTarget(target);
                     yield return null;
                     AssertClearOfSelection(viewport, panel, target);
-                    Assert.GreaterOrEqual(panel.localScale.x, 0.25f);
+                    Assert.Less(BoundsIn(viewport, panel).yMax, BoundsIn(viewport, target).yMin, entry.ToString());
+                    Assert.AreEqual(narrowScale, panel.localScale, "Move below without shrinking.");
                 }
 
                 // No non-overlapping on-screen placement exists for a viewport-filling selection.
                 target.sizeDelta = viewport.sizeDelta * 2;
                 target.localPosition = viewport.rect.center;
                 yield return null;
-                var fallbackBounds = BoundsIn(viewport, panel);
-                Assert.GreaterOrEqual(panel.localScale.x, 0.25f, "Keep pointer actions reachable.");
-                Assert.GreaterOrEqual(fallbackBounds.xMin, viewport.rect.xMin - 0.1f);
-                Assert.LessOrEqual(fallbackBounds.xMax, viewport.rect.xMax + 0.1f);
-                Assert.GreaterOrEqual(fallbackBounds.yMin, viewport.rect.yMin + 20 - 0.1f);
-                Assert.LessOrEqual(fallbackBounds.yMax, viewport.rect.yMax - 160 + 0.1f);
+                Assert.AreEqual(narrowScale, panel.localScale, "Keep pointer actions reachable at full size.");
+                Assert.AreEqual(narrowPosition.x, panel.anchoredPosition.x, 0.1f, "Stay put when nothing helps.");
+                Assert.AreEqual(narrowPosition.y, panel.anchoredPosition.y, 0.1f, "Stay put when nothing helps.");
 
                 viewport.sizeDelta = new Vector2(3200, 1800);
                 target.sizeDelta = new Vector2(400, 800);
@@ -349,11 +364,17 @@ namespace Tests.PlayMode
             var panelBounds = BoundsIn(viewport, panel);
             var targetBounds = BoundsIn(viewport, target);
             Assert.IsFalse(panelBounds.Overlaps(targetBounds), $"{panel.name}: {panelBounds} covers {targetBounds}");
+            AssertInViewport(viewport, panel);
+        }
+
+        private static void AssertInViewport(RectTransform viewport, RectTransform panel)
+        {
+            var panelBounds = BoundsIn(viewport, panel);
             Assert.GreaterOrEqual(panelBounds.xMin, viewport.rect.xMin - 0.1f);
             Assert.LessOrEqual(panelBounds.xMax, viewport.rect.xMax + 0.1f);
             Assert.GreaterOrEqual(panelBounds.yMin, viewport.rect.yMin + 20 - 0.1f);
             Assert.LessOrEqual(panelBounds.yMax, viewport.rect.yMax - 160 + 0.1f);
-            Assert.Greater(panel.localScale.x, 0, "Actions must remain visible when there is space beside the selection.");
+            Assert.Greater(panel.localScale.x, 0, "Actions must remain visible.");
         }
 
         private IEnumerator CheckPanel(string prefabName, string panelName)
