@@ -68,8 +68,9 @@ Without these, the daily check still tests the site and reports the certificate'
   the secrets above are valid, that GitHub Pages deploys from GitHub Actions, and that there are no `CAA` records,
   or that one allows `letsencrypt.org`. Then run the workflow again with renewal checked.
 - **"Not renewing automatically" warning:** the certificate has failed or expired. Visitors are unaffected, so
-  this is not urgent. Run the workflow with renewal checked at a quiet time. If the state never leaves `bad_authz`
-  or `errored`, only GitHub Support can fix it: ask them to reset the certificate for the custom domain.
+  this is not urgent. If the state is `bad_authz`, do not renew: ask GitHub Support to reset the certificate for
+  the custom domain. For other states, you can run the workflow once with renewal checked at a quiet time; if the
+  state still does not become `approved`, ask GitHub Support.
 
   In November and December 2026 a certificate stuck in `bad_authz` survived all of these: three renewals, deleting
   and recreating the GitHub Pages site (with the domain verified for the organization), and a 24-hour attempt with
