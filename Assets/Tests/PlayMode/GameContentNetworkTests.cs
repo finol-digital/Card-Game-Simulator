@@ -322,14 +322,8 @@ namespace Tests.PlayMode
             yield return Until(() => CgsLocalization.CurrentLocale == originalLocale);
         }
 
-        [UnityTest]
-        public IEnumerator SuccessfulCreationPreservesCanonicalStateAndSnapshotsFollowRenameAndLateJoin()
+        private PlayController SetUpStacks(out GameObject stackPrefab)
         {
-            _game.GamePlayDeckName = "Deck";
-            _game.Localization = LocalizationJson.ReadManifest(@"{""defaultLocale"":""es"",""locales"":{""es"":{""inline"":{""game"":{""gamePlayDeckName"":""Mazo""}}}}}").Value;
-            var card = new UnityCard(_game, "first", "First", Set.DefaultCode,
-                new Dictionary<string, PropertyDefValuePair>(), false);
-            _game.Add(card, false);
             var controllerNode = new GameObject("Protocol play area controller");
             controllerNode.SetActive(false);
             _objects.Add(controllerNode);
@@ -340,12 +334,68 @@ namespace Tests.PlayMode
             var area = areaNode.AddComponent<CardZone>();
             area.enabled = false;
             SetField(controller, "playAreaCardZone", area);
-            var stackPrefab = Prefab("Protocol stack", 721001, typeof(CardStack));
+            stackPrefab = Prefab("Protocol stack", 721001, typeof(CardStack));
             var stackTemplate = stackPrefab.GetComponent<CardStack>();
             SetField(stackTemplate, "topCard", stackPrefab.AddComponent<Image>());
             SetField(stackTemplate, "deckLabel", Label(stackPrefab.transform, "Name"));
             SetField(stackTemplate, "countLabel", Label(stackPrefab.transform, "Count"));
             SetField(controller, "cardStackPrefab", stackPrefab);
+            return controller;
+        }
+
+        [UnityTest]
+        public IEnumerator StackMoveChecksTheClientsSnapshotBeforeChangingEitherStack()
+        {
+            foreach (var id in new[] { "first", "second", "third" })
+                _game.Add(new UnityCard(_game, id, id, Set.DefaultCode,
+                    new Dictionary<string, PropertyDefValuePair>(), false), false);
+
+            SetUpStacks(out var prefab);
+            var playerPrefab = Prefab("Move player", 721012, typeof(GameContentNetworkTestPlayer));
+            var host = Manager(true, true);
+            var client = Manager(true);
+            yield return Until(() => client.IsConnectedClient);
+            var playerObject = Object.Instantiate(playerPrefab).GetComponent<NetworkObject>();
+            playerObject.SpawnAsPlayerObject(client.LocalClientId);
+
+            CardStack Spawn(params string[] ids)
+            {
+                var stack = Object.Instantiate(prefab).GetComponent<CardStack>();
+                stack.NetworkObject.Spawn();
+                stack.Cards = ids.Select(id => _game.Cards[id]).ToList();
+                return stack;
+            }
+
+            var source = Spawn("first", "second", "third");
+            var destination = Spawn("third");
+            var replicas = client.SpawnManager.SpawnedObjects;
+            yield return Until(() => replicas.ContainsKey(playerObject.NetworkObjectId) &&
+                replicas.ContainsKey(source.NetworkObjectId) && replicas.ContainsKey(destination.NetworkObjectId));
+            var player = replicas[playerObject.NetworkObjectId].GetComponent<CgsNetPlayer>();
+            var from = replicas[source.NetworkObjectId].GetComponent<CardStack>();
+            var to = replicas[destination.NetworkObjectId].GetComponent<CardStack>();
+            yield return Until(() => from.Cards.Count == 3 && to.Cards.Count == 1);
+
+            // The client still sees "second" at index 1 when the host removes the card below it.
+            source.OwnerRemoveAt(0);
+            player.RequestStackMove(from, 1, "second", false, to);
+            yield return Until(() => from.Cards.Count == 2);
+            player.RequestStackMove(from, 0, "second", false, to);
+            yield return Until(() => from.Cards.Count == 1 && to.Cards.Count == 2);
+            CollectionAssert.AreEqual(new[] { "third" }, source.Cards.Select(card => card.Id));
+            CollectionAssert.AreEqual(new[] { "third", "second" }, destination.Cards.Select(card => card.Id));
+            Assert.IsTrue(host.IsListening);
+        }
+
+        [UnityTest]
+        public IEnumerator SuccessfulCreationPreservesCanonicalStateAndSnapshotsFollowRenameAndLateJoin()
+        {
+            _game.GamePlayDeckName = "Deck";
+            _game.Localization = LocalizationJson.ReadManifest(@"{""defaultLocale"":""es"",""locales"":{""es"":{""inline"":{""game"":{""gamePlayDeckName"":""Mazo""}}}}}").Value;
+            var card = new UnityCard(_game, "first", "First", Set.DefaultCode,
+                new Dictionary<string, PropertyDefValuePair>(), false);
+            _game.Add(card, false);
+            var controller = SetUpStacks(out var stackPrefab);
             var playerPrefab = Prefab("Protocol player", 721002, typeof(GameContentNetworkTestPlayer));
             var host = Manager(true, true);
             var client = Manager(true);

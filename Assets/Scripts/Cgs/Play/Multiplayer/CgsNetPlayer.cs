@@ -8,6 +8,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.Play.Drawer;
 using FinolDigital.Cgs.Json;
@@ -625,6 +626,93 @@ namespace Cgs.Play.Multiplayer
             Debug.Log($"[CgsNet Player] Insert {cardId} at {index}!");
             var cardStack = ((NetworkObject) stack).GetComponent<CardStack>();
             cardStack.OwnerInsert(index, cardId);
+        }
+
+        private enum MoveDestination : byte { Play, Hand, Container }
+
+        public void RequestStackMove(CardStack stack, int index, string cardId, bool facedown, ICardContainer destination)
+        {
+            if (!stack.IsSpawned)
+                return;
+
+            var target = destination as NetworkBehaviour;
+            var kind = destination switch
+            {
+                CardDrawer => MoveDestination.Hand,
+                PlayController => MoveDestination.Play,
+                CardZone zone when !zone.IsSpawned => MoveDestination.Play,
+                _ => MoveDestination.Container
+            };
+            if (kind == MoveDestination.Container && (target == null || !target.IsSpawned))
+                return;
+
+            var reference = kind == MoveDestination.Container
+                ? new NetworkObjectReference(target.NetworkObject)
+                : default;
+            var hand = destination is CardDrawer drawer ? drawer.SelectedHandIndex : -1;
+            MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown,
+                kind, reference, hand);
+        }
+
+        [ServerRpc]
+        private void MoveStackCardServerRpc(NetworkObjectReference source, int index, string cardId, string version,
+            bool facedown, MoveDestination kind, NetworkObjectReference destination, int hand)
+        {
+            if (!source.TryGet(out var obj, NetworkManager) || !obj.TryGetComponent<CardStack>(out var stack))
+                return;
+
+            stack.TryMoveCard(index, cardId, version, card =>
+                AddStackCard(stack, card, facedown, kind, destination, hand));
+        }
+
+        private bool AddStackCard(CardStack source, UnityCard card, bool facedown, MoveDestination kind,
+            NetworkObjectReference destination, int hand)
+        {
+            if (kind == MoveDestination.Hand)
+            {
+                if (hand < 0 || hand >= _handCards.Count || hand != CurrentHand)
+                    return false;
+
+                var ids = _handCards[hand].ToListString();
+                ids.Insert(0, card.Id);
+                var updated = ids.Select(id => (CgsNetString)id).ToArray();
+                _handCards[hand] = CgsNetStringList.Of(updated);
+                RefreshHandClientRpc(hand, updated, OwnerClientRpcParams);
+                return true;
+            }
+
+            CardZone zone = null;
+            if (kind == MoveDestination.Container)
+            {
+                if (!destination.TryGet(out var target, NetworkManager) || target == source.NetworkObject)
+                    return false;
+                if (target.TryGetComponent<CardStack>(out var stack))
+                {
+                    stack.OwnerInsert(stack.Cards.Count, card.Id);
+                    return true;
+                }
+
+                if (!target.TryGetComponent(out zone))
+                    return false;
+            }
+            else if (kind != MoveDestination.Play)
+                return false;
+
+            var controller = PlayController.Instance;
+            var container = zone != null ? zone : controller.PlayAreaCardZone;
+            if (zone != null && zone.DefaultFace != FacePreference.Any)
+                facedown = zone.DefaultFace == FacePreference.Down;
+            return controller.CreateCardModel(container.gameObject, card.Id, Vector2.zero,
+                zone != null ? Quaternion.Euler(0, 0, zone.DefaultCardRotation) : Quaternion.identity,
+                facedown && !card.IsBackFaceCard, CardGameManager.Current.DeckSharePreference == SharePreference.Share,
+                new PlayController.CardModelCreationOptions(zone != null ? zone.DefaultAction.ToString() : string.Empty,
+                    OwnerClientId)) != null;
+        }
+
+        [ClientRpc]
+        private void RefreshHandClientRpc(int hand, CgsNetString[] ids, ClientRpcParams clientRpcParams = default)
+        {
+            PlayController.Instance.Drawer.RefreshHand(hand, ids);
         }
 
         public void RequestRemoveAt(GameObject stack, int index)

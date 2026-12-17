@@ -657,6 +657,22 @@ namespace Cgs.CardGameView.Multiplayer
             }
         }
 
+        // A move can arrive after another player has reordered the stack, including duplicate cards.
+        public string ContentsVersion => Hash128.Compute(string.Join("|", Cards.Select(card => card.Id))).ToString();
+
+        public bool TryMoveCard(int index, string cardId, string version, Func<UnityCard, bool> addToDestination)
+        {
+            var cards = Cards;
+            if (index < 0 || index >= cards.Count || cards[index].Id != cardId || ContentsVersion != version)
+                return false;
+
+            if (!addToDestination(cards[index]))
+                return false;
+
+            OwnerRemoveAt(index);
+            return true;
+        }
+
         public void RequestRemoveAt(int index)
         {
             if (!IsServer && CanRequestFromServer)

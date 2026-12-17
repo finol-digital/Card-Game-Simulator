@@ -43,7 +43,12 @@ namespace Cgs.Play
         // A card stack deletes itself when it is emptied, which can happen while this menu is open
         private bool IsSelectedCardStackAvailable => _selectedCardStack != null;
 
-        private bool IsSourceAvailable => _selectedCardModel != null || IsSelectedCardStackAvailable;
+        // Switching drawer tabs disables the old hand. Its removal callback now belongs to another tab.
+        private bool IsSourceAvailable => IsSelectedCardStackAvailable ||
+            (_selectedCardModel != null && _selectedCardModel.gameObject.activeInHierarchy &&
+             !_selectedCardModel.ToDelete && _selectedCardModel.ParentCardZone == _sourceZone);
+
+        private CardZone _sourceZone;
 
         private ICardContainer CurrentCardContainer
         {
@@ -123,6 +128,7 @@ namespace Cgs.Play
         public void Show(CardModel selectedCardModel)
         {
             _selectedCardModel = selectedCardModel;
+            _sourceZone = selectedCardModel != null ? selectedCardModel.ParentCardZone : null;
             _selectedCardStack = null;
             Menu.Show();
             BuildCardZoneSelectionOptions();
@@ -241,6 +247,13 @@ namespace Cgs.Play
 
         private void MoveSelectedCardModel()
         {
+            if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline && CurrentCardContainer is CardStack stack)
+            {
+                CgsNetManager.Instance.LocalPlayer.RequestStackMove(stack, _selectedCardModel.Index,
+                    _selectedCardModel.Id, _selectedCardModel.IsFacedown, _selectedCardContainer);
+                return;
+            }
+
             AddToSelectedCardContainer(_selectedCardModel.Value, _selectedCardModel.IsFacedown);
             // Viewer cards are local copies. Remove the copy before the zone counts and syncs its remaining cards.
             var source = _selectedCardModel.ParentCardZone;
@@ -262,6 +275,13 @@ namespace Cgs.Play
             if (topIndex < 0)
             {
                 Debug.LogWarning(EmptyStackWarningMessage);
+                return;
+            }
+
+            if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline)
+            {
+                CgsNetManager.Instance.LocalPlayer.RequestStackMove(_selectedCardStack, topIndex, cards[topIndex].Id,
+                    !_selectedCardStack.IsTopFaceup, _selectedCardContainer);
                 return;
             }
 

@@ -429,18 +429,7 @@ namespace Cgs.Play.Drawer
                 var serverCardIds = serverCards.Select(unityCard => unityCard.Id).ToList();
                 if (!localCardIds.SequenceEqual(serverCardIds))
                 {
-                    cardZone.transform.DestroyAllChildren();
-                    foreach (var unityCard in serverCards)
-                    {
-                        var cardModel = Instantiate(viewer.CardModelPrefab, cardZone.transform)
-                            .GetOrAddComponent<CardModel>();
-                        cardModel.Value = unityCard;
-                        var cardTransform = cardModel.transform;
-                        cardTransform.SetAsFirstSibling();
-                        cardTransform.rotation = Quaternion.identity;
-                        cardModel.IsFacedown = false;
-                        cardModel.DefaultAction = CardActionPanel.Move;
-                    }
+                    RebuildHand(cardZone, serverCards);
                 }
             }
 
@@ -465,6 +454,30 @@ namespace Cgs.Play.Drawer
                     if (cardZoneRectTransforms[i].gameObject.activeSelf)
                         return i;
                 return 0;
+            }
+        }
+
+        public void RefreshHand(int handIndex, CgsNetString[] cardIds)
+        {
+            if (handIndex < 0 || handIndex >= cardZoneRectTransforms.Count)
+                return;
+
+            SyncHand(handIndex, cardIds);
+            if (handIndex == SelectedHandIndex)
+                RebuildHand(cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>(),
+                    cardIds.Select(id => CardGameManager.Current.Cards[id]));
+        }
+
+        private void RebuildHand(CardZone cardZone, IEnumerable<UnityCard> cards)
+        {
+            cardZone.transform.DestroyAllChildren();
+            foreach (var card in cards)
+            {
+                var model = Instantiate(viewer.CardModelPrefab, cardZone.transform).GetOrAddComponent<CardModel>();
+                model.Value = card;
+                model.transform.rotation = Quaternion.identity;
+                model.IsFacedown = false;
+                model.DefaultAction = CardActionPanel.Move;
             }
         }
 
