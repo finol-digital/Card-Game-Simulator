@@ -439,7 +439,7 @@ namespace Cgs.Play.Drawer
                         cardTransform.SetAsFirstSibling();
                         cardTransform.rotation = Quaternion.identity;
                         cardModel.IsFacedown = false;
-                        cardModel.DefaultAction = CardActionPanel.Flip;
+                        cardModel.DefaultAction = CardActionPanel.Move;
                     }
                 }
             }

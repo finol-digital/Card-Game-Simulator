@@ -305,9 +305,18 @@ namespace Tests.PlayMode
                     {
                         var model = selected.GetComponent<CardModel>();
                         model.Value = card;
+                        model.DefaultAction = CardActionPanel.Move;
                         Assert.AreSame(viewer.GetComponent<CardViewer>(), CardViewer.Instance);
                         CardViewer.Instance.IsActionable = true;
                         CardViewer.Instance.SelectedCardModel = model;
+
+                        var moveIcon = panel.GetComponentsInChildren<Transform>(true)
+                            .Single(t => t.name == "Move Button").GetChild(0).GetChild(0)
+                            .GetComponent<UnityEngine.UI.Image>();
+                        Assert.AreEqual(Color.green, moveIcon.color);
+                        model.DefaultAction = CardActionPanel.Flip;
+                        panel.GetComponent<CardActionPanel>().Show();
+                        Assert.AreEqual(Color.white, moveIcon.color);
                     }
                     else
                     {

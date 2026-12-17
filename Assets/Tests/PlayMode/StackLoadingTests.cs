@@ -8,6 +8,7 @@ using System.Reflection;
 using Cgs;
 using Cgs.GameContent;
 using Cgs.CardGameView.Multiplayer;
+using Cgs.CardGameView.Viewer;
 using Cgs.Play;
 using Cgs.Play.Multiplayer;
 using FinolDigital.Cgs.Json;
@@ -217,6 +218,36 @@ namespace Tests.PlayMode
             Assert.AreSame(_secondCard, stack.FaceupTopCard);
             Assert.AreSame(_secondCard.ImageSprite, stack.TopCardImage.sprite);
         }
+
+#if UNITY_EDITOR
+        [Test]
+        public void MovingARebuiltViewerCardRemovesOnlyThatCardFromItsStack()
+        {
+            var stack = Load(_firstCard, Vector2.zero);
+            Load(_secondCard, Vector2.zero);
+            var destination = Load(_firstCard, Vector2.right * 600);
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/CardGameView/Viewer/Stack Viewer.prefab");
+            var viewer = Object.Instantiate(prefab).GetComponent<StackViewer>();
+            _objects.Add(viewer.gameObject);
+            viewer.gameObject.SetActive(true);
+            viewer.SendMessage("Start");
+            viewer.Sync(stack);
+
+            var model = viewer.GetComponentsInChildren<CardModel>(true).Single(card => card.Value == _firstCard);
+            Assert.AreEqual((Cgs.CardGameView.Viewer.CardAction)CardActionPanel.Move, model.DefaultAction);
+            var menuObject = NewObject("MoveMenu", typeof(RectTransform));
+            menuObject.SetActive(false);
+            var menu = menuObject.AddComponent<MoveMenu>();
+            SetField(menu, "_selectedCardModel", model);
+            SetField(menu, "_selectedCardContainer", destination);
+            typeof(MoveMenu).GetMethod("MoveSelectedCardModel", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(menu, null);
+
+            CollectionAssert.AreEqual(new[] { _secondCard }, stack.Cards);
+            CollectionAssert.AreEqual(new[] { _firstCard, _firstCard }, destination.Cards);
+        }
+#endif
 
         private CardStack Load(UnityCard card, Vector2 position, float rotation = 0)
         {

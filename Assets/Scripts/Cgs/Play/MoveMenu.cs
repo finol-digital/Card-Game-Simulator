@@ -242,6 +242,14 @@ namespace Cgs.Play
         private void MoveSelectedCardModel()
         {
             AddToSelectedCardContainer(_selectedCardModel.Value, _selectedCardModel.IsFacedown);
+            // Viewer cards are local copies. Remove the copy before the zone counts and syncs its remaining cards.
+            var source = _selectedCardModel.ParentCardZone;
+            if (!_selectedCardModel.IsSpawned && source != null && source.OnRemoveCardActions.Count > 0)
+            {
+                _selectedCardModel.transform.SetParent(null, false);
+                source.OnRemove(_selectedCardModel);
+            }
+
             _selectedCardModel.RequestDelete();
         }
 

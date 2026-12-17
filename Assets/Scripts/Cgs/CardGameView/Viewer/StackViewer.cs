@@ -116,6 +116,7 @@ namespace Cgs.CardGameView.Viewer
             {
                 var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
                 cardModel.Value = unityCard;
+                cardModel.DefaultAction = CardActionPanel.Move;
                 cardModel.Index = cardModelIndex;
                 cardModelIndex--;
             }
