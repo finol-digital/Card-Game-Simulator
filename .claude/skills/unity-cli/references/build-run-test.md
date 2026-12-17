@@ -239,6 +239,13 @@ Coverage **degrades gracefully**: if the project does not depend on `com.unity.t
 
 `--shard N/M` runs one deterministic slice of the suite, so a matrix job can take `--shard 1/5` through `--shard 5/5` and finish in a fifth of the time. `N` is 1-based and must be between 1 and `M`; anything else is a usage error (exit **2**).
 
+**Keep a separate inventory for each mode.** Generate each report from a full, unfiltered run of the same mode, target and Editor version as the shards. Regenerate it whenever test discovery can change, including changes to source, assembly definitions, dependencies, build profiles or scripting defines. A stale inventory silently skips new tests.
+
+```bash
+unity test /path/to/MyProject --mode PlayMode --output playmode.xml &&
+  unity test /path/to/MyProject --mode PlayMode --shard 2/5 --shard-inventory playmode.xml
+```
+
 **It needs an inventory first.** The editor has no way to list tests without running them, so the CLI reads the full test names out of an NUnit3 report an earlier full run already wrote. That report defaults to the unsharded `--output` path (`test-results.xml`), and `--shard-inventory <path>` points at one somewhere else — a cached CI artifact, say. Seed it by running `unity test` once without `--shard`. Without a readable inventory the command fails and says so rather than guessing; an inventory holding no test cases fails the same way.
 
 **The inventory must be NUnit, not JUnit.** The two formats spell the element differently (`test-case` against `testcase`), so a JUnit report reads as simply having no tests. Because `--report-format junit` makes `--output` *the JUnit report*, `--shard` without an explicit `--shard-inventory` is rejected up front in that combination — a usage error, exit **2** — rather than failing later as an empty inventory. Either point `--shard-inventory` at an NUnit report, or ask for both formats with `--report-format nunit,junit`, which keeps `--output` NUnit. Pointing `--shard-inventory` at a JUnit file by hand is caught too, and says so specifically.
@@ -254,7 +261,7 @@ Precedence with the other options:
 
 | Option | When sharding |
 |---|---|
-| `--mode` | Unchanged — selects the platform, and is orthogonal to the split. |
+| `--mode` | Use the mode that produced the inventory. Keep EditMode and PlayMode reports separate. |
 | `--filter` | Applied **by the CLI**, to narrow the inventory before the shard is taken from what survives. It has to be: the editor accepts a single `-testFilter`, and on a sharded run the slice's explicit name list already occupies it, so a `--filter` passed through would be dropped. Filtering here also makes the `tests` reported in `--format json` the ones that will actually run. It is a semicolon-separated list of full test names or regular expressions, each optionally negated with `!`. A regular expression uses the Rust `regex` syntax, searched anywhere in the name and case-sensitive; it has no lookahead, lookbehind or backreferences. An entry that is not a valid expression and is not a test's exact name is refused (exit 6) with the reason, instead of matching nothing. Note this ordering does **not** rebalance anything: assignment hashes each name independently, so filtering before or after the partition gives the same membership, and a filter can still leave a shard empty. |
 | `--output`, `--junit-output`, `--coverage-output` | Every artifact path gains a `.shard-N-of-M` suffix before its extension, so shards sharing a working directory never overwrite each other and a merge step can collect them by glob. |
 

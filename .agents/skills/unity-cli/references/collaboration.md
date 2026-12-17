@@ -497,7 +497,8 @@ configs in the org) or `--cloud-project` (configs available to that Unity projec
 
 ```bash
 # One-time setup: validate credentials, persist server, add a Jira project, link Unity project.
-# The API token is piped on stdin, so it never appears in the process list or CI logs.
+# Disable tracing before expanding secrets. Supply masked CI variables through stdin.
+set +x
 printf '%s' "$JIRA_TOKEN" | unity collaboration jira server test --cloud-org "$ORG" \
   --url https://jira.example.com --username bot@example.com --key-from-stdin
 printf '%s' "$JIRA_TOKEN" | unity collaboration jira server add --cloud-org "$ORG" \
@@ -507,6 +508,7 @@ unity collaboration jira project add $SERVER_CONFIG_ID --cloud-org $ORG \
 unity collaboration jira project link $PROJ $PROJECT_CONFIG_ID
 
 # Rotate the stored API token
+set +x
 printf '%s' "$NEW_JIRA_TOKEN" | unity collaboration jira server update $SERVER_CONFIG_ID \
   --cloud-org "$ORG" --key-from-stdin
 

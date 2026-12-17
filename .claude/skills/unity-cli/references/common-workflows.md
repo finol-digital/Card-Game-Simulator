@@ -314,10 +314,15 @@ source-control flag set. For a purely local Git repository instead, initialize g
 Unity-appropriate ignore so the multi-GB `Library/` and other generated folders are never committed:
 
 ```bash
-cd ~/UnityProjects/MyGame
-git init -b main
+cd ~/UnityProjects/MyGame || exit 1
+git init -b main || exit 1
 # Download (do not pipe to a shell) a maintained Unity .gitignore:
-curl -fsSL https://raw.githubusercontent.com/github/gitignore/main/Unity.gitignore -o .gitignore
+tmp=$(mktemp .gitignore.XXXXXX) || exit 1
+if ! curl -fsSL https://raw.githubusercontent.com/github/gitignore/main/Unity.gitignore -o "$tmp" ||
+   ! test -s "$tmp" || ! mv "$tmp" .gitignore; then
+  rm -f "$tmp"
+  exit 1
+fi
 
 # Asset-heavy game? Keep large binaries out of git history with Git LFS:
 git lfs install
@@ -392,15 +397,16 @@ unity license activate   # reads UNITY_LICENSE_SERIAL from the step env, so the 
 #    store (which a headless runner may not have).
 
 # 3. Build
+status=0
 unity build /path/to/MyProject \
   --editor-version 6000.0.47f1 \
   --target StandaloneLinux64 \
   --execute-method Builder.PerformBuild \
-  --allow-install
-echo "Exit code: $?"
+  --allow-install || status=$?
 
-# 4. Return the license when done (serial or assigned seats)
-unity license return --yes
+# 4. Return the license even on failure. Preserve the original build error.
+unity license return --yes || { if [ "$status" -eq 0 ]; then exit 1; fi; }
+exit "$status"
 ```
 
 ### CI: batch-mode build
@@ -413,7 +419,6 @@ unity build /path/to/MyProject \
   --target StandaloneLinux64 \
   --execute-method Builder.PerformBuild \
   --allow-install
-echo "Exit code: $?"
 ```
 
 Or use `unity run` (batch mode is automatic — never pass `-batchmode`/`-quit`):
@@ -423,7 +428,6 @@ unity run /path/to/MyProject \
   --editor-version 6000.0.47f1 \
   --allow-install \
   -- -executeMethod Builder.PerformBuild -logFile build.log
-echo "Exit code: $?"
 ```
 
 Writing scripts for a player build? Keep each `MonoBehaviour` alone in a `.cs` file named after its class. Several in one file can run fine in the Editor and Play Mode, yet the built player crashes at startup saying a scene file such as `level0` is corrupted. See [build-run-test.md](build-run-test.md#build).
@@ -431,18 +435,20 @@ Writing scripts for a player build? Keep each `MonoBehaviour` alone in a `.cs` f
 ### CI: run tests and publish results
 
 ```bash
+status=0
 unity test /path/to/MyProject \
   --editor-version 6000.0.47f1 \
   --mode EditMode \
   --report-format junit \
   --output ./test-results.xml \
   --allow-install \
-  --timeout 600
-case $? in
+  --timeout 600 || status=$?
+case "$status" in
   0) echo "All tests passed" ;;
   8) echo "Tests failed — report to developers, do not retry" ;;
   *) echo "Run did not complete — infrastructure failure, safe to retry" ;;
 esac
+exit "$status"
 ```
 
 Exit `8` means the run finished and reported failing tests; any other non-zero code means it never produced a verdict. Under `--format json` the same split is `errors[0].code`: `TESTS_FAILED` versus `TEST_RUN_ERROR` / `TEST_TIMED_OUT`.

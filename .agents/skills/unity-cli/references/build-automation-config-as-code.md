@@ -23,8 +23,16 @@ A saved `--format json` result works as a file, so you can start from what is
 already configured:
 
 ```sh
-unity pipeline cloud-build targets get "<target-id>" --format json > targets/ios-release.json
-unity pipeline cloud-build project get --format json > project.json
+save_config() (
+  file=$1
+  shift
+  tmp=$(mktemp "$file.XXXXXX") || exit 1
+  trap 'rm -f "$tmp"' EXIT
+  "$@" --format json > "$tmp" && mv "$tmp" "$file"
+)
+mkdir -p targets &&
+  save_config targets/ios-release.json unity pipeline cloud-build targets get "<target-id>" &&
+  save_config project.json unity pipeline cloud-build project get
 ```
 
 The CLI drops the fields only a response carries (`guid`, `links`, `builds` and

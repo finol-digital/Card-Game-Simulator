@@ -1184,9 +1184,14 @@ request (exit `2`). It doesn't ask first and takes no `--yes`.
 ## Edit and publish a pipeline version
 
 ```sh
-unity pipeline automation pipelines versions get "<pipeline-id>" 1.0.0 --format json > version.json
-unity pipeline automation pipelines versions update "<pipeline-id>" 1.0.0 --file version.json --cloud-org "<org-id>" --format json
-unity pipeline automation pipelines versions publish "<pipeline-id>" 1.0.0 --yes --cloud-org "<org-id>" --format json
+(
+  draft=$(mktemp ./version.XXXXXX) || exit 1
+  trap 'rm -f "$draft"' EXIT
+  unity pipeline automation pipelines versions get "<pipeline-id>" 1.0.0 --cloud-org "<org-id>" --format json > "$draft" &&
+    "${EDITOR:?Set EDITOR to your editor executable}" "$draft" &&
+    unity pipeline automation pipelines versions update "<pipeline-id>" 1.0.0 --file "$draft" --cloud-org "<org-id>" --format json &&
+    unity pipeline automation pipelines versions publish "<pipeline-id>" 1.0.0 --yes --cloud-org "<org-id>" --format json
+)
 ```
 
 A new version, like the one `pipelines create` makes, is a Draft. Only a Draft
