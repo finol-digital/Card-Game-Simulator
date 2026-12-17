@@ -6,6 +6,8 @@ using System.Globalization;
 using Cgs.CardGameView.Viewer;
 using Cgs.Localization;
 using Cgs.Menu;
+using Cgs.Play;
+using Cgs.Play.Drawer;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -43,6 +45,7 @@ namespace Cgs.UI
         private Text _toolTipText;
 
         private bool _isOver;
+        private bool _isCardViewerSizeControl;
         private readonly Vector3[] _boundsCorners = new Vector3[4];
         private string _previousContent;
         private string _localizedTooltip;
@@ -85,11 +88,16 @@ namespace Cgs.UI
 
             var modal = CardGameManager.CurrentModal;
             if (modal != null)
-                return !transform.IsChildOf(modal.transform);
+                return !transform.IsChildOf(modal.transform) ||
+                       modal.TryGetComponent<PlaySettingsMenu>(out var settings) && settings.IsBlocked;
 
             if (CardViewer.HasShortcutFocus)
-                return inputActionId is not (Tags.ViewerSelectPrevious or Tags.ViewerSelectNext or Tags.ViewerZoom)
-                       && !transform.IsChildOf(CardViewer.Existing.transform);
+            {
+                if (inputActionId is Tags.CardsPagePrevious or Tags.CardsPageNext or Tags.ViewerSelectPrevious
+                    or Tags.ViewerSelectNext or Tags.ViewerZoom || _isCardViewerSizeControl)
+                    return false;
+                return !transform.IsChildOf(CardViewer.Existing.transform);
+            }
             if (PlayableViewer.HasShortcutFocus)
                 return !transform.IsChildOf(PlayableViewer.Existing.transform);
             return false;
@@ -118,6 +126,9 @@ namespace Cgs.UI
 
         protected void Awake()
         {
+            _isCardViewerSizeControl = inputActionId is Tags.ViewerMore or Tags.ViewerLess &&
+                                       GetComponentInParent<CardDrawer>() == null &&
+                                       GetComponentInParent<PlayableViewer>() == null;
             ToolTipCanvasGroup.interactable = false;
             ToolTipCanvasGroup.blocksRaycasts = false;
             ToolTipCanvasGroup.alpha = 0; // Initially invisible

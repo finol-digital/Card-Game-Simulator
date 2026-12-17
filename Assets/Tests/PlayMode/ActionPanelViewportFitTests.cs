@@ -310,6 +310,18 @@ namespace Tests.PlayMode
                 Assert.AreEqual("Close", Content(scene));
                 upper.gameObject.SetActive(false);
                 Assert.AreEqual(binding, Content(lowerTip));
+                var menu = lower.gameObject.AddComponent<PlaySettingsMenu>();
+                var field = new GameObject("Faces", typeof(RectTransform));
+                field.transform.SetParent(lower.transform, false);
+                var input = field.AddComponent<UnityEngine.UI.InputField>();
+                using var serialized = new SerializedObject(menu);
+                serialized.FindProperty("dieFaceCountInputField").objectReferenceValue = input;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EventSystem.current.SetSelectedGameObject(field);
+                Assert.IsFalse(input.isFocused);
+                Assert.IsEmpty(Content(lowerTip));
+                EventSystem.current.SetSelectedGameObject(null);
+                Assert.AreEqual(binding, Content(lowerTip));
                 lower.gameObject.SetActive(false);
                 Assert.AreEqual($"Close\n{binding}", Content(scene));
             }
@@ -338,6 +350,9 @@ namespace Tests.PlayMode
                 PlaySettings.ShowActionsMenu = true;
                 var sceneTip = CreateShortcut(_container.transform);
                 var dockedTip = CreateShortcut(_container.transform, Tags.ViewerSelectNext);
+                var moreTip = CreateShortcut(_container.transform, Tags.ViewerMore);
+                var previousPage = CreateShortcut(_container.transform, Tags.CardsPagePrevious);
+                var nextPage = CreateShortcut(_container.transform, Tags.CardsPageNext);
                 var binding = Content(sceneTip);
                 Assert.IsNotEmpty(binding);
                 foreach (var isCard in new[] { true, false })
@@ -394,7 +409,12 @@ namespace Tests.PlayMode
                     yield return null;
                     Assert.IsEmpty(Content(sceneTip));
                     if (isCard)
+                    {
                         Assert.IsNotEmpty(Content(dockedTip));
+                        Assert.IsNotEmpty(Content(moreTip));
+                        Assert.IsNotEmpty(Content(previousPage));
+                        Assert.IsNotEmpty(Content(nextPage));
+                    }
                     Assert.AreEqual(binding, Content(viewerTip));
                     Assert.IsTrue(panel.GetComponent<CanvasGroup>().interactable);
                     Assert.AreEqual(1, panel.GetComponent<CanvasGroup>().alpha);
