@@ -51,7 +51,7 @@ namespace Cgs.Play
         private bool IsPointsOutOfSync => IsOnline && CgsNetManager.Instance.LocalPlayer != null &&
                                           CgsNetManager.Instance.LocalPlayer.Points != Points;
 
-        private bool IsBlocked => CardViewer.IsShown || CardViewer.WasShown ||
+        internal bool IsBlocked => CardViewer.IsShown || CardViewer.WasShown ||
                                   CardViewer.IsZoomed || nameInputField.isFocused ||
                                   PlayableViewer.IsShown || PlayableViewer.WasShown ||
                                   CardGameManager.Instance.ModalCanvas != null;

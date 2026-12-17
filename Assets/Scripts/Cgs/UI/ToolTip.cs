@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using Cgs.CardGameView.Viewer;
+using Cgs.Cards;
 using Cgs.Localization;
 using Cgs.Menu;
 using Cgs.Play;
@@ -46,6 +47,8 @@ namespace Cgs.UI
 
         private bool _isOver;
         private bool _isCardViewerSizeControl;
+        private bool _requiresSelectedCard;
+        private Scoreboard _scoreboard;
         private readonly Vector3[] _boundsCorners = new Vector3[4];
         private string _previousContent;
         private string _localizedTooltip;
@@ -81,6 +84,9 @@ namespace Cgs.UI
                 or Tags.SettingsHideReprints or Tags.SettingsDeveloperMode)
                 return false;
 
+            if (_scoreboard != null)
+                return _scoreboard.IsBlocked;
+
             var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             if (selected != null && (selected.TryGetComponent<InputField>(out var field) && field.isFocused ||
                                      selected.TryGetComponent<TMP_InputField>(out var tmpField) && tmpField.isFocused))
@@ -91,6 +97,9 @@ namespace Cgs.UI
                 return !transform.IsChildOf(modal.transform) ||
                        modal.TryGetComponent<PlaySettingsMenu>(out var settings) && settings.IsBlocked;
 
+            if (_requiresSelectedCard)
+                return !CardViewer.HasShortcutFocus || CardViewer.Existing.SelectedCardModel == null;
+
             if (CardViewer.HasShortcutFocus)
             {
                 if (inputActionId is Tags.CardsPagePrevious or Tags.CardsPageNext or Tags.ViewerSelectPrevious
@@ -99,7 +108,7 @@ namespace Cgs.UI
                 return !transform.IsChildOf(CardViewer.Existing.transform);
             }
             if (PlayableViewer.HasShortcutFocus)
-                return !transform.IsChildOf(PlayableViewer.Existing.transform);
+                return !transform.IsChildOf(PlayableViewer.Existing.transform) || PlayableViewer.Existing.IsBlocked;
             return false;
         }
 
@@ -126,6 +135,10 @@ namespace Cgs.UI
 
         protected void Awake()
         {
+            if (inputActionId is Tags.PlayGameAdd or Tags.PlayGameSub)
+                _scoreboard = GetComponentInParent<Scoreboard>();
+            _requiresSelectedCard = inputActionId == Tags.CardsEdit && GetComponentInParent<CardEditorManager>() != null ||
+                                    inputActionId == Tags.PlayerDelete && GetComponentInParent<CardDeletionManager>() != null;
             _isCardViewerSizeControl = inputActionId is Tags.ViewerMore or Tags.ViewerLess &&
                                        GetComponentInParent<CardDrawer>() == null &&
                                        GetComponentInParent<PlayableViewer>() == null;

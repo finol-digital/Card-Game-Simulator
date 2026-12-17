@@ -353,6 +353,10 @@ namespace Tests.PlayMode
                 var moreTip = CreateShortcut(_container.transform, Tags.ViewerMore);
                 var previousPage = CreateShortcut(_container.transform, Tags.CardsPagePrevious);
                 var nextPage = CreateShortcut(_container.transform, Tags.CardsPageNext);
+                var edit = CreateShortcut(_container.transform, Tags.CardsEdit);
+                edit.gameObject.AddComponent<Cgs.Cards.CardEditorManager>().enabled = false;
+                var delete = CreateShortcut(_container.transform, Tags.PlayerDelete);
+                delete.gameObject.AddComponent<Cgs.Cards.CardDeletionManager>().enabled = false;
                 var binding = Content(sceneTip);
                 Assert.IsNotEmpty(binding);
                 foreach (var isCard in new[] { true, false })
@@ -414,8 +418,22 @@ namespace Tests.PlayMode
                         Assert.IsNotEmpty(Content(moreTip));
                         Assert.IsNotEmpty(Content(previousPage));
                         Assert.IsNotEmpty(Content(nextPage));
+                        Assert.IsNotEmpty(Content(edit));
+                        Assert.IsNotEmpty(Content(delete));
                     }
                     Assert.AreEqual(binding, Content(viewerTip));
+                    if (!isCard)
+                    {
+                        using var serialized = new SerializedObject(PlayableViewer.Instance);
+                        var field = (UnityEngine.UI.InputField)serialized.FindProperty("dieValueInputField")
+                            .objectReferenceValue;
+                        field.enabled = false;
+                        EventSystem.current.SetSelectedGameObject(field.gameObject);
+                        Assert.IsFalse(field.isFocused);
+                        Assert.IsEmpty(Content(viewerTip));
+                        EventSystem.current.SetSelectedGameObject(null);
+                        Assert.AreEqual(binding, Content(viewerTip));
+                    }
                     Assert.IsTrue(panel.GetComponent<CanvasGroup>().interactable);
                     Assert.AreEqual(1, panel.GetComponent<CanvasGroup>().alpha);
                     AssertClearOfSelection(viewport, panel, visual);
