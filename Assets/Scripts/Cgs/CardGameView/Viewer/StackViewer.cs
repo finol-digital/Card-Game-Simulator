@@ -107,7 +107,7 @@ namespace Cgs.CardGameView.Viewer
         public void Sync(CardStack stack)
         {
             _cardStack = stack;
-            Cgs.GameContent.GameContentText.Set(nameLabel, CardGameManager.Current, _cardStack.ResolveDisplayName);
+            GameContent.GameContentText.Set(nameLabel, CardGameManager.Current, _cardStack.ResolveDisplayName);
 
             contentCardZone.transform.DestroyAllChildren();
             var cards = _cardStack.Cards.Reverse().ToList();
@@ -120,7 +120,7 @@ namespace Cgs.CardGameView.Viewer
                 cardModelIndex--;
             }
 
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, _cardStack.Cards.Count);
+            Localization.LocalizedUiText.SetNumber(countLabel, _cardStack.Cards.Count);
         }
 
         public void Sync(int handIndex, CardZone cardZone, Text nameText, Text countText)
@@ -154,10 +154,10 @@ namespace Cgs.CardGameView.Viewer
         {
             cardModel.transform.rotation = Quaternion.identity;
             cardModel.IsFacedown = false;
-            cardModel.DefaultAction = CardActionPanel.Flip;
+            cardModel.DefaultAction = CardActionPanel.Move;
 
             var cardModels = contentCardZone.GetComponentsInChildren<CardModel>();
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
+            Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
 
             if (CgsNetManager.Instance.IsOnline && _handIndex != null)
                 CgsNetManager.Instance.LocalPlayer.RequestSyncHand((int)_handIndex,
@@ -177,7 +177,7 @@ namespace Cgs.CardGameView.Viewer
         private void OnRemoveCardModel(CardZone cardZone, CardModel cardModel)
         {
             var cardModels = contentCardZone.GetComponentsInChildren<CardModel>();
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
+            Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
 
             if (CgsNetManager.Instance.IsOnline && _handIndex != null)
                 CgsNetManager.Instance.LocalPlayer.RequestSyncHand((int)_handIndex,

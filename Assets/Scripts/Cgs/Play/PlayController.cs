@@ -408,7 +408,7 @@ namespace Cgs.Play
             playMatRectTransform.anchoredPosition = Vector2.zero;
             playMatRectTransform.sizeDelta = new Vector2(CardGameManager.Current.PlayMatSize.X,
                 CardGameManager.Current.PlayMatSize.Y) * CardGameManager.PixelsPerInch;
-            Cgs.GameContent.GameContentImage.Set(playMatImage, CardGameManager.Current, CardGameManager.Current.PlayMatImageSprite, false, "playMatImageUrl");
+            GameContentImage.Set(playMatImage, CardGameManager.Current, CardGameManager.Current.PlayMatImageSprite, false, "playMatImageUrl");
             playMatImage.transform.SetAsFirstSibling();
 
             if (isOfflineOrHost)
@@ -1274,8 +1274,10 @@ namespace Cgs.Play
             return null;
         }
 
+#pragma warning disable S2325
         // ReSharper disable once MemberCanBeMadeStatic.Local
         private CardZone CreateAreaZone(Vector2 position, Quaternion rotation)
+#pragma warning restore S2325
         {
             Debug.LogWarning($"CreateAreaZone position: {position}, rotation: {rotation}");
             return null;

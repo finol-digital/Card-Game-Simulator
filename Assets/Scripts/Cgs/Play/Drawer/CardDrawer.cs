@@ -470,12 +470,12 @@ namespace Cgs.Play.Drawer
 
         public void SyncHand(int handIndex, CgsNetString[] cardIds)
         {
-            Cgs.Localization.LocalizedUiText.SetNumber(_countTexts[handIndex], cardIds.Length);
+            Localization.LocalizedUiText.SetNumber(_countTexts[handIndex], cardIds.Length);
         }
 
         private void PromptRemoveTab(int tabIndex)
         {
-            CardGameManager.Instance.Messenger.Prompt(Cgs.Localization.UiMessage.With("play.drawer.remove",
+            CardGameManager.Instance.Messenger.Prompt(Localization.UiMessage.With("play.drawer.remove",
                 RemoveDrawerPrompt(tabIndex), ("number", tabIndex)), () => RemoveTab(tabIndex));
         }
 
