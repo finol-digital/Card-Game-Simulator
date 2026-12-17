@@ -429,7 +429,7 @@ namespace Tests.PlayMode
             var card = new UnityCard(_game, "first", "First", Set.DefaultCode,
                 new Dictionary<string, PropertyDefValuePair>(), false);
             _game.Add(card, false);
-            var controller = SetUpStacks(out var stackPrefab);
+            var controller = SetUpStacks(out _);
             var playerPrefab = Prefab("Protocol player", 721002, typeof(GameContentNetworkTestPlayer));
             var host = Manager(true, true);
             var client = Manager(true);

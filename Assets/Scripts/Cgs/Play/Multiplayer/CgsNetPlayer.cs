@@ -631,54 +631,74 @@ namespace Cgs.Play.Multiplayer
 
         private enum MoveDestination : byte { Play, Hand, Container }
 
-        public void RequestStackMove(CardStack stack, int index, string cardId, bool facedown, ICardContainer destination)
+        private struct MoveTarget : INetworkSerializable
         {
-            if (!stack.IsSpawned)
-                return;
+            private MoveDestination _kind;
+            private NetworkObjectReference _container;
+            private int _hand;
 
-            if (!TryGetDestination(destination, out var kind, out var reference))
-                return;
+            public MoveDestination Kind => _kind;
+            public NetworkObjectReference Container => _container;
+            public int Hand => _hand;
 
-            var hand = destination is CardDrawer drawer ? drawer.SelectedHandIndex : -1;
-            MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown,
-                kind, reference, hand);
+            public MoveTarget(MoveDestination kind, NetworkObjectReference container = default, int hand = -1)
+            {
+                _kind = kind;
+                _container = container;
+                _hand = hand;
+            }
+
+            public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+            {
+                serializer.SerializeValue(ref _kind);
+                serializer.SerializeValue(ref _container);
+                serializer.SerializeValue(ref _hand);
+            }
         }
 
-        private static bool TryGetDestination(ICardContainer destination, out MoveDestination kind,
-            out NetworkObjectReference reference)
+        public void RequestStackMove(CardStack stack, int index, string cardId, bool facedown, ICardContainer destination)
         {
-            reference = default;
-            kind = destination switch
-            {
-                CardDrawer => MoveDestination.Hand,
-                PlayController => MoveDestination.Play,
-                CardZone zone when !zone.IsSpawned => MoveDestination.Play,
-                _ => MoveDestination.Container
-            };
-            if (kind != MoveDestination.Container)
-                return true;
-            if (destination is not NetworkBehaviour target || !target.IsSpawned)
-                return false;
+            if (!stack.IsSpawned || !TryGetDestination(destination, out var target))
+                return;
 
-            reference = new NetworkObjectReference(target.NetworkObject);
-            return true;
+            MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown, target);
+        }
+
+        private static bool TryGetDestination(ICardContainer destination, out MoveTarget target)
+        {
+            switch (destination)
+            {
+                case CardDrawer drawer:
+                    target = new MoveTarget(MoveDestination.Hand, hand: drawer.SelectedHandIndex);
+                    return true;
+                case PlayController:
+                case CardZone { IsSpawned: false }:
+                    target = new MoveTarget(MoveDestination.Play);
+                    return true;
+                case NetworkBehaviour { IsSpawned: true } container:
+                    target = new MoveTarget(MoveDestination.Container, container.NetworkObject);
+                    return true;
+                default:
+                    target = default;
+                    return false;
+            }
         }
 
         public void RequestHandMove(int hand, int index, string cardId, bool facedown, ICardContainer destination)
         {
             if (hand < 0 || hand >= _handCards.Count || index < 0 ||
-                !TryGetDestination(destination, out var kind, out var reference))
+                !TryGetDestination(destination, out var target))
                 return;
 
             var version = Hash128.Compute(_handCards[hand].ToString()).ToString();
-            MoveHandCardServerRpc(hand, index, cardId, version, facedown, kind, reference);
+            MoveHandCardServerRpc(hand, index, cardId, version, facedown, target);
         }
 
         [ServerRpc]
         private void MoveHandCardServerRpc(int hand, int index, string cardId, string version, bool facedown,
-            MoveDestination kind, NetworkObjectReference destination)
+            MoveTarget destination)
         {
-            if (kind == MoveDestination.Hand || hand != CurrentHand || hand < 0 || hand >= _handCards.Count ||
+            if (destination.Kind == MoveDestination.Hand || hand != CurrentHand || hand < 0 || hand >= _handCards.Count ||
                 Hash128.Compute(_handCards[hand].ToString()).ToString() != version)
                 return;
 
@@ -687,7 +707,7 @@ namespace Cgs.Play.Multiplayer
                 !CardGameManager.Current.Cards.TryGetValue(cardId, out var card))
                 return;
 
-            if (!AddToDestination(null, card, facedown, kind, destination, -1))
+            if (!AddToDestination(null, card, facedown, destination))
                 return;
 
             ids.RemoveAt(index);
@@ -696,20 +716,20 @@ namespace Cgs.Play.Multiplayer
 
         [ServerRpc]
         private void MoveStackCardServerRpc(NetworkObjectReference source, int index, string cardId, string version,
-            bool facedown, MoveDestination kind, NetworkObjectReference destination, int hand)
+            bool facedown, MoveTarget destination)
         {
             if (!source.TryGet(out var obj, NetworkManager) || !obj.TryGetComponent<CardStack>(out var stack))
                 return;
 
             stack.TryMoveCard(index, cardId, version, card =>
-                AddToDestination(stack, card, facedown, kind, destination, hand));
+                AddToDestination(stack, card, facedown, destination));
         }
 
-        private bool AddToDestination(CardStack source, UnityCard card, bool facedown, MoveDestination kind,
-            NetworkObjectReference destination, int hand)
+        private bool AddToDestination(CardStack source, UnityCard card, bool facedown, MoveTarget destination)
         {
-            if (kind == MoveDestination.Hand)
+            if (destination.Kind == MoveDestination.Hand)
             {
+                var hand = destination.Hand;
                 if (hand < 0 || hand >= _handCards.Count || hand != CurrentHand)
                     return false;
 
@@ -721,9 +741,10 @@ namespace Cgs.Play.Multiplayer
             }
 
             CardZone zone = null;
-            if (kind == MoveDestination.Container)
+            if (destination.Kind == MoveDestination.Container)
             {
-                if (!destination.TryGet(out var target, NetworkManager) || (source != null && target == source.NetworkObject))
+                if (!destination.Container.TryGet(out var target, NetworkManager) ||
+                    (source != null && target == source.NetworkObject))
                     return false;
                 if (target.TryGetComponent<CardStack>(out var stack))
                 {
@@ -734,7 +755,7 @@ namespace Cgs.Play.Multiplayer
                 if (!target.TryGetComponent(out zone))
                     return false;
             }
-            else if (kind != MoveDestination.Play)
+            else if (destination.Kind != MoveDestination.Play)
                 return false;
 
             var controller = PlayController.Instance;
