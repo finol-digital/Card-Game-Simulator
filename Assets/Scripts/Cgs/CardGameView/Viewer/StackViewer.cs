@@ -45,6 +45,7 @@ namespace Cgs.CardGameView.Viewer
 
         private CardStack _cardStack;
         private int? _handIndex;
+        private CardModel[] _handModels;
 
         protected void OnEnable()
         {
@@ -55,8 +56,7 @@ namespace Cgs.CardGameView.Viewer
         {
             foreach (var cardDropArea in drops)
                 cardDropArea.DropHandler = this;
-            contentCardZone.OnAddCardActions.Add(OnAddCardModel);
-            contentCardZone.OnRemoveCardActions.Add(OnRemoveCardModel);
+            BindCardZone(contentCardZone);
         }
 
         protected void Update()
@@ -107,7 +107,7 @@ namespace Cgs.CardGameView.Viewer
         public void Sync(CardStack stack)
         {
             _cardStack = stack;
-            Cgs.GameContent.GameContentText.Set(nameLabel, CardGameManager.Current, _cardStack.ResolveDisplayName);
+            GameContent.GameContentText.Set(nameLabel, CardGameManager.Current, _cardStack.ResolveDisplayName);
 
             contentCardZone.transform.DestroyAllChildren();
             var cards = _cardStack.Cards.Reverse().ToList();
@@ -116,23 +116,48 @@ namespace Cgs.CardGameView.Viewer
             {
                 var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
                 cardModel.Value = unityCard;
+                cardModel.ViewerSourceId = unityCard.Id;
+                cardModel.DefaultAction = CardActionPanel.Move;
                 cardModel.Index = cardModelIndex;
                 cardModelIndex--;
             }
 
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, _cardStack.Cards.Count);
+            Localization.LocalizedUiText.SetNumber(countLabel, _cardStack.Cards.Count);
         }
 
         public void Sync(int handIndex, CardZone cardZone, Text nameText, Text countText)
         {
             _handIndex = handIndex;
-            if (!cardZone.OnAddCardActions.Contains(OnAddCardModel))
-                cardZone.OnAddCardActions.Add(OnAddCardModel);
-            if (!cardZone.OnRemoveCardActions.Contains(OnRemoveCardModel))
-                cardZone.OnRemoveCardActions.Add(OnRemoveCardModel);
+            _handModels = cardZone.GetComponentsInChildren<CardModel>();
+            BindCardZone(cardZone);
             contentCardZone = cardZone;
             nameLabel = nameText;
             countLabel = countText;
+        }
+
+        private void BindCardZone(CardZone zone)
+        {
+            if (!zone.OnAddCardActions.Contains(OnAddCardModel))
+                zone.OnAddCardActions.Add(OnAddCardModel);
+            if (!zone.OnRemoveCardActions.Contains(OnRemoveCardModel))
+                zone.OnRemoveCardActions.Add(OnRemoveCardModel);
+        }
+
+        private void SyncHandEdit(CardZone zone, CardModel changed, CardModel[] models)
+        {
+            if (_handIndex == null || zone != contentCardZone)
+                return;
+
+            // A reorder can notify both removal and addition after the card has already moved.
+            var previous = System.Array.IndexOf(_handModels, changed);
+            var current = System.Array.IndexOf(models, changed);
+            var before = _handModels;
+            _handModels = models;
+            if (previous < 0)
+                changed.ViewerSourceId = changed.Id;
+            if (previous != current && CgsNetManager.Instance.IsOnline)
+                CgsNetManager.Instance.LocalPlayer.RequestHandEdit(_handIndex.Value, changed.ViewerSourceId ?? changed.Id,
+                    previous, current, before.Select(model => model.ViewerSourceId ?? model.Id));
         }
 
         public void OnDrop(CardModel cardModel)
@@ -154,18 +179,17 @@ namespace Cgs.CardGameView.Viewer
         {
             cardModel.transform.rotation = Quaternion.identity;
             cardModel.IsFacedown = false;
-            cardModel.DefaultAction = CardActionPanel.Flip;
+            cardModel.DefaultAction = CardActionPanel.Move;
 
             var cardModels = contentCardZone.GetComponentsInChildren<CardModel>();
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
+            Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
 
-            if (CgsNetManager.Instance.IsOnline && _handIndex != null)
-                CgsNetManager.Instance.LocalPlayer.RequestSyncHand((int)_handIndex,
-                    cardModels.Select(card => (CgsNetString)card.Id).ToArray());
+            SyncHandEdit(cardZone, cardModel, cardModels);
 
             if (_cardStack == null)
                 return;
 
+            cardModel.ViewerSourceId = cardModel.Id;
             var cardCount = cardZone.GetComponentsInChildren<CardModel>().Length;
             var cardIndex = cardCount - 1 - cardModel.transform.GetSiblingIndex();
             if (CgsNetManager.Instance.IsOnline)
@@ -177,11 +201,9 @@ namespace Cgs.CardGameView.Viewer
         private void OnRemoveCardModel(CardZone cardZone, CardModel cardModel)
         {
             var cardModels = contentCardZone.GetComponentsInChildren<CardModel>();
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
+            Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
 
-            if (CgsNetManager.Instance.IsOnline && _handIndex != null)
-                CgsNetManager.Instance.LocalPlayer.RequestSyncHand((int)_handIndex,
-                    cardModels.Select(card => (CgsNetString)card.Id).ToArray());
+            SyncHandEdit(cardZone, cardModel, cardModels);
 
             if (_cardStack != null)
                 _cardStack.RequestRemoveAt(cardModel.Index);

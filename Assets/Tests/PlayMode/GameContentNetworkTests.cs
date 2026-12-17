@@ -12,6 +12,7 @@ using System.Linq;
 using Cgs.GameContent;
 using Cgs.Localization;
 using Cgs.Play;
+using Cgs.Play.Drawer;
 using Cgs.CardGameView.Multiplayer;
 using UnityEngine.UI;
 using System.Text;
@@ -322,14 +323,8 @@ namespace Tests.PlayMode
             yield return Until(() => CgsLocalization.CurrentLocale == originalLocale);
         }
 
-        [UnityTest]
-        public IEnumerator SuccessfulCreationPreservesCanonicalStateAndSnapshotsFollowRenameAndLateJoin()
+        private PlayController SetUpStacks(out GameObject stackPrefab)
         {
-            _game.GamePlayDeckName = "Deck";
-            _game.Localization = LocalizationJson.ReadManifest(@"{""defaultLocale"":""es"",""locales"":{""es"":{""inline"":{""game"":{""gamePlayDeckName"":""Mazo""}}}}}").Value;
-            var card = new UnityCard(_game, "first", "First", Set.DefaultCode,
-                new Dictionary<string, PropertyDefValuePair>(), false);
-            _game.Add(card, false);
             var controllerNode = new GameObject("Protocol play area controller");
             controllerNode.SetActive(false);
             _objects.Add(controllerNode);
@@ -340,12 +335,139 @@ namespace Tests.PlayMode
             var area = areaNode.AddComponent<CardZone>();
             area.enabled = false;
             SetField(controller, "playAreaCardZone", area);
-            var stackPrefab = Prefab("Protocol stack", 721001, typeof(CardStack));
+            stackPrefab = Prefab("Protocol stack", 721001, typeof(CardStack));
             var stackTemplate = stackPrefab.GetComponent<CardStack>();
             SetField(stackTemplate, "topCard", stackPrefab.AddComponent<Image>());
             SetField(stackTemplate, "deckLabel", Label(stackPrefab.transform, "Name"));
             SetField(stackTemplate, "countLabel", Label(stackPrefab.transform, "Count"));
             SetField(controller, "cardStackPrefab", stackPrefab);
+            return controller;
+        }
+
+        [UnityTest]
+        public IEnumerator StackMoveChecksTheClientsSnapshotBeforeChangingEitherStack()
+        {
+            foreach (var id in new[] { "first", "second", "third" })
+                _game.Add(new UnityCard(_game, id, id, Set.DefaultCode,
+                    new Dictionary<string, PropertyDefValuePair>(), false), false);
+
+            SetUpStacks(out var prefab);
+            var playerPrefab = Prefab("Move player", 721012, typeof(GameContentNetworkTestPlayer));
+            var host = Manager(true, true);
+            var client = Manager(true);
+            yield return Until(() => client.IsConnectedClient);
+            var playerObject = Object.Instantiate(playerPrefab).GetComponent<NetworkObject>();
+            playerObject.SpawnAsPlayerObject(client.LocalClientId);
+
+            CardStack Spawn(params string[] ids)
+            {
+                var stack = Object.Instantiate(prefab).GetComponent<CardStack>();
+                stack.NetworkObject.Spawn();
+                stack.Cards = ids.Select(id => _game.Cards[id]).ToList();
+                return stack;
+            }
+
+            var source = Spawn("first", "second", "third");
+            var destination = Spawn("third");
+            var replicas = client.SpawnManager.SpawnedObjects;
+            yield return Until(() => replicas.ContainsKey(playerObject.NetworkObjectId) &&
+                replicas.ContainsKey(source.NetworkObjectId) && replicas.ContainsKey(destination.NetworkObjectId));
+            var player = replicas[playerObject.NetworkObjectId].GetComponent<CgsNetPlayer>();
+            var from = replicas[source.NetworkObjectId].GetComponent<CardStack>();
+            var to = replicas[destination.NetworkObjectId].GetComponent<CardStack>();
+            yield return Until(() => from.Cards.Count == 3 && to.Cards.Count == 1);
+
+            // The client still sees "second" at index 1 when the host removes the card below it.
+            source.OwnerRemoveAt(0);
+            player.RequestStackMove(from, 1, "second", false, to);
+            yield return Until(() => from.Cards.Count == 2);
+            player.RequestStackMove(from, 0, "second", false, to);
+            yield return Until(() => from.Cards.Count == 1 && to.Cards.Count == 2);
+            CollectionAssert.AreEqual(new[] { "third" }, source.Cards.Select(card => card.Id));
+            CollectionAssert.AreEqual(new[] { "third", "second" }, destination.Cards.Select(card => card.Id));
+            // A hand move must keep the source intact if the target disappears before the request arrives.
+            var owner = playerObject.GetComponent<CgsNetPlayer>();
+            var hands = (NetworkList<CgsNetStringList>)typeof(CgsNetPlayer).GetField("_handCards", Private)
+                .GetValue(owner);
+            hands.Add(CgsNetStringList.Of(new CgsNetString[] { "first", "second" }));
+            hands.Add(CgsNetStringList.Of(new CgsNetString[] { "third" }));
+            yield return Until(() => player.HandCards.Count == 2);
+            player.RequestHandMove(0, 0, "first", false, from);
+            source.NetworkObject.Despawn();
+            player.RequestUseHand(1);
+            yield return Until(() => player.CurrentHand == 1);
+            CollectionAssert.AreEqual(new[] { "first", "second" }, owner.HandCards[0].Select(card => card.Id));
+
+            player.RequestHandMove(0, 0, "first", false, to);
+            player.RequestHandMove(1, 0, "third", false, to);
+            yield return Until(() => player.HandCards[1].Count == 0 && to.Cards.Count == 3);
+            CollectionAssert.AreEqual(new[] { "first", "second" }, player.HandCards[0].Select(card => card.Id));
+            CollectionAssert.AreEqual(new[] { "third", "second", "third" }, destination.Cards.Select(card => card.Id));
+
+            // Send the next hand edit in the same frame, before the stack transfer can replicate.
+            var drawerObject = new GameObject("Move drawer", typeof(RectTransform));
+            _objects.Add(drawerObject);
+            drawerObject.SetActive(false);
+            var drawer = drawerObject.AddComponent<CardDrawer>();
+            SetField(drawer, "cardZoneRectTransforms", new List<RectTransform>());
+            player.RequestUseHand(0);
+            player.RequestStackMove(to, 1, "second", false, drawer);
+            player.RequestHandEdit(0, "third", -1, 0);
+            player.RequestHandEdit(0, "first", 1, -1, new[] { "third", "first", "second" });
+            yield return Until(() => to.Cards.Count == 2 && player.HandCards[0].Count == 3 &&
+                player.HandCards[0][0].Id == "third");
+            CollectionAssert.AreEqual(new[] { "third", "second", "second" }, owner.HandCards[0].Select(card => card.Id));
+            CollectionAssert.AreEqual(new[] { "third", "third" }, destination.Cards.Select(card => card.Id));
+            Assert.IsTrue(host.IsListening);
+
+            // The prepended copy must stay at the front when the original copy moves to the end.
+            hands[0] = CgsNetStringList.Of(new CgsNetString[] { "first", "third", "second" });
+            yield return Until(() => player.HandCards[0][0].Id == "first");
+            player.RequestStackMove(to, 0, "third", false, drawer);
+            player.RequestHandEdit(0, "third", 1, 2);
+            yield return Until(() => player.HandCards[0].Count == 4 && to.Cards.Count == 1);
+            CollectionAssert.AreEqual(new[] { "third", "first", "second", "third" },
+                player.HandCards[0].Select(card => card.Id));
+
+            yield return CheckViewerMoveFaces(player, hands, to);
+        }
+
+        private IEnumerator CheckViewerMoveFaces(CgsNetPlayer player, NetworkList<CgsNetStringList> hands, CardStack to)
+        {
+            _game.Add(new UnityCard(_game, "front", "Front", Set.DefaultCode, new(), false, true, "back"), false);
+            _game.Add(new UnityCard(_game, "back", "Back", Set.DefaultCode, new(), false, true, "front"), false);
+            hands[0] = CgsNetStringList.Of(new CgsNetString[] { "front" });
+            yield return Until(() => player.HandCards[0].Count == 1);
+
+            var node = new GameObject("Flipped viewer card", typeof(RectTransform), typeof(CanvasGroup),
+                typeof(NetworkObject));
+            _objects.Add(node);
+            node.SetActive(false);
+            var model = node.AddComponent<CardModel>();
+            SetField(model, "_id", "back");
+            model.ViewerSourceId = "front";
+            player.RequestHandMove(0, 1, model.ViewerSourceId, false, to, model);
+            Assert.IsTrue(model.IsMovePending);
+            Assert.IsFalse(model.enabled);
+            yield return Until(() => !model.IsMovePending);
+            Assert.IsTrue(model.enabled, "A rejected move must unlock the original card.");
+
+            player.RequestHandMove(0, 0, model.ViewerSourceId, false, to, model);
+            Assert.IsTrue(model.IsMovePending);
+            Assert.IsFalse(node.GetComponent<CanvasGroup>().blocksRaycasts);
+            yield return Until(() => player.HandCards[0].Count == 0 && to.Cards.Count == 2);
+            Assert.AreEqual("back", to.Cards[1].Id);
+        }
+
+        [UnityTest]
+        public IEnumerator SuccessfulCreationPreservesCanonicalStateAndSnapshotsFollowRenameAndLateJoin()
+        {
+            _game.GamePlayDeckName = "Deck";
+            _game.Localization = LocalizationJson.ReadManifest(@"{""defaultLocale"":""es"",""locales"":{""es"":{""inline"":{""game"":{""gamePlayDeckName"":""Mazo""}}}}}").Value;
+            var card = new UnityCard(_game, "first", "First", Set.DefaultCode,
+                new Dictionary<string, PropertyDefValuePair>(), false);
+            _game.Add(card, false);
+            var controller = SetUpStacks(out _);
             var playerPrefab = Prefab("Protocol player", 721002, typeof(GameContentNetworkTestPlayer));
             var host = Manager(true, true);
             var client = Manager(true);

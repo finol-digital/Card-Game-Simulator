@@ -8,6 +8,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.Play.Drawer;
 using FinolDigital.Cgs.Json;
@@ -239,6 +240,7 @@ namespace Cgs.Play.Multiplayer
             Debug.Log("[CgsNet Player] Starting local player...");
             CgsNetManager.Instance.LocalPlayer = this;
             _currentDeck.OnValueChanged += OnCurrentDeckChanged;
+            _handCards.OnListChanged += OnHandCardsChanged;
 
             if (IsServer)
             {
@@ -627,6 +629,212 @@ namespace Cgs.Play.Multiplayer
             cardStack.OwnerInsert(index, cardId);
         }
 
+        private enum MoveDestination : byte { Play, Hand, Container }
+
+        private readonly Dictionary<int, CardModel> _pendingMoves = new();
+        private int _nextMoveId;
+
+        private struct MoveTarget : INetworkSerializable
+        {
+            private MoveDestination _kind;
+            private NetworkObjectReference _container;
+            private int _hand;
+            private int _requestId;
+            private bool _useBackFace;
+
+            public int RequestId => _requestId;
+            public bool UseBackFace => _useBackFace;
+
+            public void SetViewerMove(int requestId, bool useBackFace)
+            {
+                _requestId = requestId;
+                _useBackFace = useBackFace;
+            }
+
+            public MoveDestination Kind => _kind;
+            public NetworkObjectReference Container => _container;
+            public int Hand => _hand;
+
+            public MoveTarget(MoveDestination kind, NetworkObjectReference container = default, int hand = -1)
+            {
+                _kind = kind;
+                _container = container;
+                _hand = hand;
+                _requestId = 0;
+                _useBackFace = false;
+            }
+
+            public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+            {
+                serializer.SerializeValue(ref _kind);
+                serializer.SerializeValue(ref _container);
+                serializer.SerializeValue(ref _hand);
+                serializer.SerializeValue(ref _requestId);
+                serializer.SerializeValue(ref _useBackFace);
+            }
+        }
+
+        private bool BeginViewerMove(CardModel model, string sourceId, ref MoveTarget target)
+        {
+            if (model == null)
+                return true;
+            if (model.IsMovePending)
+                return false;
+
+            var requestId = ++_nextMoveId;
+            target.SetViewerMove(requestId, model.Id != sourceId);
+            _pendingMoves.Add(requestId, model);
+            model.SetMovePending(true);
+            return true;
+        }
+
+        [ClientRpc]
+        private void MoveResultClientRpc(int requestId, bool accepted, ClientRpcParams clientRpcParams = default)
+        {
+            // A successful move stays locked until replication replaces the viewer model.
+            if (_pendingMoves.Remove(requestId, out var model) && !accepted && model != null)
+                model.SetMovePending(false);
+        }
+
+        public void RequestStackMove(CardStack stack, int index, string cardId, bool facedown,
+            ICardContainer destination, CardModel model = null)
+        {
+            if (!stack.IsSpawned || !TryGetDestination(destination, out var target) ||
+                !BeginViewerMove(model, cardId, ref target))
+                return;
+
+            MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown, target);
+        }
+
+        private static bool TryGetDestination(ICardContainer destination, out MoveTarget target)
+        {
+            switch (destination)
+            {
+                case CardDrawer drawer:
+                    target = new MoveTarget(MoveDestination.Hand, hand: drawer.SelectedHandIndex);
+                    return true;
+                case PlayController:
+                case CardZone { IsSpawned: false }:
+                    target = new MoveTarget(MoveDestination.Play);
+                    return true;
+                case NetworkBehaviour { IsSpawned: true } container:
+                    target = new MoveTarget(MoveDestination.Container, container.NetworkObject);
+                    return true;
+                default:
+                    target = default;
+                    return false;
+            }
+        }
+
+        public void RequestHandMove(int hand, int index, string cardId, bool facedown, ICardContainer destination,
+            CardModel model = null)
+        {
+            if (hand < 0 || hand >= _handCards.Count || index < 0 ||
+                !TryGetDestination(destination, out var target) || !BeginViewerMove(model, cardId, ref target))
+                return;
+
+            var version = Hash128.Compute(_handCards[hand].ToString()).ToString();
+            MoveHandCardServerRpc(hand, index, cardId, version, facedown, target);
+        }
+
+        [ServerRpc]
+        private void MoveHandCardServerRpc(int hand, int index, string cardId, string version, bool facedown,
+            MoveTarget destination)
+        {
+            var accepted = TryMoveHandCard(hand, index, cardId, version, facedown, destination);
+            if (destination.RequestId != 0)
+                MoveResultClientRpc(destination.RequestId, accepted, OwnerClientRpcParams);
+        }
+
+        private bool TryMoveHandCard(int hand, int index, string cardId, string version, bool facedown,
+            MoveTarget destination)
+        {
+            if (destination.Kind == MoveDestination.Hand || hand != CurrentHand || hand < 0 || hand >= _handCards.Count ||
+                Hash128.Compute(_handCards[hand].ToString()).ToString() != version)
+                return false;
+
+            var ids = _handCards[hand].ToListString();
+            if (index < 0 || index >= ids.Count || ids[index] != cardId ||
+                !CardGameManager.Current.Cards.TryGetValue(cardId, out var card))
+                return false;
+
+            if (!AddToDestination(null, card, facedown, destination))
+                return false;
+
+            ids.RemoveAt(index);
+            _handCards[hand] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
+            return true;
+        }
+
+        [ServerRpc]
+        private void MoveStackCardServerRpc(NetworkObjectReference source, int index, string cardId, string version,
+            bool facedown, MoveTarget destination)
+        {
+            var accepted = source.TryGet(out var obj, NetworkManager) && obj.TryGetComponent<CardStack>(out var stack) &&
+                stack.TryMoveCard(index, cardId, version, card => AddToDestination(stack, card, facedown, destination));
+            if (destination.RequestId != 0)
+                MoveResultClientRpc(destination.RequestId, accepted, OwnerClientRpcParams);
+        }
+
+        private bool AddToDestination(CardStack source, UnityCard card, bool facedown, MoveTarget destination)
+        {
+            if (destination.UseBackFace && (!card.IsBackFaceCard || string.IsNullOrEmpty(card.BackFaceId) ||
+                !CardGameManager.Current.Cards.TryGetValue(card.BackFaceId, out card)))
+                return false;
+
+            if (destination.Kind == MoveDestination.Hand)
+            {
+                var hand = destination.Hand;
+                if (hand < 0 || hand >= _handCards.Count || hand != CurrentHand)
+                    return false;
+
+                var ids = _handCards[hand].ToListString();
+                ids.Insert(0, card.Id);
+                var updated = ids.Select(id => (CgsNetString)id).ToArray();
+                _handCards[hand] = CgsNetStringList.Of(updated);
+                return true;
+            }
+
+            CardZone zone = null;
+            if (destination.Kind == MoveDestination.Container)
+            {
+                if (!destination.Container.TryGet(out var target, NetworkManager) ||
+                    (source != null && target == source.NetworkObject))
+                    return false;
+                if (target.TryGetComponent<CardStack>(out var stack))
+                {
+                    stack.OwnerInsert(stack.Cards.Count, card.Id);
+                    return true;
+                }
+
+                if (!target.TryGetComponent(out zone))
+                    return false;
+            }
+            else if (destination.Kind != MoveDestination.Play)
+                return false;
+
+            var controller = PlayController.Instance;
+            var container = zone != null ? zone : controller.PlayAreaCardZone;
+            if (zone != null && zone.DefaultFace != FacePreference.Any)
+                facedown = zone.DefaultFace == FacePreference.Down;
+            return controller.CreateCardModel(container.gameObject, card.Id, Vector2.zero,
+                zone != null ? Quaternion.Euler(0, 0, zone.DefaultCardRotation) : Quaternion.identity,
+                facedown && !card.IsBackFaceCard, CardGameManager.Current.DeckSharePreference == SharePreference.Share,
+                new PlayController.CardModelCreationOptions(zone != null ? zone.DefaultAction.ToString() : string.Empty,
+                    OwnerClientId)) != null;
+        }
+
+        // Refresh from the replicated value so reselecting a tab before the update arrives cannot restore a moved card.
+        private void OnHandCardsChanged(NetworkListEvent<CgsNetStringList> change)
+        {
+            if (change.Type != NetworkListEvent<CgsNetStringList>.EventType.Value ||
+                PlayController.Instance == null || PlayController.Instance.Drawer == null)
+                return;
+
+            PlayController.Instance.Drawer.RefreshHand(change.Index,
+                change.Value.ToListString().Select(id => (CgsNetString)id).ToArray());
+        }
+
         public void RequestRemoveAt(GameObject stack, int index)
         {
             Debug.Log($"[CgsNet Player] Requesting remove at {index}...");
@@ -713,33 +921,58 @@ namespace Cgs.Play.Multiplayer
             CurrentHand = handIndex;
         }
 
-        public void RequestSyncHand(int handIndex, CgsNetString[] cardIds)
+        // A negative index means the card was absent on that side of the edit.
+        public void RequestHandEdit(int handIndex, string cardId, int previousIndex, int newIndex,
+            IEnumerable<string> priorOrder = null)
         {
-            Debug.Log($"[CgsNet Player] Requesting sync hand {handIndex} to {cardIds.Length}...");
-            SyncHandServerRpc(handIndex, cardIds);
+            if (handIndex < 0 || handIndex >= _handCards.Count)
+                return;
+
+            var order = priorOrder ?? _handCards[handIndex].ToListString();
+            EditHandServerRpc(handIndex, cardId, previousIndex, newIndex, string.Join("|", order));
         }
 
         [ServerRpc]
-        private void SyncHandServerRpc(int handIndex, CgsNetString[] cardIds)
+        private void EditHandServerRpc(int handIndex, string cardId, int previousIndex, int newIndex, string priorOrder)
         {
-            Debug.Log($"[CgsNet Player] Sync hand {handIndex} to {cardIds.Length} cards on Server!");
-            if (handIndex < 0 || handIndex >= _handCards.Count)
-            {
-                Debug.LogError($"[CgsNet Player] {handIndex} is out of bounds of {_handCards.Count}");
+            if (handIndex < 0 || handIndex >= _handCards.Count || previousIndex == newIndex ||
+                string.IsNullOrEmpty(cardId) || !CardGameManager.Current.Cards.ContainsKey(cardId))
                 return;
+
+            var ids = _handCards[handIndex].ToListString();
+            if (previousIndex >= 0)
+            {
+                var before = priorOrder.Split('|', StringSplitOptions.RemoveEmptyEntries);
+                if (previousIndex >= before.Length || before[previousIndex] != cardId ||
+                    !TryRebaseHandEdit(ids, before, ref previousIndex, ref newIndex))
+                    return;
+                ids.RemoveAt(previousIndex);
             }
 
-            _handCards[handIndex] = CgsNetStringList.Of(cardIds);
-            SyncHandClientRpc(handIndex, cardIds, OwnerClientRpcParams);
+            if (newIndex >= 0)
+                ids.Insert(Math.Min(newIndex, ids.Count), cardId);
+            _handCards[handIndex] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
         }
 
-        [ClientRpc]
-        // ReSharper disable once MemberCanBeMadeStatic.Local
-        // ReSharper disable once UnusedParameter.Local
-        private void SyncHandClientRpc(int handIndex, CgsNetString[] cardIds, ClientRpcParams clientRpcParams = default)
+        private static bool TryRebaseHandEdit(List<string> ids, string[] before, ref int previous, ref int next)
         {
-            Debug.Log($"[CgsNet Player] Sync hand {handIndex} to {cardIds.Length} cards on client!");
-            PlayController.Instance.Drawer.SyncHand(handIndex, cardIds);
+            // Transfers prepend cards. Match from the end to keep the original occurrence of a duplicate.
+            var positions = new int[before.Length];
+            var cursor = ids.Count;
+            for (var i = before.Length - 1; i >= 0; i--)
+            {
+                cursor = cursor == 0 ? -1 : ids.LastIndexOf(before[i], cursor - 1);
+                if (cursor < 0)
+                    return false;
+                positions[i] = cursor;
+            }
+
+            if (next >= positions.Length)
+                return false;
+            previous = positions[previous];
+            if (next >= 0)
+                next = positions[next];
+            return true;
         }
 
         public void RequestRemoveHand(int handIndex)
@@ -1010,6 +1243,10 @@ namespace Cgs.Play.Multiplayer
         public override void OnNetworkDespawn()
         {
             _currentDeck.OnValueChanged -= OnCurrentDeckChanged;
+            _handCards.OnListChanged -= OnHandCardsChanged;
+            foreach (var model in _pendingMoves.Values.Where(model => model != null))
+                model.SetMovePending(false);
+            _pendingMoves.Clear();
         }
     }
 }

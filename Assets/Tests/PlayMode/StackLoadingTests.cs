@@ -8,6 +8,7 @@ using System.Reflection;
 using Cgs;
 using Cgs.GameContent;
 using Cgs.CardGameView.Multiplayer;
+using Cgs.CardGameView.Viewer;
 using Cgs.Play;
 using Cgs.Play.Multiplayer;
 using FinolDigital.Cgs.Json;
@@ -217,6 +218,69 @@ namespace Tests.PlayMode
             Assert.AreSame(_secondCard, stack.FaceupTopCard);
             Assert.AreSame(_secondCard.ImageSprite, stack.TopCardImage.sprite);
         }
+
+        [Test]
+        public void StackMoveRejectsChangedContentsAndMissingDestinationsBeforeRemovingAnything()
+        {
+            var stack = Load(_firstCard, Vector2.zero);
+            Load(_secondCard, Vector2.zero);
+            var version = stack.ContentsVersion;
+            stack.OwnerInsert(0, _firstCard.Id);
+            var added = new List<UnityCard>();
+            bool Add(UnityCard card)
+            {
+                added.Add(card);
+                return true;
+            }
+
+            Assert.IsFalse(stack.TryMoveCard(0, _firstCard.Id, version, Add));
+            Assert.IsFalse(stack.TryMoveCard(1, _secondCard.Id, stack.ContentsVersion, Add));
+            Assert.IsFalse(stack.TryMoveCard(3, _firstCard.Id, stack.ContentsVersion, Add));
+            Assert.IsFalse(stack.TryMoveCard(0, _firstCard.Id, stack.ContentsVersion, _ => false));
+            Assert.IsEmpty(added);
+            CollectionAssert.AreEqual(new[] { _firstCard, _firstCard, _secondCard }, stack.Cards);
+
+            Assert.IsTrue(stack.TryMoveCard(1, _firstCard.Id, stack.ContentsVersion, Add));
+            CollectionAssert.AreEqual(new[] { _firstCard }, added);
+            CollectionAssert.AreEqual(new[] { _firstCard, _secondCard }, stack.Cards);
+        }
+
+#if UNITY_EDITOR
+        [Test]
+        public void MovingARebuiltViewerCardRemovesOnlyThatCardFromItsStack()
+        {
+            var stack = Load(_firstCard, Vector2.zero);
+            Load(_secondCard, Vector2.zero);
+            var destination = Load(_firstCard, Vector2.right * 600);
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/CardGameView/Viewer/Stack Viewer.prefab");
+            var viewer = Object.Instantiate(prefab).GetComponent<StackViewer>();
+            _objects.Add(viewer.gameObject);
+            viewer.gameObject.SetActive(true);
+            viewer.SendMessage("Start");
+            viewer.Sync(stack);
+
+            var model = viewer.GetComponentsInChildren<CardModel>(true).Single(card => card.Value == _firstCard);
+            Assert.AreEqual((Cgs.CardGameView.Viewer.CardAction)CardActionPanel.Move, model.DefaultAction);
+            var menuObject = NewObject("MoveMenu", typeof(RectTransform));
+            menuObject.SetActive(false);
+            var menu = menuObject.AddComponent<MoveMenu>();
+            SetField(menu, "_selectedCardModel", model);
+            SetField(menu, "_selectedCardContainer", destination);
+            SetField(menu, "_sourceZone", model.ParentCardZone);
+            var available = typeof(MoveMenu).GetProperty("IsSourceAvailable",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsTrue((bool)available.GetValue(menu));
+            model.ParentCardZone.gameObject.SetActive(false);
+            Assert.IsFalse((bool)available.GetValue(menu), "A move cannot use a selection from an inactive hand.");
+            model.ParentCardZone.gameObject.SetActive(true);
+            typeof(MoveMenu).GetMethod("MoveSelectedCardModel", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(menu, null);
+
+            CollectionAssert.AreEqual(new[] { _secondCard }, stack.Cards);
+            CollectionAssert.AreEqual(new[] { _firstCard, _firstCard }, destination.Cards);
+        }
+#endif
 
         private CardStack Load(UnityCard card, Vector2 position, float rotation = 0)
         {

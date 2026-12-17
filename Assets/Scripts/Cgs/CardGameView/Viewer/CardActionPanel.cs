@@ -82,29 +82,21 @@ namespace Cgs.CardGameView.Viewer
             if (CardViewer.Instance.SelectedCardModel == null)
                 return;
 
-            rotateButton.interactable =
-                CardViewer.Instance.SelectedCardModel.ParentCardZone != null &&
-                CardViewer.Instance.SelectedCardModel.ParentCardZone.AllowsRotation;
-            rotateButton.transform.GetChild(0).GetChild(0).GetComponent<Image>().color =
-                CardViewer.Instance.SelectedCardModel.DefaultAction == Rotate
-                    ? Color.green
-                    : Color.white;
+            var card = CardViewer.Instance.SelectedCardModel;
+            var zone = card.ParentCardZone;
+            rotateButton.interactable = tapButton.interactable = zone != null && zone.AllowsRotation;
+            flipButton.interactable = zone != null && zone.AllowsFlip;
 
-            tapButton.interactable =
-                CardViewer.Instance.SelectedCardModel.ParentCardZone != null &&
-                CardViewer.Instance.SelectedCardModel.ParentCardZone.AllowsRotation;
-            tapButton.transform.GetChild(0).GetChild(0).GetComponent<Image>().color =
-                CardViewer.Instance.SelectedCardModel.DefaultAction == Tap
-                    ? Color.green
-                    : Color.white;
+            SetDefaultHighlight(moveButton, card.DefaultAction == Move);
+            SetDefaultHighlight(rotateButton, card.DefaultAction == Rotate);
+            SetDefaultHighlight(tapButton, card.DefaultAction == Tap);
+            SetDefaultHighlight(flipButton, card.DefaultAction == Flip);
+        }
 
-            flipButton.interactable =
-                CardViewer.Instance.SelectedCardModel.ParentCardZone != null &&
-                CardViewer.Instance.SelectedCardModel.ParentCardZone.AllowsFlip;
-            flipButton.transform.GetChild(0).GetChild(0).GetComponent<Image>().color =
-                CardViewer.Instance.SelectedCardModel.DefaultAction == Flip
-                    ? Color.green
-                    : Color.white;
+        private static void SetDefaultHighlight(Button button, bool isDefault)
+        {
+            button.transform.GetChild(0).GetChild(0).GetComponent<Image>().color =
+                isDefault ? Color.green : Color.white;
         }
 
         private void InputMove(InputAction.CallbackContext callbackContext)

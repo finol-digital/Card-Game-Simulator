@@ -412,7 +412,7 @@ namespace Cgs.Play.Drawer
                 cardZoneRectTransforms[i].gameObject.SetActive(i == tabIndex);
 
             var cardZone = cardZoneRectTransforms[tabIndex].GetComponentInChildren<CardZone>();
-            var localCardIds = cardZone.GetComponentsInChildren<CardModel>().Select(cardModel => cardModel.Id).ToList();
+            var localCardIds = cardZone.GetComponentsInChildren<CardModel>().Select(model => model.ViewerSourceId ?? model.Id).ToList();
             if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline &&
                 CgsNetManager.Instance.LocalPlayer != null)
             {
@@ -429,18 +429,7 @@ namespace Cgs.Play.Drawer
                 var serverCardIds = serverCards.Select(unityCard => unityCard.Id).ToList();
                 if (!localCardIds.SequenceEqual(serverCardIds))
                 {
-                    cardZone.transform.DestroyAllChildren();
-                    foreach (var unityCard in serverCards)
-                    {
-                        var cardModel = Instantiate(viewer.CardModelPrefab, cardZone.transform)
-                            .GetOrAddComponent<CardModel>();
-                        cardModel.Value = unityCard;
-                        var cardTransform = cardModel.transform;
-                        cardTransform.SetAsFirstSibling();
-                        cardTransform.rotation = Quaternion.identity;
-                        cardModel.IsFacedown = false;
-                        cardModel.DefaultAction = CardActionPanel.Flip;
-                    }
+                    RebuildHand(cardZone, serverCards);
                 }
             }
 
@@ -468,14 +457,46 @@ namespace Cgs.Play.Drawer
             }
         }
 
+        public void RefreshHand(int handIndex, CgsNetString[] cardIds)
+        {
+            if (handIndex < 0 || handIndex >= cardZoneRectTransforms.Count)
+                return;
+
+            SyncHand(handIndex, cardIds);
+            if (handIndex != SelectedHandIndex)
+                return;
+
+            var zone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>();
+            if (zone != null && !zone.GetComponentsInChildren<CardModel>().Select(model => model.ViewerSourceId ?? model.Id)
+                    .SequenceEqual(cardIds.Select(id => (string)id)))
+            {
+                RebuildHand(zone, cardIds.Select(id => CardGameManager.Current.Cards[id]));
+                viewer.Sync(handIndex, zone, _nameTexts[handIndex], _countTexts[handIndex]);
+            }
+        }
+
+        private void RebuildHand(CardZone cardZone, IEnumerable<UnityCard> cards)
+        {
+            cardZone.transform.DestroyAllChildren();
+            foreach (var card in cards)
+            {
+                var model = Instantiate(viewer.CardModelPrefab, cardZone.transform).GetOrAddComponent<CardModel>();
+                model.Value = card;
+                model.ViewerSourceId = card.Id;
+                model.transform.rotation = Quaternion.identity;
+                model.IsFacedown = false;
+                model.DefaultAction = CardActionPanel.Move;
+            }
+        }
+
         public void SyncHand(int handIndex, CgsNetString[] cardIds)
         {
-            Cgs.Localization.LocalizedUiText.SetNumber(_countTexts[handIndex], cardIds.Length);
+            Localization.LocalizedUiText.SetNumber(_countTexts[handIndex], cardIds.Length);
         }
 
         private void PromptRemoveTab(int tabIndex)
         {
-            CardGameManager.Instance.Messenger.Prompt(Cgs.Localization.UiMessage.With("play.drawer.remove",
+            CardGameManager.Instance.Messenger.Prompt(Localization.UiMessage.With("play.drawer.remove",
                 RemoveDrawerPrompt(tabIndex), ("number", tabIndex)), () => RemoveTab(tabIndex));
         }
 

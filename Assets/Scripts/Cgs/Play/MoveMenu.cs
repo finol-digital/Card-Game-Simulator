@@ -8,6 +8,7 @@ using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.CardGameView.Viewer;
 using Cgs.Menu;
+using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
 using Cgs.UI;
 using FinolDigital.Cgs.Json;
@@ -43,7 +44,13 @@ namespace Cgs.Play
         // A card stack deletes itself when it is emptied, which can happen while this menu is open
         private bool IsSelectedCardStackAvailable => _selectedCardStack != null;
 
-        private bool IsSourceAvailable => _selectedCardModel != null || IsSelectedCardStackAvailable;
+        // Switching drawer tabs disables the old hand. Its removal callback now belongs to another tab.
+        private bool IsSourceAvailable => IsSelectedCardStackAvailable ||
+            (_selectedCardModel != null && _selectedCardModel.gameObject.activeInHierarchy &&
+             !_selectedCardModel.ToDelete && !_selectedCardModel.IsMovePending &&
+             _selectedCardModel.ParentCardZone == _sourceZone);
+
+        private CardZone _sourceZone;
 
         private ICardContainer CurrentCardContainer
         {
@@ -123,6 +130,7 @@ namespace Cgs.Play
         public void Show(CardModel selectedCardModel)
         {
             _selectedCardModel = selectedCardModel;
+            _sourceZone = selectedCardModel != null ? selectedCardModel.ParentCardZone : null;
             _selectedCardStack = null;
             Menu.Show();
             BuildCardZoneSelectionOptions();
@@ -241,7 +249,33 @@ namespace Cgs.Play
 
         private void MoveSelectedCardModel()
         {
+            if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline)
+            {
+                var player = CgsNetManager.Instance.LocalPlayer;
+                var sourceId = _selectedCardModel.ViewerSourceId ?? _selectedCardModel.Id;
+                switch (CurrentCardContainer)
+                {
+                    case CardStack stack:
+                        player.RequestStackMove(stack, _selectedCardModel.Index, sourceId,
+                            _selectedCardModel.IsFacedown, _selectedCardContainer, _selectedCardModel);
+                        return;
+                    case CardDrawer drawer:
+                        var cards = _sourceZone.GetComponentsInChildren<CardModel>();
+                        player.RequestHandMove(drawer.SelectedHandIndex, System.Array.IndexOf(cards, _selectedCardModel),
+                            sourceId, _selectedCardModel.IsFacedown, _selectedCardContainer, _selectedCardModel);
+                        return;
+                }
+            }
+
             AddToSelectedCardContainer(_selectedCardModel.Value, _selectedCardModel.IsFacedown);
+            // Viewer cards are local copies. Remove the copy before the zone counts and syncs its remaining cards.
+            var source = _selectedCardModel.ParentCardZone;
+            if (!_selectedCardModel.IsSpawned && source != null && source.OnRemoveCardActions.Count > 0)
+            {
+                _selectedCardModel.transform.SetParent(null, false);
+                source.OnRemove(_selectedCardModel);
+            }
+
             _selectedCardModel.RequestDelete();
         }
 
@@ -254,6 +288,13 @@ namespace Cgs.Play
             if (topIndex < 0)
             {
                 Debug.LogWarning(EmptyStackWarningMessage);
+                return;
+            }
+
+            if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline)
+            {
+                CgsNetManager.Instance.LocalPlayer.RequestStackMove(_selectedCardStack, topIndex, cards[topIndex].Id,
+                    !_selectedCardStack.IsTopFaceup, _selectedCardContainer);
                 return;
             }
 
