@@ -194,6 +194,7 @@
 				"STATUS": "Status",
 				"TOKEN": "Token",
 				"UNIQUE": "Unique",
+				"UNLOCKABLE": "Unlockable",
 				"WEAPON": "Weapon"
 			}
 		},
@@ -239,14 +240,19 @@
 			"value": "Regalia"
 		},
 		{
-			"group": "Boons",
+			"group": "Boons and Unlockables",
 			"property": "types",
 			"value": "Greater Boon"
 		},
 		{
-			"group": "Boons",
+			"group": "Boons and Unlockables",
 			"property": "types",
 			"value": "Lesser Boon"
+		},
+		{
+			"group": "Boons and Unlockables",
+			"property": "types",
+			"value": "Unlockable"
 		}
 	],
 	"gameDefaultCardAction": "tap",

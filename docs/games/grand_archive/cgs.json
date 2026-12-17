@@ -185,6 +185,7 @@
 				"STATUS": "Status",
 				"TOKEN": "Token",
 				"UNIQUE": "Unique",
+				"UNLOCKABLE": "Unlockable",
 				"WEAPON": "Weapon"
 			}
 		},
@@ -228,6 +229,11 @@
 			"group": "Material Deck",
 			"property": "types",
 			"value": "Regalia"
+		},
+		{
+			"group": "Song Deck",
+			"property": "types",
+			"value": "Unlockable"
 		}
 	],
 	"gameDefaultCardAction": "tap",
@@ -243,11 +249,19 @@
 		},
 		{
 			"x": -25,
+			"y": 0
+		},
+		{
+			"x": -25,
 			"y": 5.5
 		},
 		{
 			"x": 25,
 			"y": 5.5
+		},
+		{
+			"x": 25,
+			"y": 0
 		}
 	],
 	"gamePlayZones": [
