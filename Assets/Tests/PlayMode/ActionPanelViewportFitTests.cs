@@ -260,6 +260,64 @@ namespace Tests.PlayMode
                 "A selection outside the panel's vertical range must not displace the actions.");
         }
 
+        private ToolTip CreateShortcut(Transform parent)
+        {
+            var button = new GameObject("Shortcut", typeof(RectTransform));
+            button.transform.SetParent(parent, false);
+            var tip = button.AddComponent<ToolTip>();
+            using var serialized = new SerializedObject(tip);
+            serialized.FindProperty("tooltipPrefab").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Components/ToolTip.prefab");
+            serialized.FindProperty("tooltip").stringValue = "Close";
+            serialized.FindProperty("inputActionId").stringValue = "Player/Cancel";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return tip;
+        }
+
+        private static string Content(ToolTip tip) => (string)typeof(ToolTip)
+            .GetProperty("TooltipTextContent", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(tip);
+
+        [Test]
+        public void OnlyTopModalShowsShortcuts()
+        {
+            var instance = typeof(CardGameManager).GetProperty(nameof(CardGameManager.Instance));
+            var previous = typeof(CardGameManager).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(null);
+            var managerObject = new GameObject("Manager");
+            managerObject.SetActive(false);
+            var manager = managerObject.AddComponent<CardGameManager>();
+            try
+            {
+                instance.SetValue(null, manager);
+                var scene = CreateShortcut(_container.transform);
+                var lower = new GameObject("Lower", typeof(Canvas)).GetComponent<Canvas>();
+                var upper = new GameObject("Upper", typeof(Canvas)).GetComponent<Canvas>();
+                lower.transform.SetParent(_container.transform);
+                upper.transform.SetParent(_container.transform);
+                upper.sortingOrder = 1;
+                var lowerTip = CreateShortcut(lower.transform);
+                var upperTip = CreateShortcut(upper.transform);
+                var binding = Content(scene);
+                Assert.IsNotEmpty(binding);
+                manager.ModalCanvases.Add(lower);
+                manager.ModalCanvases.Add(upper);
+                Assert.IsEmpty(Content(scene));
+                Assert.IsEmpty(Content(lowerTip));
+                Assert.AreEqual(binding, Content(upperTip));
+                scene.OnPointerEnter(null);
+                Assert.AreEqual("Close", Content(scene));
+                upper.gameObject.SetActive(false);
+                Assert.AreEqual(binding, Content(lowerTip));
+                lower.gameObject.SetActive(false);
+                Assert.AreEqual($"Close\n{binding}", Content(scene));
+            }
+            finally
+            {
+                instance.SetValue(null, previous);
+                Object.DestroyImmediate(managerObject);
+            }
+        }
+
         [UnityTest]
         public IEnumerator ViewerSelectionsMoveTheirActionPanels()
         {
@@ -276,10 +334,14 @@ namespace Tests.PlayMode
                 currentGameProperty.SetValue(null, testGame);
                 testGame.Add(card, false);
                 PlaySettings.ShowActionsMenu = true;
+                var sceneTip = CreateShortcut(_container.transform);
+                var binding = Content(sceneTip);
+                Assert.IsNotEmpty(binding);
                 foreach (var isCard in new[] { true, false })
                 {
                     _container.SetActive(false);
                     var viewer = CreateViewer(isCard ? "Card Viewer" : "Playable Viewer", true);
+                    var viewerTip = CreateShortcut(viewer.transform);
                     var viewport = (RectTransform)viewer.transform;
                     viewport.sizeDelta = new Vector2(3200, 1800);
                     var panelName = isCard ? "Card Action Panel" : "Die Action Panel";
@@ -327,6 +389,8 @@ namespace Tests.PlayMode
                     }
 
                     yield return null;
+                    Assert.IsEmpty(Content(sceneTip));
+                    Assert.AreEqual(binding, Content(viewerTip));
                     Assert.IsTrue(panel.GetComponent<CanvasGroup>().interactable);
                     Assert.AreEqual(1, panel.GetComponent<CanvasGroup>().alpha);
                     AssertClearOfSelection(viewport, panel, visual);
@@ -337,6 +401,7 @@ namespace Tests.PlayMode
                         PlayableViewer.Instance.SelectedPlayable = null;
                     yield return null;
                     Assert.IsFalse(panel.GetComponent<CanvasGroup>().interactable);
+                    Assert.AreEqual(binding, Content(sceneTip));
                     Assert.AreEqual(preferred.x, panel.anchoredPosition.x, 0.1f);
                     Object.DestroyImmediate(viewer);
                 }

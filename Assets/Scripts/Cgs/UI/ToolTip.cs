@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using System.Globalization;
+using Cgs.CardGameView.Viewer;
 using Cgs.Localization;
 using Cgs.Menu;
 using UnityEngine;
@@ -70,11 +71,28 @@ namespace Cgs.UI
             }
         }
 
+        private bool IsShortcutBlocked()
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected != null && selected.TryGetComponent<InputField>(out var field) && field.isFocused)
+                return true;
+
+            var modal = CardGameManager.CurrentModal;
+            if (modal != null)
+                return !transform.IsChildOf(modal.transform);
+
+            if (CardViewer.HasShortcutFocus)
+                return !transform.IsChildOf(CardViewer.Existing.transform);
+            if (PlayableViewer.HasShortcutFocus)
+                return !transform.IsChildOf(PlayableViewer.Existing.transform);
+            return false;
+        }
+
         private string InputActionBinding
         {
             get
             {
-                if (string.IsNullOrEmpty(inputActionId))
+                if (string.IsNullOrEmpty(inputActionId) || IsShortcutBlocked())
                     return string.Empty;
 
                 var inputAction = InputSystem.actions.FindAction(inputActionId);

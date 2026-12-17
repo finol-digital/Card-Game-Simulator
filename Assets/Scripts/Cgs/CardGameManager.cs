@@ -194,6 +194,8 @@ namespace Cgs
 
         public HashSet<Canvas> ModalCanvases { get; } = new();
 
+        internal static Canvas CurrentModal => _instance != null ? _instance.ModalCanvas : null;
+
         public Canvas ModalCanvas
         {
             get

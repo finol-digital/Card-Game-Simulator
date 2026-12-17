@@ -63,6 +63,8 @@ namespace Cgs.CardGameView.Viewer
 
         private static PlayableViewer _instance;
 
+        internal static bool HasShortcutFocus => _instance != null && (_instance.IsVisible || _instance.WasVisible);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
