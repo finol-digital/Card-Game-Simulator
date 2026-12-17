@@ -12,6 +12,7 @@ using System.Linq;
 using Cgs.GameContent;
 using Cgs.Localization;
 using Cgs.Play;
+using Cgs.Play.Drawer;
 using Cgs.CardGameView.Multiplayer;
 using UnityEngine.UI;
 using System.Text;
@@ -402,6 +403,21 @@ namespace Tests.PlayMode
             yield return Until(() => player.HandCards[1].Count == 0 && to.Cards.Count == 3);
             CollectionAssert.AreEqual(new[] { "first", "second" }, player.HandCards[0].Select(card => card.Id));
             CollectionAssert.AreEqual(new[] { "third", "second", "third" }, destination.Cards.Select(card => card.Id));
+
+            // Send the next hand edit in the same frame, before the stack transfer can replicate.
+            var drawerObject = new GameObject("Move drawer", typeof(RectTransform));
+            _objects.Add(drawerObject);
+            drawerObject.SetActive(false);
+            var drawer = drawerObject.AddComponent<CardDrawer>();
+            SetField(drawer, "cardZoneRectTransforms", new List<RectTransform>());
+            player.RequestUseHand(0);
+            player.RequestStackMove(to, 1, "second", false, drawer);
+            player.RequestHandEdit(0, "third", -1, 0);
+            player.RequestHandEdit(0, "first", 1, -1);
+            yield return Until(() => to.Cards.Count == 2 && player.HandCards[0].Count == 3 &&
+                player.HandCards[0][0].Id == "third");
+            CollectionAssert.AreEqual(new[] { "third", "second", "second" }, owner.HandCards[0].Select(card => card.Id));
+            CollectionAssert.AreEqual(new[] { "third", "third" }, destination.Cards.Select(card => card.Id));
             Assert.IsTrue(host.IsListening);
         }
 

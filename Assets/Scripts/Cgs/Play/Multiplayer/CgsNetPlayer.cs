@@ -845,33 +845,33 @@ namespace Cgs.Play.Multiplayer
             CurrentHand = handIndex;
         }
 
-        public void RequestSyncHand(int handIndex, CgsNetString[] cardIds)
+        // A negative index means the card was absent on that side of the edit.
+        public void RequestHandEdit(int handIndex, string cardId, int previousIndex, int newIndex)
         {
-            Debug.Log($"[CgsNet Player] Requesting sync hand {handIndex} to {cardIds.Length}...");
-            SyncHandServerRpc(handIndex, cardIds);
+            EditHandServerRpc(handIndex, cardId, previousIndex, newIndex);
         }
 
         [ServerRpc]
-        private void SyncHandServerRpc(int handIndex, CgsNetString[] cardIds)
+        private void EditHandServerRpc(int handIndex, string cardId, int previousIndex, int newIndex)
         {
-            Debug.Log($"[CgsNet Player] Sync hand {handIndex} to {cardIds.Length} cards on Server!");
-            if (handIndex < 0 || handIndex >= _handCards.Count)
-            {
-                Debug.LogError($"[CgsNet Player] {handIndex} is out of bounds of {_handCards.Count}");
+            if (handIndex < 0 || handIndex >= _handCards.Count || previousIndex == newIndex ||
+                string.IsNullOrEmpty(cardId) || !CardGameManager.Current.Cards.ContainsKey(cardId))
                 return;
+
+            // Apply only the edited card to the latest hand. A transfer may have arrived since the client saw it.
+            var ids = _handCards[handIndex].ToListString();
+            if (previousIndex >= 0)
+            {
+                if (previousIndex >= ids.Count || ids[previousIndex] != cardId)
+                    previousIndex = ids.IndexOf(cardId);
+                if (previousIndex < 0)
+                    return;
+                ids.RemoveAt(previousIndex);
             }
 
-            _handCards[handIndex] = CgsNetStringList.Of(cardIds);
-            SyncHandClientRpc(handIndex, cardIds, OwnerClientRpcParams);
-        }
-
-        [ClientRpc]
-        // ReSharper disable once MemberCanBeMadeStatic.Local
-        // ReSharper disable once UnusedParameter.Local
-        private void SyncHandClientRpc(int handIndex, CgsNetString[] cardIds, ClientRpcParams clientRpcParams = default)
-        {
-            Debug.Log($"[CgsNet Player] Sync hand {handIndex} to {cardIds.Length} cards on client!");
-            PlayController.Instance.Drawer.SyncHand(handIndex, cardIds);
+            if (newIndex >= 0)
+                ids.Insert(Math.Min(newIndex, ids.Count), cardId);
+            _handCards[handIndex] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
         }
 
         public void RequestRemoveHand(int handIndex)

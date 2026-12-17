@@ -469,7 +469,10 @@ namespace Cgs.Play.Drawer
             var zone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>();
             if (zone != null && !zone.GetComponentsInChildren<CardModel>().Select(model => model.Id)
                     .SequenceEqual(cardIds.Select(id => (string)id)))
+            {
                 RebuildHand(zone, cardIds.Select(id => CardGameManager.Current.Cards[id]));
+                viewer.Sync(handIndex, zone, _nameTexts[handIndex], _countTexts[handIndex]);
+            }
         }
 
         private void RebuildHand(CardZone cardZone, IEnumerable<UnityCard> cards)

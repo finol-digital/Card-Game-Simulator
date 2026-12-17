@@ -45,6 +45,7 @@ namespace Cgs.CardGameView.Viewer
 
         private CardStack _cardStack;
         private int? _handIndex;
+        private CardModel[] _handModels;
 
         protected void OnEnable()
         {
@@ -55,8 +56,7 @@ namespace Cgs.CardGameView.Viewer
         {
             foreach (var cardDropArea in drops)
                 cardDropArea.DropHandler = this;
-            contentCardZone.OnAddCardActions.Add(OnAddCardModel);
-            contentCardZone.OnRemoveCardActions.Add(OnRemoveCardModel);
+            BindCardZone(contentCardZone);
         }
 
         protected void Update()
@@ -127,13 +127,32 @@ namespace Cgs.CardGameView.Viewer
         public void Sync(int handIndex, CardZone cardZone, Text nameText, Text countText)
         {
             _handIndex = handIndex;
-            if (!cardZone.OnAddCardActions.Contains(OnAddCardModel))
-                cardZone.OnAddCardActions.Add(OnAddCardModel);
-            if (!cardZone.OnRemoveCardActions.Contains(OnRemoveCardModel))
-                cardZone.OnRemoveCardActions.Add(OnRemoveCardModel);
+            _handModels = cardZone.GetComponentsInChildren<CardModel>();
+            BindCardZone(cardZone);
             contentCardZone = cardZone;
             nameLabel = nameText;
             countLabel = countText;
+        }
+
+        private void BindCardZone(CardZone zone)
+        {
+            if (!zone.OnAddCardActions.Contains(OnAddCardModel))
+                zone.OnAddCardActions.Add(OnAddCardModel);
+            if (!zone.OnRemoveCardActions.Contains(OnRemoveCardModel))
+                zone.OnRemoveCardActions.Add(OnRemoveCardModel);
+        }
+
+        private void SyncHandEdit(CardZone zone, CardModel changed, CardModel[] models)
+        {
+            if (_handIndex == null || zone != contentCardZone)
+                return;
+
+            // A reorder can notify both removal and addition after the card has already moved.
+            var previous = System.Array.IndexOf(_handModels, changed);
+            var current = System.Array.IndexOf(models, changed);
+            _handModels = models;
+            if (previous != current && CgsNetManager.Instance.IsOnline)
+                CgsNetManager.Instance.LocalPlayer.RequestHandEdit(_handIndex.Value, changed.Id, previous, current);
         }
 
         public void OnDrop(CardModel cardModel)
@@ -160,9 +179,7 @@ namespace Cgs.CardGameView.Viewer
             var cardModels = contentCardZone.GetComponentsInChildren<CardModel>();
             Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
 
-            if (CgsNetManager.Instance.IsOnline && _handIndex != null)
-                CgsNetManager.Instance.LocalPlayer.RequestSyncHand((int)_handIndex,
-                    cardModels.Select(card => (CgsNetString)card.Id).ToArray());
+            SyncHandEdit(cardZone, cardModel, cardModels);
 
             if (_cardStack == null)
                 return;
@@ -180,9 +197,7 @@ namespace Cgs.CardGameView.Viewer
             var cardModels = contentCardZone.GetComponentsInChildren<CardModel>();
             Localization.LocalizedUiText.SetNumber(countLabel, cardModels.Length);
 
-            if (CgsNetManager.Instance.IsOnline && _handIndex != null)
-                CgsNetManager.Instance.LocalPlayer.RequestSyncHand((int)_handIndex,
-                    cardModels.Select(card => (CgsNetString)card.Id).ToArray());
+            SyncHandEdit(cardZone, cardModel, cardModels);
 
             if (_cardStack != null)
                 _cardStack.RequestRemoveAt(cardModel.Index);
