@@ -8,6 +8,7 @@ using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.CardGameView.Viewer;
 using Cgs.Menu;
+using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
 using Cgs.UI;
 using FinolDigital.Cgs.Json;
@@ -247,11 +248,21 @@ namespace Cgs.Play
 
         private void MoveSelectedCardModel()
         {
-            if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline && CurrentCardContainer is CardStack stack)
+            if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline)
             {
-                CgsNetManager.Instance.LocalPlayer.RequestStackMove(stack, _selectedCardModel.Index,
-                    _selectedCardModel.Id, _selectedCardModel.IsFacedown, _selectedCardContainer);
-                return;
+                var player = CgsNetManager.Instance.LocalPlayer;
+                switch (CurrentCardContainer)
+                {
+                    case CardStack stack:
+                        player.RequestStackMove(stack, _selectedCardModel.Index, _selectedCardModel.Id,
+                            _selectedCardModel.IsFacedown, _selectedCardContainer);
+                        return;
+                    case CardDrawer drawer:
+                        var cards = _sourceZone.GetComponentsInChildren<CardModel>();
+                        player.RequestHandMove(drawer.SelectedHandIndex, System.Array.IndexOf(cards, _selectedCardModel),
+                            _selectedCardModel.Id, _selectedCardModel.IsFacedown, _selectedCardContainer);
+                        return;
+                }
             }
 
             AddToSelectedCardContainer(_selectedCardModel.Value, _selectedCardModel.IsFacedown);

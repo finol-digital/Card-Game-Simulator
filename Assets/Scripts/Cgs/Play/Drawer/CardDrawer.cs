@@ -463,9 +463,13 @@ namespace Cgs.Play.Drawer
                 return;
 
             SyncHand(handIndex, cardIds);
-            if (handIndex == SelectedHandIndex)
-                RebuildHand(cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>(),
-                    cardIds.Select(id => CardGameManager.Current.Cards[id]));
+            if (handIndex != SelectedHandIndex)
+                return;
+
+            var zone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>();
+            if (zone != null && !zone.GetComponentsInChildren<CardModel>().Select(model => model.Id)
+                    .SequenceEqual(cardIds.Select(id => (string)id)))
+                RebuildHand(zone, cardIds.Select(id => CardGameManager.Current.Cards[id]));
         }
 
         private void RebuildHand(CardZone cardZone, IEnumerable<UnityCard> cards)

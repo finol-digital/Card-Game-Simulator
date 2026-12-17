@@ -384,6 +384,24 @@ namespace Tests.PlayMode
             yield return Until(() => from.Cards.Count == 1 && to.Cards.Count == 2);
             CollectionAssert.AreEqual(new[] { "third" }, source.Cards.Select(card => card.Id));
             CollectionAssert.AreEqual(new[] { "third", "second" }, destination.Cards.Select(card => card.Id));
+            // A hand move must keep the source intact if the target disappears before the request arrives.
+            var owner = playerObject.GetComponent<CgsNetPlayer>();
+            var hands = (NetworkList<CgsNetStringList>)typeof(CgsNetPlayer).GetField("_handCards", Private)
+                .GetValue(owner);
+            hands.Add(CgsNetStringList.Of(new CgsNetString[] { "first", "second" }));
+            hands.Add(CgsNetStringList.Of(new CgsNetString[] { "third" }));
+            yield return Until(() => player.HandCards.Count == 2);
+            player.RequestHandMove(0, 0, "first", false, from);
+            source.NetworkObject.Despawn();
+            player.RequestUseHand(1);
+            yield return Until(() => player.CurrentHand == 1);
+            CollectionAssert.AreEqual(new[] { "first", "second" }, owner.HandCards[0].Select(card => card.Id));
+
+            player.RequestHandMove(0, 0, "first", false, to);
+            player.RequestHandMove(1, 0, "third", false, to);
+            yield return Until(() => player.HandCards[1].Count == 0 && to.Cards.Count == 3);
+            CollectionAssert.AreEqual(new[] { "first", "second" }, player.HandCards[0].Select(card => card.Id));
+            CollectionAssert.AreEqual(new[] { "third", "second", "third" }, destination.Cards.Select(card => card.Id));
             Assert.IsTrue(host.IsListening);
         }
 

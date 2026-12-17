@@ -240,6 +240,7 @@ namespace Cgs.Play.Multiplayer
             Debug.Log("[CgsNet Player] Starting local player...");
             CgsNetManager.Instance.LocalPlayer = this;
             _currentDeck.OnValueChanged += OnCurrentDeckChanged;
+            _handCards.OnListChanged += OnHandCardsChanged;
 
             if (IsServer)
             {
@@ -635,23 +636,62 @@ namespace Cgs.Play.Multiplayer
             if (!stack.IsSpawned)
                 return;
 
-            var target = destination as NetworkBehaviour;
-            var kind = destination switch
+            if (!TryGetDestination(destination, out var kind, out var reference))
+                return;
+
+            var hand = destination is CardDrawer drawer ? drawer.SelectedHandIndex : -1;
+            MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown,
+                kind, reference, hand);
+        }
+
+        private static bool TryGetDestination(ICardContainer destination, out MoveDestination kind,
+            out NetworkObjectReference reference)
+        {
+            reference = default;
+            kind = destination switch
             {
                 CardDrawer => MoveDestination.Hand,
                 PlayController => MoveDestination.Play,
                 CardZone zone when !zone.IsSpawned => MoveDestination.Play,
                 _ => MoveDestination.Container
             };
-            if (kind == MoveDestination.Container && (target == null || !target.IsSpawned))
+            if (kind != MoveDestination.Container)
+                return true;
+            if (destination is not NetworkBehaviour target || !target.IsSpawned)
+                return false;
+
+            reference = new NetworkObjectReference(target.NetworkObject);
+            return true;
+        }
+
+        public void RequestHandMove(int hand, int index, string cardId, bool facedown, ICardContainer destination)
+        {
+            if (hand < 0 || hand >= _handCards.Count || index < 0 ||
+                !TryGetDestination(destination, out var kind, out var reference))
                 return;
 
-            var reference = kind == MoveDestination.Container
-                ? new NetworkObjectReference(target.NetworkObject)
-                : default;
-            var hand = destination is CardDrawer drawer ? drawer.SelectedHandIndex : -1;
-            MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown,
-                kind, reference, hand);
+            var version = Hash128.Compute(_handCards[hand].ToString()).ToString();
+            MoveHandCardServerRpc(hand, index, cardId, version, facedown, kind, reference);
+        }
+
+        [ServerRpc]
+        private void MoveHandCardServerRpc(int hand, int index, string cardId, string version, bool facedown,
+            MoveDestination kind, NetworkObjectReference destination)
+        {
+            if (kind == MoveDestination.Hand || hand != CurrentHand || hand < 0 || hand >= _handCards.Count ||
+                Hash128.Compute(_handCards[hand].ToString()).ToString() != version)
+                return;
+
+            var ids = _handCards[hand].ToListString();
+            if (index < 0 || index >= ids.Count || ids[index] != cardId ||
+                !CardGameManager.Current.Cards.TryGetValue(cardId, out var card))
+                return;
+
+            if (!AddToDestination(null, card, facedown, kind, destination, -1))
+                return;
+
+            ids.RemoveAt(index);
+            _handCards[hand] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
         }
 
         [ServerRpc]
@@ -662,10 +702,10 @@ namespace Cgs.Play.Multiplayer
                 return;
 
             stack.TryMoveCard(index, cardId, version, card =>
-                AddStackCard(stack, card, facedown, kind, destination, hand));
+                AddToDestination(stack, card, facedown, kind, destination, hand));
         }
 
-        private bool AddStackCard(CardStack source, UnityCard card, bool facedown, MoveDestination kind,
+        private bool AddToDestination(CardStack source, UnityCard card, bool facedown, MoveDestination kind,
             NetworkObjectReference destination, int hand)
         {
             if (kind == MoveDestination.Hand)
@@ -677,14 +717,13 @@ namespace Cgs.Play.Multiplayer
                 ids.Insert(0, card.Id);
                 var updated = ids.Select(id => (CgsNetString)id).ToArray();
                 _handCards[hand] = CgsNetStringList.Of(updated);
-                RefreshHandClientRpc(hand, updated, OwnerClientRpcParams);
                 return true;
             }
 
             CardZone zone = null;
             if (kind == MoveDestination.Container)
             {
-                if (!destination.TryGet(out var target, NetworkManager) || target == source.NetworkObject)
+                if (!destination.TryGet(out var target, NetworkManager) || (source != null && target == source.NetworkObject))
                     return false;
                 if (target.TryGetComponent<CardStack>(out var stack))
                 {
@@ -709,10 +748,15 @@ namespace Cgs.Play.Multiplayer
                     OwnerClientId)) != null;
         }
 
-        [ClientRpc]
-        private void RefreshHandClientRpc(int hand, CgsNetString[] ids, ClientRpcParams clientRpcParams = default)
+        // Refresh from the replicated value so reselecting a tab before the update arrives cannot restore a moved card.
+        private void OnHandCardsChanged(NetworkListEvent<CgsNetStringList> change)
         {
-            PlayController.Instance.Drawer.RefreshHand(hand, ids);
+            if (change.Type != NetworkListEvent<CgsNetStringList>.EventType.Value ||
+                PlayController.Instance == null || PlayController.Instance.Drawer == null)
+                return;
+
+            PlayController.Instance.Drawer.RefreshHand(change.Index,
+                change.Value.ToListString().Select(id => (CgsNetString)id).ToArray());
         }
 
         public void RequestRemoveAt(GameObject stack, int index)
@@ -1098,6 +1142,7 @@ namespace Cgs.Play.Multiplayer
         public override void OnNetworkDespawn()
         {
             _currentDeck.OnValueChanged -= OnCurrentDeckChanged;
+            _handCards.OnListChanged -= OnHandCardsChanged;
         }
     }
 }
