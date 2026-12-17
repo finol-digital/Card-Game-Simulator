@@ -364,6 +364,8 @@ namespace Tests.PlayMode
                     _container.SetActive(false);
                     var viewer = CreateViewer(isCard ? "Card Viewer" : "Playable Viewer", true);
                     var viewerTip = CreateShortcut(viewer.transform);
+                    var rollTip = isCard ? null : CreateShortcut(viewer.transform, Tags.PlayerSubmit);
+                    var zoomViewer = isCard ? null : CreateViewer("Card Viewer", true);
                     var viewport = (RectTransform)viewer.transform;
                     viewport.sizeDelta = new Vector2(3200, 1800);
                     var panelName = isCard ? "Card Action Panel" : "Die Action Panel";
@@ -424,6 +426,14 @@ namespace Tests.PlayMode
                     Assert.AreEqual(binding, Content(viewerTip));
                     if (!isCard)
                     {
+                        zoomViewer.SetActive(true);
+                        var cardViewer = zoomViewer.GetComponent<CardViewer>();
+                        Assert.AreSame(cardViewer, CardViewer.Instance);
+                        cardViewer.Zoom = true;
+                        Assert.IsTrue(CardViewer.IsZoomed);
+                        Assert.IsNotEmpty(Content(rollTip));
+                        Assert.IsEmpty(Content(sceneTip));
+                        Object.DestroyImmediate(zoomViewer);
                         using var serialized = new SerializedObject(PlayableViewer.Instance);
                         var field = (UnityEngine.UI.InputField)serialized.FindProperty("dieValueInputField")
                             .objectReferenceValue;

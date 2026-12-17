@@ -100,6 +100,10 @@ namespace Cgs.UI
             if (_requiresSelectedCard)
                 return !CardViewer.HasShortcutFocus || CardViewer.Existing.SelectedCardModel == null;
 
+            var playableFocused = PlayableViewer.HasShortcutFocus;
+            if (playableFocused && transform.IsChildOf(PlayableViewer.Existing.transform))
+                return PlayableViewer.Existing.IsBlocked;
+
             if (CardViewer.HasShortcutFocus)
             {
                 if (inputActionId is Tags.CardsPagePrevious or Tags.CardsPageNext or Tags.ViewerSelectPrevious
@@ -107,9 +111,7 @@ namespace Cgs.UI
                     return false;
                 return !transform.IsChildOf(CardViewer.Existing.transform);
             }
-            if (PlayableViewer.HasShortcutFocus)
-                return !transform.IsChildOf(PlayableViewer.Existing.transform) || PlayableViewer.Existing.IsBlocked;
-            return false;
+            return playableFocused;
         }
 
         private string InputActionBinding
