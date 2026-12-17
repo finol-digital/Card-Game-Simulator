@@ -631,11 +631,25 @@ namespace Cgs.Play.Multiplayer
 
         private enum MoveDestination : byte { Play, Hand, Container }
 
+        private readonly Dictionary<int, CardModel> _pendingMoves = new();
+        private int _nextMoveId;
+
         private struct MoveTarget : INetworkSerializable
         {
             private MoveDestination _kind;
             private NetworkObjectReference _container;
             private int _hand;
+            private int _requestId;
+            private bool _useBackFace;
+
+            public int RequestId => _requestId;
+            public bool UseBackFace => _useBackFace;
+
+            public void SetViewerMove(int requestId, bool useBackFace)
+            {
+                _requestId = requestId;
+                _useBackFace = useBackFace;
+            }
 
             public MoveDestination Kind => _kind;
             public NetworkObjectReference Container => _container;
@@ -646,6 +660,8 @@ namespace Cgs.Play.Multiplayer
                 _kind = kind;
                 _container = container;
                 _hand = hand;
+                _requestId = 0;
+                _useBackFace = false;
             }
 
             public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
@@ -653,12 +669,38 @@ namespace Cgs.Play.Multiplayer
                 serializer.SerializeValue(ref _kind);
                 serializer.SerializeValue(ref _container);
                 serializer.SerializeValue(ref _hand);
+                serializer.SerializeValue(ref _requestId);
+                serializer.SerializeValue(ref _useBackFace);
             }
         }
 
-        public void RequestStackMove(CardStack stack, int index, string cardId, bool facedown, ICardContainer destination)
+        private bool BeginViewerMove(CardModel model, string sourceId, ref MoveTarget target)
         {
-            if (!stack.IsSpawned || !TryGetDestination(destination, out var target))
+            if (model == null)
+                return true;
+            if (model.IsMovePending)
+                return false;
+
+            var requestId = ++_nextMoveId;
+            target.SetViewerMove(requestId, model.Id != sourceId);
+            _pendingMoves.Add(requestId, model);
+            model.SetMovePending(true);
+            return true;
+        }
+
+        [ClientRpc]
+        private void MoveResultClientRpc(int requestId, bool accepted, ClientRpcParams clientRpcParams = default)
+        {
+            // A successful move stays locked until replication replaces the viewer model.
+            if (_pendingMoves.Remove(requestId, out var model) && !accepted && model != null)
+                model.SetMovePending(false);
+        }
+
+        public void RequestStackMove(CardStack stack, int index, string cardId, bool facedown,
+            ICardContainer destination, CardModel model = null)
+        {
+            if (!stack.IsSpawned || !TryGetDestination(destination, out var target) ||
+                !BeginViewerMove(model, cardId, ref target))
                 return;
 
             MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown, target);
@@ -684,10 +726,11 @@ namespace Cgs.Play.Multiplayer
             }
         }
 
-        public void RequestHandMove(int hand, int index, string cardId, bool facedown, ICardContainer destination)
+        public void RequestHandMove(int hand, int index, string cardId, bool facedown, ICardContainer destination,
+            CardModel model = null)
         {
             if (hand < 0 || hand >= _handCards.Count || index < 0 ||
-                !TryGetDestination(destination, out var target))
+                !TryGetDestination(destination, out var target) || !BeginViewerMove(model, cardId, ref target))
                 return;
 
             var version = Hash128.Compute(_handCards[hand].ToString()).ToString();
@@ -698,35 +741,47 @@ namespace Cgs.Play.Multiplayer
         private void MoveHandCardServerRpc(int hand, int index, string cardId, string version, bool facedown,
             MoveTarget destination)
         {
+            var accepted = TryMoveHandCard(hand, index, cardId, version, facedown, destination);
+            if (destination.RequestId != 0)
+                MoveResultClientRpc(destination.RequestId, accepted, OwnerClientRpcParams);
+        }
+
+        private bool TryMoveHandCard(int hand, int index, string cardId, string version, bool facedown,
+            MoveTarget destination)
+        {
             if (destination.Kind == MoveDestination.Hand || hand != CurrentHand || hand < 0 || hand >= _handCards.Count ||
                 Hash128.Compute(_handCards[hand].ToString()).ToString() != version)
-                return;
+                return false;
 
             var ids = _handCards[hand].ToListString();
             if (index < 0 || index >= ids.Count || ids[index] != cardId ||
                 !CardGameManager.Current.Cards.TryGetValue(cardId, out var card))
-                return;
+                return false;
 
             if (!AddToDestination(null, card, facedown, destination))
-                return;
+                return false;
 
             ids.RemoveAt(index);
             _handCards[hand] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
+            return true;
         }
 
         [ServerRpc]
         private void MoveStackCardServerRpc(NetworkObjectReference source, int index, string cardId, string version,
             bool facedown, MoveTarget destination)
         {
-            if (!source.TryGet(out var obj, NetworkManager) || !obj.TryGetComponent<CardStack>(out var stack))
-                return;
-
-            stack.TryMoveCard(index, cardId, version, card =>
-                AddToDestination(stack, card, facedown, destination));
+            var accepted = source.TryGet(out var obj, NetworkManager) && obj.TryGetComponent<CardStack>(out var stack) &&
+                stack.TryMoveCard(index, cardId, version, card => AddToDestination(stack, card, facedown, destination));
+            if (destination.RequestId != 0)
+                MoveResultClientRpc(destination.RequestId, accepted, OwnerClientRpcParams);
         }
 
         private bool AddToDestination(CardStack source, UnityCard card, bool facedown, MoveTarget destination)
         {
+            if (destination.UseBackFace && (!card.IsBackFaceCard || string.IsNullOrEmpty(card.BackFaceId) ||
+                !CardGameManager.Current.Cards.TryGetValue(card.BackFaceId, out card)))
+                return false;
+
             if (destination.Kind == MoveDestination.Hand)
             {
                 var hand = destination.Hand;
@@ -867,25 +922,29 @@ namespace Cgs.Play.Multiplayer
         }
 
         // A negative index means the card was absent on that side of the edit.
-        public void RequestHandEdit(int handIndex, string cardId, int previousIndex, int newIndex)
+        public void RequestHandEdit(int handIndex, string cardId, int previousIndex, int newIndex,
+            IEnumerable<string> priorOrder = null)
         {
-            EditHandServerRpc(handIndex, cardId, previousIndex, newIndex);
+            if (handIndex < 0 || handIndex >= _handCards.Count)
+                return;
+
+            var order = priorOrder ?? _handCards[handIndex].ToListString();
+            EditHandServerRpc(handIndex, cardId, previousIndex, newIndex, string.Join("|", order));
         }
 
         [ServerRpc]
-        private void EditHandServerRpc(int handIndex, string cardId, int previousIndex, int newIndex)
+        private void EditHandServerRpc(int handIndex, string cardId, int previousIndex, int newIndex, string priorOrder)
         {
             if (handIndex < 0 || handIndex >= _handCards.Count || previousIndex == newIndex ||
                 string.IsNullOrEmpty(cardId) || !CardGameManager.Current.Cards.ContainsKey(cardId))
                 return;
 
-            // Apply only the edited card to the latest hand. A transfer may have arrived since the client saw it.
             var ids = _handCards[handIndex].ToListString();
             if (previousIndex >= 0)
             {
-                if (previousIndex >= ids.Count || ids[previousIndex] != cardId)
-                    previousIndex = ids.IndexOf(cardId);
-                if (previousIndex < 0)
+                var before = priorOrder.Split('|', StringSplitOptions.RemoveEmptyEntries);
+                if (previousIndex >= before.Length || before[previousIndex] != cardId ||
+                    !TryRebaseHandEdit(ids, before, ref previousIndex, ref newIndex))
                     return;
                 ids.RemoveAt(previousIndex);
             }
@@ -893,6 +952,27 @@ namespace Cgs.Play.Multiplayer
             if (newIndex >= 0)
                 ids.Insert(Math.Min(newIndex, ids.Count), cardId);
             _handCards[handIndex] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
+        }
+
+        private static bool TryRebaseHandEdit(List<string> ids, string[] before, ref int previous, ref int next)
+        {
+            // Transfers prepend cards. Match from the end to keep the original occurrence of a duplicate.
+            var positions = new int[before.Length];
+            var cursor = ids.Count;
+            for (var i = before.Length - 1; i >= 0; i--)
+            {
+                cursor = cursor == 0 ? -1 : ids.LastIndexOf(before[i], cursor - 1);
+                if (cursor < 0)
+                    return false;
+                positions[i] = cursor;
+            }
+
+            if (next >= positions.Length)
+                return false;
+            previous = positions[previous];
+            if (next >= 0)
+                next = positions[next];
+            return true;
         }
 
         public void RequestRemoveHand(int handIndex)
@@ -1164,6 +1244,9 @@ namespace Cgs.Play.Multiplayer
         {
             _currentDeck.OnValueChanged -= OnCurrentDeckChanged;
             _handCards.OnListChanged -= OnHandCardsChanged;
+            foreach (var model in _pendingMoves.Values.Where(model => model != null))
+                model.SetMovePending(false);
+            _pendingMoves.Clear();
         }
     }
 }

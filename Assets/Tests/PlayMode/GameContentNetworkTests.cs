@@ -413,12 +413,50 @@ namespace Tests.PlayMode
             player.RequestUseHand(0);
             player.RequestStackMove(to, 1, "second", false, drawer);
             player.RequestHandEdit(0, "third", -1, 0);
-            player.RequestHandEdit(0, "first", 1, -1);
+            player.RequestHandEdit(0, "first", 1, -1, new[] { "third", "first", "second" });
             yield return Until(() => to.Cards.Count == 2 && player.HandCards[0].Count == 3 &&
                 player.HandCards[0][0].Id == "third");
             CollectionAssert.AreEqual(new[] { "third", "second", "second" }, owner.HandCards[0].Select(card => card.Id));
             CollectionAssert.AreEqual(new[] { "third", "third" }, destination.Cards.Select(card => card.Id));
             Assert.IsTrue(host.IsListening);
+
+            // The prepended copy must stay at the front when the original copy moves to the end.
+            hands[0] = CgsNetStringList.Of(new CgsNetString[] { "first", "third", "second" });
+            yield return Until(() => player.HandCards[0][0].Id == "first");
+            player.RequestStackMove(to, 0, "third", false, drawer);
+            player.RequestHandEdit(0, "third", 1, 2);
+            yield return Until(() => player.HandCards[0].Count == 4 && to.Cards.Count == 1);
+            CollectionAssert.AreEqual(new[] { "third", "first", "second", "third" },
+                player.HandCards[0].Select(card => card.Id));
+
+            yield return CheckViewerMoveFaces(player, hands, to);
+        }
+
+        private IEnumerator CheckViewerMoveFaces(CgsNetPlayer player, NetworkList<CgsNetStringList> hands, CardStack to)
+        {
+            _game.Add(new UnityCard(_game, "front", "Front", Set.DefaultCode, new(), false, true, "back"), false);
+            _game.Add(new UnityCard(_game, "back", "Back", Set.DefaultCode, new(), false, true, "front"), false);
+            hands[0] = CgsNetStringList.Of(new CgsNetString[] { "front" });
+            yield return Until(() => player.HandCards[0].Count == 1);
+
+            var node = new GameObject("Flipped viewer card", typeof(RectTransform), typeof(CanvasGroup),
+                typeof(NetworkObject));
+            _objects.Add(node);
+            node.SetActive(false);
+            var model = node.AddComponent<CardModel>();
+            SetField(model, "_id", "back");
+            model.ViewerSourceId = "front";
+            player.RequestHandMove(0, 1, model.ViewerSourceId, false, to, model);
+            Assert.IsTrue(model.IsMovePending);
+            Assert.IsFalse(model.enabled);
+            yield return Until(() => !model.IsMovePending);
+            Assert.IsTrue(model.enabled, "A rejected move must unlock the original card.");
+
+            player.RequestHandMove(0, 0, model.ViewerSourceId, false, to, model);
+            Assert.IsTrue(model.IsMovePending);
+            Assert.IsFalse(node.GetComponent<CanvasGroup>().blocksRaycasts);
+            yield return Until(() => player.HandCards[0].Count == 0 && to.Cards.Count == 2);
+            Assert.AreEqual("back", to.Cards[1].Id);
         }
 
         [UnityTest]

@@ -47,7 +47,8 @@ namespace Cgs.Play
         // Switching drawer tabs disables the old hand. Its removal callback now belongs to another tab.
         private bool IsSourceAvailable => IsSelectedCardStackAvailable ||
             (_selectedCardModel != null && _selectedCardModel.gameObject.activeInHierarchy &&
-             !_selectedCardModel.ToDelete && _selectedCardModel.ParentCardZone == _sourceZone);
+             !_selectedCardModel.ToDelete && !_selectedCardModel.IsMovePending &&
+             _selectedCardModel.ParentCardZone == _sourceZone);
 
         private CardZone _sourceZone;
 
@@ -251,16 +252,17 @@ namespace Cgs.Play
             if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline)
             {
                 var player = CgsNetManager.Instance.LocalPlayer;
+                var sourceId = _selectedCardModel.ViewerSourceId ?? _selectedCardModel.Id;
                 switch (CurrentCardContainer)
                 {
                     case CardStack stack:
-                        player.RequestStackMove(stack, _selectedCardModel.Index, _selectedCardModel.Id,
-                            _selectedCardModel.IsFacedown, _selectedCardContainer);
+                        player.RequestStackMove(stack, _selectedCardModel.Index, sourceId,
+                            _selectedCardModel.IsFacedown, _selectedCardContainer, _selectedCardModel);
                         return;
                     case CardDrawer drawer:
                         var cards = _sourceZone.GetComponentsInChildren<CardModel>();
                         player.RequestHandMove(drawer.SelectedHandIndex, System.Array.IndexOf(cards, _selectedCardModel),
-                            _selectedCardModel.Id, _selectedCardModel.IsFacedown, _selectedCardContainer);
+                            sourceId, _selectedCardModel.IsFacedown, _selectedCardContainer, _selectedCardModel);
                         return;
                 }
             }

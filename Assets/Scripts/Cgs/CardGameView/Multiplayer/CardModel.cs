@@ -41,6 +41,17 @@ namespace Cgs.CardGameView.Multiplayer
         private const float FlipHalfDuration = 0.125f;
 
         public int Index { get; set; }
+        public string ViewerSourceId { get; set; }
+        public bool IsMovePending { get; private set; }
+
+        public void SetMovePending(bool pending)
+        {
+            if (pending && CardViewer.Instance != null && CardViewer.Instance.SelectedCardModel == this)
+                CardViewer.Instance.SelectedCardModel = null;
+            IsMovePending = pending;
+            Visibility.blocksRaycasts = !pending;
+            enabled = !pending;
+        }
 
         public bool IsStatic { get; set; }
         public bool DoesCloneOnDrag { get; set; }
@@ -470,6 +481,9 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected override bool PreBeginDrag(PointerEventData eventData)
         {
+            if (IsMovePending)
+                return true;
+
             if (DoesCloneOnDrag)
             {
                 if (!(Container != null && Container.transform == transform.parent) && IsSpawned)

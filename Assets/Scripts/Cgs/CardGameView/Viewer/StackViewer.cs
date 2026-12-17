@@ -116,6 +116,7 @@ namespace Cgs.CardGameView.Viewer
             {
                 var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
                 cardModel.Value = unityCard;
+                cardModel.ViewerSourceId = unityCard.Id;
                 cardModel.DefaultAction = CardActionPanel.Move;
                 cardModel.Index = cardModelIndex;
                 cardModelIndex--;
@@ -150,9 +151,13 @@ namespace Cgs.CardGameView.Viewer
             // A reorder can notify both removal and addition after the card has already moved.
             var previous = System.Array.IndexOf(_handModels, changed);
             var current = System.Array.IndexOf(models, changed);
+            var before = _handModels;
             _handModels = models;
+            if (previous < 0)
+                changed.ViewerSourceId = changed.Id;
             if (previous != current && CgsNetManager.Instance.IsOnline)
-                CgsNetManager.Instance.LocalPlayer.RequestHandEdit(_handIndex.Value, changed.Id, previous, current);
+                CgsNetManager.Instance.LocalPlayer.RequestHandEdit(_handIndex.Value, changed.ViewerSourceId ?? changed.Id,
+                    previous, current, before.Select(model => model.ViewerSourceId ?? model.Id));
         }
 
         public void OnDrop(CardModel cardModel)
@@ -184,6 +189,7 @@ namespace Cgs.CardGameView.Viewer
             if (_cardStack == null)
                 return;
 
+            cardModel.ViewerSourceId = cardModel.Id;
             var cardCount = cardZone.GetComponentsInChildren<CardModel>().Length;
             var cardIndex = cardCount - 1 - cardModel.transform.GetSiblingIndex();
             if (CgsNetManager.Instance.IsOnline)

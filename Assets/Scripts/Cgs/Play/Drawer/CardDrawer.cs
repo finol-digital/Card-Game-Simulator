@@ -412,7 +412,7 @@ namespace Cgs.Play.Drawer
                 cardZoneRectTransforms[i].gameObject.SetActive(i == tabIndex);
 
             var cardZone = cardZoneRectTransforms[tabIndex].GetComponentInChildren<CardZone>();
-            var localCardIds = cardZone.GetComponentsInChildren<CardModel>().Select(cardModel => cardModel.Id).ToList();
+            var localCardIds = cardZone.GetComponentsInChildren<CardModel>().Select(model => model.ViewerSourceId ?? model.Id).ToList();
             if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline &&
                 CgsNetManager.Instance.LocalPlayer != null)
             {
@@ -467,7 +467,7 @@ namespace Cgs.Play.Drawer
                 return;
 
             var zone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>();
-            if (zone != null && !zone.GetComponentsInChildren<CardModel>().Select(model => model.Id)
+            if (zone != null && !zone.GetComponentsInChildren<CardModel>().Select(model => model.ViewerSourceId ?? model.Id)
                     .SequenceEqual(cardIds.Select(id => (string)id)))
             {
                 RebuildHand(zone, cardIds.Select(id => CardGameManager.Current.Cards[id]));
@@ -482,6 +482,7 @@ namespace Cgs.Play.Drawer
             {
                 var model = Instantiate(viewer.CardModelPrefab, cardZone.transform).GetOrAddComponent<CardModel>();
                 model.Value = card;
+                model.ViewerSourceId = card.Id;
                 model.transform.rotation = Quaternion.identity;
                 model.IsFacedown = false;
                 model.DefaultAction = CardActionPanel.Move;
