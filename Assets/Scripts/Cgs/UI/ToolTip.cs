@@ -6,6 +6,7 @@ using System.Globalization;
 using Cgs.CardGameView.Viewer;
 using Cgs.Localization;
 using Cgs.Menu;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -73,8 +74,13 @@ namespace Cgs.UI
 
         private bool IsShortcutBlocked()
         {
+            if (inputActionId is Tags.SettingsToolTips or Tags.SettingsPreviewMouseOver
+                or Tags.SettingsHideReprints or Tags.SettingsDeveloperMode)
+                return false;
+
             var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            if (selected != null && selected.TryGetComponent<InputField>(out var field) && field.isFocused)
+            if (selected != null && (selected.TryGetComponent<InputField>(out var field) && field.isFocused ||
+                                     selected.TryGetComponent<TMP_InputField>(out var tmpField) && tmpField.isFocused))
                 return true;
 
             var modal = CardGameManager.CurrentModal;
@@ -82,7 +88,8 @@ namespace Cgs.UI
                 return !transform.IsChildOf(modal.transform);
 
             if (CardViewer.HasShortcutFocus)
-                return !transform.IsChildOf(CardViewer.Existing.transform);
+                return inputActionId is not (Tags.ViewerSelectPrevious or Tags.ViewerSelectNext or Tags.ViewerZoom)
+                       && !transform.IsChildOf(CardViewer.Existing.transform);
             if (PlayableViewer.HasShortcutFocus)
                 return !transform.IsChildOf(PlayableViewer.Existing.transform);
             return false;

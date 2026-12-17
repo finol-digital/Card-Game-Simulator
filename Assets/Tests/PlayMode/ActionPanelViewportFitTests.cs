@@ -260,7 +260,7 @@ namespace Tests.PlayMode
                 "A selection outside the panel's vertical range must not displace the actions.");
         }
 
-        private ToolTip CreateShortcut(Transform parent)
+        private static ToolTip CreateShortcut(Transform parent, string action = Tags.PlayerCancel)
         {
             var button = new GameObject("Shortcut", typeof(RectTransform));
             button.transform.SetParent(parent, false);
@@ -269,7 +269,7 @@ namespace Tests.PlayMode
             serialized.FindProperty("tooltipPrefab").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Components/ToolTip.prefab");
             serialized.FindProperty("tooltip").stringValue = "Close";
-            serialized.FindProperty("inputActionId").stringValue = "Player/Cancel";
+            serialized.FindProperty("inputActionId").stringValue = action;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return tip;
         }
@@ -290,6 +290,7 @@ namespace Tests.PlayMode
             {
                 instance.SetValue(null, manager);
                 var scene = CreateShortcut(_container.transform);
+                var settings = CreateShortcut(_container.transform, Tags.SettingsToolTips);
                 var lower = new GameObject("Lower", typeof(Canvas)).GetComponent<Canvas>();
                 var upper = new GameObject("Upper", typeof(Canvas)).GetComponent<Canvas>();
                 lower.transform.SetParent(_container.transform);
@@ -302,6 +303,7 @@ namespace Tests.PlayMode
                 manager.ModalCanvases.Add(lower);
                 manager.ModalCanvases.Add(upper);
                 Assert.IsEmpty(Content(scene));
+                Assert.IsNotEmpty(Content(settings));
                 Assert.IsEmpty(Content(lowerTip));
                 Assert.AreEqual(binding, Content(upperTip));
                 scene.OnPointerEnter(null);
@@ -335,6 +337,7 @@ namespace Tests.PlayMode
                 testGame.Add(card, false);
                 PlaySettings.ShowActionsMenu = true;
                 var sceneTip = CreateShortcut(_container.transform);
+                var dockedTip = CreateShortcut(_container.transform, Tags.ViewerSelectNext);
                 var binding = Content(sceneTip);
                 Assert.IsNotEmpty(binding);
                 foreach (var isCard in new[] { true, false })
@@ -390,6 +393,8 @@ namespace Tests.PlayMode
 
                     yield return null;
                     Assert.IsEmpty(Content(sceneTip));
+                    if (isCard)
+                        Assert.IsNotEmpty(Content(dockedTip));
                     Assert.AreEqual(binding, Content(viewerTip));
                     Assert.IsTrue(panel.GetComponent<CanvasGroup>().interactable);
                     Assert.AreEqual(1, panel.GetComponent<CanvasGroup>().alpha);
