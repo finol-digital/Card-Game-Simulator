@@ -1185,11 +1185,17 @@ request (exit `2`). It doesn't ask first and takes no `--yes`.
 
 ```sh
 (
-  draft=$(mktemp ./version.XXXXXX) || exit 1
-  trap 'rm -f "$draft"' EXIT
-  unity pipeline automation pipelines versions get "<pipeline-id>" 1.0.0 --cloud-org "<org-id>" --format json > "$draft" &&
-    "${EDITOR:?Set EDITOR to your editor executable}" "$draft" &&
-    unity pipeline automation pipelines versions update "<pipeline-id>" 1.0.0 --file "$draft" --cloud-org "<org-id>" --format json &&
+  dir=$(mktemp -d) || exit 1
+  trap 'rm -f "$dir/original.json" "$dir/draft.json"; rmdir "$dir"' EXIT
+  unity pipeline automation pipelines versions get "<pipeline-id>" 1.0.0 --cloud-org "<org-id>" --format json > "$dir/original.json" || exit 1
+  cp "$dir/original.json" "$dir/draft.json" || exit 1
+  # Use an editor that blocks until you finish editing, such as code --wait or vi.
+  code --wait "$dir/draft.json" || exit 1
+  status=0
+  cmp -s "$dir/original.json" "$dir/draft.json" || status=$?
+  # Only status 1 means the files differ. Stop on unchanged content or a comparison error.
+  [ "$status" -eq 1 ] || exit 1
+  unity pipeline automation pipelines versions update "<pipeline-id>" 1.0.0 --file "$dir/draft.json" --cloud-org "<org-id>" --format json &&
     unity pipeline automation pipelines versions publish "<pipeline-id>" 1.0.0 --yes --cloud-org "<org-id>" --format json
 )
 ```

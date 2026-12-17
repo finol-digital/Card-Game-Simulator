@@ -242,7 +242,7 @@ Coverage **degrades gracefully**: if the project does not depend on `com.unity.t
 **Keep a separate inventory for each mode.** Generate each report from a full, unfiltered run of the same mode, target and Editor version as the shards. Regenerate it whenever test discovery can change, including changes to source, assembly definitions, dependencies, build profiles or scripting defines. A stale inventory silently skips new tests.
 
 ```bash
-unity test /path/to/MyProject --mode PlayMode --output playmode.xml &&
+unity test /path/to/MyProject --mode PlayMode --report-format nunit --output playmode.xml &&
   unity test /path/to/MyProject --mode PlayMode --shard 2/5 --shard-inventory playmode.xml
 ```
 
