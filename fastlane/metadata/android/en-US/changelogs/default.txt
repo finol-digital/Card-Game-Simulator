@@ -1,5 +1,2 @@
 ## What's Changed
-* Start faster by opening on the Main Menu
-* Roll all dice when the phone is shaken
-* Add Starvoxel with SVD3 deck codes
-* Preview face-up card stacks on hover
+* Keep card action panels one size
