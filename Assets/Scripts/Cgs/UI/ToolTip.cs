@@ -98,7 +98,10 @@ namespace Cgs.UI
                        modal.TryGetComponent<PlaySettingsMenu>(out var settings) && settings.IsBlocked;
 
             if (_requiresSelectedCard)
-                return !CardViewer.HasShortcutFocus || CardViewer.Existing.SelectedCardModel == null;
+            {
+                var viewer = CardViewer.Existing;
+                return viewer == null || viewer.SelectedCardModel == null;
+            }
 
             var playableFocused = PlayableViewer.HasShortcutFocus;
             if (playableFocused && transform.IsChildOf(PlayableViewer.Existing.transform))

@@ -449,7 +449,15 @@ namespace Tests.PlayMode
                     AssertClearOfSelection(viewport, panel, visual);
                     Assert.AreNotEqual(preferred.x, panel.anchoredPosition.x);
                     if (isCard)
+                    {
+                        CardViewer.Instance.IsVisible = false;
+                        Assert.IsFalse(CardViewer.WasShown);
+                        Assert.IsNotEmpty(Content(edit));
+                        Assert.IsNotEmpty(Content(delete));
                         CardViewer.Instance.SelectedCardModel = null;
+                        Assert.IsEmpty(Content(edit));
+                        Assert.IsEmpty(Content(delete));
+                    }
                     else
                         PlayableViewer.Instance.SelectedPlayable = null;
                     yield return null;
