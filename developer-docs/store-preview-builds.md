@@ -16,6 +16,8 @@ The Mac build uses the same encrypted Match repository and App Store Connect API
 
 The preview job uploads the existing `.pkg` without submitting it for public review. Check processing and tester group access under macOS in App Store Connect → TestFlight.
 
+Before resetting distribution certificates, pause concurrent Apple builds. After an authorized reset, sync iOS first, then run the Mac build to restore Mac-specific signing assets. Confirm both preview uploads before releasing. Steam and release archives consume the same signed Mac build, so a Match outage also blocks those artifacts; retry after restoring access rather than publishing unsigned replacements.
+
 ## Microsoft Store package flight
 
 One-time setup:

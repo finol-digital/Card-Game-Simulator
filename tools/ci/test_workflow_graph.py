@@ -62,7 +62,8 @@ class WorkflowTests(unittest.TestCase):
     def test_builds_overlap_validation_but_never_publish(self):
         for name, job in self.jobs.items():
             if name.startswith('build'):
-                self.assertEqual(job['needs'], 'prepare')
+                expected = ['prepare', 'tests', 'lint'] if name == 'buildWithMac' else 'prepare'
+                self.assertEqual(job['needs'], expected)
                 self.assertIn("needs.prepare.outputs.run == 'true'", job['if'])
                 for step in job.get('steps', []):
                     self.assertNotIn('upload-release-action', step.get('uses', ''))
@@ -102,7 +103,11 @@ class WorkflowTests(unittest.TestCase):
         verify, upload = preview['steps'][-2:]
         self.assertIn('await verifyCurrentPreview', verify['with']['script'])
         self.assertIn('fastlane mac upload_beta', upload['run'])
-        sign = next(step for step in self.jobs['buildWithMac']['steps'] if 'sign-mac-build.sh' in step.get('run', ''))
+        steps = self.jobs['buildWithMac']['steps']
+        sign = next(step for step in steps if 'MATCH_PASSWORD' in step.get('env', {}))
+        guard = steps[steps.index(sign) - 1]
+        self.assertEqual(guard['if'], "needs.prepare.outputs.isPr == 'true'")
+        self.assertIn('await verifyCurrentPreview', guard['with']['script'])
         self.assertLess(sign['run'].index('mac prepare_signing'), sign['run'].index('sign-mac-build.sh'))
         self.assertNotIn('APPLE_INSTALLER_CERTIFICATE', sign['env'])
 

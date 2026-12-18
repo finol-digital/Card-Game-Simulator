@@ -428,7 +428,7 @@ jobs:
   buildWithMac:
     name: Build for StandaloneOSX
     runs-on: macos-15
-    needs: prepare
+    needs: [prepare, tests, lint]
     if: needs.prepare.outputs.run == 'true' && (needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'release') || contains(github.event.inputs.workflow_mode, 'Steam') || contains(github.event.inputs.workflow_mode, 'Standalone'))
     outputs:
       buildVersion: ${{ steps.buildStep.outputs.buildVersion }}
@@ -472,6 +472,13 @@ jobs:
           targetPlatform: StandaloneOSX
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           cacheUnityInstallationOnMac: true
+      - name: Verify preview before accessing Match
+        if: needs.prepare.outputs.isPr == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
       - name: Fix File Permissions and Code-Sign
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
