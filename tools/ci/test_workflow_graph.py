@@ -62,7 +62,7 @@ class WorkflowTests(unittest.TestCase):
     def test_builds_overlap_validation_but_never_publish(self):
         for name, job in self.jobs.items():
             if name.startswith('build'):
-                expected = ['prepare', 'tests', 'lint'] if name == 'buildWithMac' else 'prepare'
+                expected = ['prepare', 'tests', 'lint', 'buildMacUnsigned'] if name == 'buildWithMac' else 'prepare'
                 self.assertEqual(job['needs'], expected)
                 self.assertIn("needs.prepare.outputs.run == 'true'", job['if'])
                 for step in job.get('steps', []):
@@ -98,7 +98,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_mac_preview_only_uploads_current_signed_build(self):
         preview = self.jobs['deployToMacTestFlight']
-        self.assertEqual(preview['if'], "needs.tests.outputs.isPr == 'true'")
+        self.assertEqual(preview['if'], "github.event_name == 'pull_request' && needs.tests.outputs.isPr == 'true'")
         self.assertIn('buildWithMac', preview['needs'])
         verify, upload = preview['steps'][-2:]
         self.assertIn('await verifyCurrentPreview', verify['with']['script'])
@@ -106,9 +106,16 @@ class WorkflowTests(unittest.TestCase):
         steps = self.jobs['buildWithMac']['steps']
         sign = next(step for step in steps if 'MATCH_PASSWORD' in step.get('env', {}))
         guard = steps[steps.index(sign) - 1]
-        self.assertEqual(guard['if'], "needs.prepare.outputs.isPr == 'true'")
+        self.assertEqual(guard['if'], "github.event_name == 'pull_request'")
         self.assertIn('await verifyCurrentPreview', guard['with']['script'])
-        self.assertLess(sign['run'].index('mac prepare_signing'), sign['run'].index('sign-mac-build.sh'))
+        self.assertIn('mac prepare_signing', sign['run'])
+        self.assertEqual(sign['working-directory'], 'signing')
+        self.assertRegex(steps[0]['with']['ref'], r'^[a-f0-9]{40}$')
+        self.assertEqual(steps[0]['with']['ref'], preview['steps'][0]['with']['ref'])
+        download = next(step for step in steps if 'artifact-ids' in step.get('with', {}))
+        self.assertLess(steps.index(sign), steps.index(download))
+        self.assertNotIn('MATCH_PASSWORD', str(self.jobs['buildMacUnsigned']))
+        self.assertNotIn('APPSTORE_P8', str(self.jobs['buildMacUnsigned']))
         self.assertNotIn('APPLE_INSTALLER_CERTIFICATE', sign['env'])
 
     def test_pr_version_is_calculated_once(self):
