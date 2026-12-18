@@ -76,7 +76,7 @@ class PrepareMacBuildTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             prepare_mac_build.prepare_app(self.app)
 
-    def run_signing_script(self, fail_signing=False):
+    def run_signing_script(self, fail_signing=False, profile_bundle='test.mac'):
         tools = Path(self.directory.name) / "tools"
         tools.mkdir()
         # Exercise the real shell flow without Apple certificates or macOS tools.
@@ -84,9 +84,14 @@ class PrepareMacBuildTests(unittest.TestCase):
         stub.write_text("""#!/usr/bin/env python3
 import os, pathlib, plistlib, sys
 command = pathlib.Path(sys.argv[0]).name
-if command == 'openssl':
-    print('test-keychain-password')
+if command == 'security':
+    pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_bytes(pathlib.Path(sys.argv[sys.argv.index('-i')+1]).read_bytes())
 elif command in ('codesign', 'productbuild'):
+    if '--entitlements' in sys.argv:
+        values = plistlib.loads(pathlib.Path(sys.argv[sys.argv.index('--entitlements')+1]).read_bytes())
+        assert values['com.apple.application-identifier'] == 'PREFIX.test.mac'
+        assert values['com.apple.developer.team-identifier'] == 'TEAM'
+        assert values['com.apple.security.app-sandbox']
     app = pathlib.Path(os.environ['MAC_BUILD_PATH']) / (os.environ['PROJECT_NAME'] + '.app')
     with (app / 'Contents/PlugIns/steam_api.bundle/Contents/Info.plist').open('rb') as stream:
         assert plistlib.load(stream)['CFBundleIdentifier'] == 'com.rileylabrecque.steam-api'
@@ -96,17 +101,18 @@ elif command in ('codesign', 'productbuild'):
         sys.exit(1)
 """)
         stub.chmod(0o755)
-        for command in ("openssl", "security", "sleep", "codesign", "productbuild"):
+        for command in ("security", "codesign", "productbuild"):
             (tools / command).symlink_to(stub)
         log = Path(self.directory.name) / "signing.log"
+        (self.app / 'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier': 'test.mac'}))
+        (self.app / 'Contents/embedded.provisionprofile').write_bytes(plistlib.dumps({'Entitlements': {
+            'com.apple.application-identifier': 'PREFIX.' + profile_bundle,
+            'com.apple.developer.team-identifier': 'TEAM'}}))
         self.app.rename(self.app.with_name("StandaloneOSX.app"))
         env = dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}",
                    MAC_BUILD_PATH=self.directory.name, PROJECT_NAME="Card Game Simulator",
-                   MAC_APP_BUNDLE_PATHS="Contents/PlugIns/StandaloneFileBrowser.bundle",
+                   MAC_BUNDLE_ID='test.mac', APPLE_TEAM_NAME='Test', APPLE_TEAM_ID='TEAM',
                    SIGNING_LOG=str(log), FAIL_SIGNING="1" if fail_signing else "0")
-        for name in ("APPLE_APPLICATION_CERTIFICATE", "APPLE_DISTRIBUTION_CERTIFICATE",
-                     "APPLE_INSTALLER_CERTIFICATE"):
-            env[name] = ""
         result = subprocess.run(["sh", str(Path(__file__).with_name("sign-mac-build.sh").resolve())],
                                 cwd=self.directory.name, env=env, capture_output=True, text=True)
         return result, log.read_text().splitlines() if log.exists() else []
@@ -115,7 +121,14 @@ elif command in ('codesign', 'productbuild'):
         self.write_plugin("com.rileylabrecque.steam_api")
         result, commands = self.run_signing_script()
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(["codesign", "codesign", "productbuild"], commands)
+        self.assertEqual(["codesign", "codesign", "codesign", "productbuild"], commands)
+
+    def test_wrong_profile_prevents_signing(self):
+        self.write_plugin("com.rileylabrecque.steam_api")
+        result, commands = self.run_signing_script(profile_bundle='other.mac')
+        self.assertIn('does not match', result.stderr)
+        self.assertNotEqual(0, result.returncode)
+        self.assertEqual([], commands)
 
     def test_signing_failure_prevents_packaging(self):
         self.write_plugin("com.rileylabrecque.steam_api")

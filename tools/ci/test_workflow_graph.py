@@ -95,6 +95,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('fastlane ios upload_beta', steps[upload]['run'])
         self.assertEqual(steps[verify]['if'], "needs.tests.outputs.isPr == 'true'")
 
+    def test_mac_preview_only_uploads_current_signed_build(self):
+        preview = self.jobs['deployToMacTestFlight']
+        self.assertEqual(preview['if'], "needs.tests.outputs.isPr == 'true'")
+        self.assertIn('buildWithMac', preview['needs'])
+        verify, upload = preview['steps'][-2:]
+        self.assertIn('await verifyCurrentPreview', verify['with']['script'])
+        self.assertIn('fastlane mac upload_beta', upload['run'])
+        sign = next(step for step in self.jobs['buildWithMac']['steps'] if 'sign-mac-build.sh' in step.get('run', ''))
+        self.assertLess(sign['run'].index('mac prepare_signing'), sign['run'].index('sign-mac-build.sh'))
+        self.assertNotIn('APPLE_INSTALLER_CERTIFICATE', sign['env'])
+
     def test_pr_version_is_calculated_once(self):
         prep = self.jobs['prepare']
         checkout = next(s for s in prep['steps'] if s.get('uses', '').startswith('actions/checkout'))

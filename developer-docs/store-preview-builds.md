@@ -4,10 +4,17 @@ Pull requests from `develop` to `main` publish preview builds, much like TestFli
 
 | Store | Preview channel | Automated? |
 |---|---|---|
+| Mac App Store | TestFlight | Yes. `deployToMacTestFlight` verifies the signed build and checks the PR head before upload. |
 | Microsoft Store | Package flight | Yes. `deployToMicrosoftStore` runs `msstore publish --flightId`. |
 | Amazon Appstore | Live App Testing (LAT) | Partly. `deployToAmazon` builds the signed APK; you upload it to LAT. |
 
-Published releases still go to the public listings on both stores.
+Published releases still go to the public listings.
+
+## macOS TestFlight
+
+The Mac build uses the same encrypted Match repository and App Store Connect API credentials as iOS. Match needs write access to store the Mac installer certificate and macOS App Store profile. It requests replacements for expired identities; the old `APPLE_INSTALLER_CERTIFICATE` and `APPLE_INSTALLER_PASSWORD` secrets are no longer used. If issuance fails, check API key permissions, certificate limits and the repository deploy key before retrying. Do not revoke the shared Apple Distribution identity to troubleshoot an installer failure.
+
+The preview job uploads the existing `.pkg` without submitting it for public review. Check processing and tester group access under macOS in App Store Connect → TestFlight.
 
 ## Microsoft Store package flight
 

@@ -476,19 +476,23 @@ jobs:
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_TEAM_NAME: ${{ secrets.APPLE_TEAM_NAME }}
-          APPLE_APPLICATION_CERTIFICATE: ${{ secrets.APPLE_APPLICATION_CERTIFICATE }}
-          APPLE_APPLICATION_PASSWORD: ${{ secrets.APPLE_APPLICATION_PASSWORD }}
-          APPLE_DISTRIBUTION_CERTIFICATE: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE }}
-          APPLE_DISTRIBUTION_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_PASSWORD }}
-          APPLE_INSTALLER_CERTIFICATE: ${{ secrets.APPLE_INSTALLER_CERTIFICATE }}
-          APPLE_INSTALLER_PASSWORD: ${{ secrets.APPLE_INSTALLER_PASSWORD }}
-          MAC_APP_BUNDLE_PATHS: Contents/PlugIns/StandaloneFileBrowser.bundle
+          APPLE_DEVELOPER_EMAIL: ${{ secrets.APPLE_DEVELOPER_EMAIL }}
+          MATCH_REPOSITORY: ${{ secrets.MATCH_REPOSITORY }}
+          MATCH_DEPLOY_KEY: ${{ secrets.MATCH_DEPLOY_KEY }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          MAC_BUNDLE_ID: com.finoldigital.CardGameSimulator
           MAC_BUILD_PATH: ${{ format('{0}/build/StandaloneOSX', github.workspace) }}
           PROJECT_NAME: Card Game Simulator
         run: |
           bundle config set deployment true
           bundle install
           bundle exec fastlane mac fixversion
+          eval "$(ssh-agent -s)"
+          ssh-add - <<< "${MATCH_DEPLOY_KEY}"
+          bundle exec fastlane mac prepare_signing
           find $MAC_BUILD_PATH -type f -name "**.sh" -exec chmod +x {} \;
           chmod +x fastlane/sign-mac-build.sh
           ./fastlane/sign-mac-build.sh
@@ -1036,6 +1040,49 @@ jobs:
           channelId: live
           projectId: card-game-simulator
           entryPoint: firebase
+
+  deployToMacTestFlight:
+    name: Deploy to macOS TestFlight
+    concurrency:
+      group: unity-deployToMacTestFlight-preview
+      cancel-in-progress: false
+    runs-on: macos-15
+    needs: [tests, lint, buildWithMac]
+    if: needs.tests.outputs.isPr == 'true'
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Download StandaloneOSX Artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cgs-StandaloneOSX
+          path: build/StandaloneOSX
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-StandaloneOSX
+          target: StandaloneOSX
+          version: ${{ needs.buildWithMac.outputs.buildVersion }}
+      - name: Install Fastlane
+        run: |
+          bundle config set deployment true
+          bundle install
+      - name: Verify preview is still current
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
+      - name: Upload macOS TestFlight package
+        env:
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          MAC_BUILD_PATH: ${{ format('{0}/build/StandaloneOSX', github.workspace) }}
+          MAC_BUNDLE_ID: com.finoldigital.CardGameSimulator
+          PROJECT_NAME: Card Game Simulator
+        run: bundle exec fastlane mac upload_beta
 
   deployToMacAppStore:
     name: Deploy to the Mac App Store
