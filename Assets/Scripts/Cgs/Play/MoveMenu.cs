@@ -33,6 +33,8 @@ namespace Cgs.Play
 
         [SerializeField] Button moveButton;
 
+        protected override bool AllowSwitchOff => false;
+
         private CardModel _selectedCardModel;
         private CardStack _selectedCardStack;
         private ICardContainer _selectedCardContainer;
@@ -197,6 +199,9 @@ namespace Cgs.Play
                     else
                         Cgs.Localization.LocalizedUiText.SetLiteral(text, fallback);
                 });
+
+            foreach (var toggle in SelectionToggles)
+                toggle.gameObject.AddComponent<MoveDestinationClick>().Initialize(this, toggle);
         }
 
         private static string GetOwnerName(CardStack cardStack)
@@ -213,12 +218,13 @@ namespace Cgs.Play
         [UsedImplicitly]
         public void SelectCardContainer(Toggle toggle, ICardContainer selectedCardContainer)
         {
-            if (toggle == null)
-                return;
-
-            if (toggle.isOn)
+            if (toggle != null && toggle.isOn)
                 _selectedCardContainer = selectedCardContainer;
-            else if (selectedCardContainer == _selectedCardContainer && !toggle.group.AnyTogglesOn())
+        }
+
+        internal void ConfirmDestination()
+        {
+            if (!Menu.IsBlocked && IsSourceAvailable && IsSelectedCardContainerAvailable)
                 Move();
         }
 
