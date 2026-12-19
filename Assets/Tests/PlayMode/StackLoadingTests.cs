@@ -16,6 +16,7 @@ using FinolDigital.Cgs.Json.Unity;
 using NUnit.Framework;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Tests.PlayMode
@@ -246,6 +247,12 @@ namespace Tests.PlayMode
         }
 
 #if UNITY_EDITOR
+        private sealed class MoveTestModal : Cgs.Menu.Modal
+        {
+            public bool Blocked { get; set; }
+            public override bool IsBlocked => Blocked;
+        }
+
         [Test]
         public void MovingARebuiltViewerCardRemovesOnlyThatCardFromItsStack()
         {
@@ -264,9 +271,9 @@ namespace Tests.PlayMode
             Assert.AreEqual((Cgs.CardGameView.Viewer.CardAction)CardActionPanel.Move, model.DefaultAction);
             var menuObject = NewObject("MoveMenu", typeof(RectTransform));
             menuObject.SetActive(false);
+            var modal = menuObject.AddComponent<MoveTestModal>();
             var menu = menuObject.AddComponent<MoveMenu>();
             SetField(menu, "_selectedCardModel", model);
-            SetField(menu, "_selectedCardContainer", destination);
             SetField(menu, "_sourceZone", model.ParentCardZone);
             var available = typeof(MoveMenu).GetProperty("IsSourceAvailable",
                 BindingFlags.Instance | BindingFlags.NonPublic);
@@ -274,8 +281,34 @@ namespace Tests.PlayMode
             model.ParentCardZone.gameObject.SetActive(false);
             Assert.IsFalse((bool)available.GetValue(menu), "A move cannot use a selection from an inactive hand.");
             model.ParentCardZone.gameObject.SetActive(true);
-            typeof(MoveMenu).GetMethod("MoveSelectedCardModel", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(menu, null);
+            var group = NewObject("Destinations").AddComponent<ToggleGroup>();
+            group.allowSwitchOff = true;
+            var first = NewObject("First", typeof(RectTransform)).AddComponent<Toggle>();
+            var second = NewObject("Second", typeof(RectTransform)).AddComponent<Toggle>();
+            first.isOn = second.isOn = false;
+            first.group = second.group = group;
+            first.onValueChanged.AddListener(_ => menu.SelectCardContainer(first, _controller));
+            second.onValueChanged.AddListener(_ => menu.SelectCardContainer(second, destination));
+            first.isOn = true;
+            second.isOn = true;
+            Assert.AreEqual(2, stack.Cards.Count);
+            second.isOn = false;
+            Assert.AreEqual(2, stack.Cards.Count, "Deselection must not move a card.");
+            group.allowSwitchOff = false;
+            second.isOn = true;
+            second.gameObject.AddComponent<MoveDestinationClick>().Initialize(menu, second);
+            var click = new PointerEventData(null) { clickCount = 1 };
+            ExecuteEvents.Execute(second.gameObject, click, ExecuteEvents.pointerClickHandler);
+            Assert.AreEqual(2, stack.Cards.Count, "A single click after keyboard selection must not move a card.");
+            modal.Blocked = true;
+            click.clickCount = 2;
+            ExecuteEvents.Execute(second.gameObject, click, ExecuteEvents.pointerClickHandler);
+            Assert.AreEqual(2, stack.Cards.Count, "A covered menu must ignore double-clicks.");
+            modal.Blocked = false;
+            click.clickCount = 1;
+            ExecuteEvents.Execute(second.gameObject, click, ExecuteEvents.pointerClickHandler);
+            click.clickCount = 2;
+            ExecuteEvents.Execute(second.gameObject, click, ExecuteEvents.pointerClickHandler);
 
             CollectionAssert.AreEqual(new[] { _secondCard }, stack.Cards);
             CollectionAssert.AreEqual(new[] { _firstCard, _firstCard }, destination.Cards);

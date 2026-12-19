@@ -30,6 +30,7 @@ namespace Cgs.UI
         protected virtual bool AllowSwitchOff => true;
 
         private List<Toggle> Toggles { get; } = new();
+        protected IReadOnlyList<Toggle> SelectionToggles => Toggles;
 
         protected void ClearPanel()
         {

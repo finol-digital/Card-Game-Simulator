@@ -33,6 +33,8 @@ namespace Cgs.Play
 
         [SerializeField] Button moveButton;
 
+        protected override bool AllowSwitchOff => false;
+
         private CardModel _selectedCardModel;
         private CardStack _selectedCardStack;
         private ICardContainer _selectedCardContainer;
@@ -178,7 +180,10 @@ namespace Cgs.Play
             if (currentCardContainer != null)
                 cardContainerOptions.Remove(currentCardContainer);
 
-            Rebuild(cardContainerOptions, SelectCardContainer, _selectedCardContainer,
+            // Only a destination selected during this move can be confirmed by a second click.
+            _selectedCardContainer = null;
+            moveButton.interactable = false;
+            Rebuild(cardContainerOptions, SelectCardContainer, null,
                 bindLabel: (text, container, fallback) =>
                 {
                     if (container is CardStack stack)
@@ -194,6 +199,9 @@ namespace Cgs.Play
                     else
                         Cgs.Localization.LocalizedUiText.SetLiteral(text, fallback);
                 });
+
+            foreach (var toggle in SelectionToggles)
+                toggle.gameObject.AddComponent<MoveDestinationClick>().Initialize(this, toggle);
         }
 
         private static string GetOwnerName(CardStack cardStack)
@@ -210,8 +218,14 @@ namespace Cgs.Play
         [UsedImplicitly]
         public void SelectCardContainer(Toggle toggle, ICardContainer selectedCardContainer)
         {
-            if (toggle != null && toggle.isOn && selectedCardContainer != _selectedCardContainer)
+            if (toggle != null && toggle.isOn)
                 _selectedCardContainer = selectedCardContainer;
+        }
+
+        internal void ConfirmDestination()
+        {
+            if (!Menu.IsBlocked && IsSourceAvailable && IsSelectedCardContainerAvailable)
+                Move();
         }
 
         private void InputSubmit(InputAction.CallbackContext callbackContext)
