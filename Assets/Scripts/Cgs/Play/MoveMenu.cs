@@ -210,8 +210,13 @@ namespace Cgs.Play
         [UsedImplicitly]
         public void SelectCardContainer(Toggle toggle, ICardContainer selectedCardContainer)
         {
-            if (toggle != null && toggle.isOn && selectedCardContainer != _selectedCardContainer)
+            if (toggle == null)
+                return;
+
+            if (toggle.isOn)
                 _selectedCardContainer = selectedCardContainer;
+            else if (selectedCardContainer == _selectedCardContainer && !toggle.group.AnyTogglesOn())
+                Move();
         }
 
         private void InputSubmit(InputAction.CallbackContext callbackContext)
