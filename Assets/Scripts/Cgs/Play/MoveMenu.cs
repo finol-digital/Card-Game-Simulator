@@ -178,7 +178,10 @@ namespace Cgs.Play
             if (currentCardContainer != null)
                 cardContainerOptions.Remove(currentCardContainer);
 
-            Rebuild(cardContainerOptions, SelectCardContainer, _selectedCardContainer,
+            // Only a destination selected during this move can be confirmed by a second click.
+            _selectedCardContainer = null;
+            moveButton.interactable = false;
+            Rebuild(cardContainerOptions, SelectCardContainer, null,
                 bindLabel: (text, container, fallback) =>
                 {
                     if (container is CardStack stack)
