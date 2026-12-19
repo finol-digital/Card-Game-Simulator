@@ -4,10 +4,21 @@ Pull requests from `develop` to `main` publish preview builds, much like TestFli
 
 | Store | Preview channel | Automated? |
 |---|---|---|
+| Mac App Store | TestFlight | Yes. `deployToMacTestFlight` verifies the signed build and checks the PR head before upload. |
 | Microsoft Store | Package flight | Yes. `deployToMicrosoftStore` runs `msstore publish --flightId`. |
 | Amazon Appstore | Live App Testing (LAT) | Partly. `deployToAmazon` builds the signed APK; you upload it to LAT. |
 
-Published releases still go to the public listings on both stores.
+Published releases still go to the public listings.
+
+## macOS TestFlight
+
+Only a same-repository `develop` PR to `main` triggers the Mac preview. Manual runs do not upload to Mac TestFlight, even for commits associated with an open PR. Unity runs separately from signing. The signing runner provisions credentials before downloading the unsigned app by artifact ID. Both signing and preview upload check out a pinned tools revision; update both pins together after reviewing changes to Fastlane, dependencies, and preview guards. Protect workflow edits and access to repository secrets independently: a checkout pin cannot stop someone authorized to replace the workflow itself.
+
+The Mac build uses the same encrypted Match repository and App Store Connect API credentials as iOS. Match needs write access to store the Mac installer certificate and macOS App Store profile. It requests replacements for expired identities; the old `APPLE_INSTALLER_CERTIFICATE` and `APPLE_INSTALLER_PASSWORD` secrets are no longer used. If issuance fails, check API key permissions, certificate limits and the repository deploy key before retrying. Do not revoke the shared Apple Distribution identity to troubleshoot an installer failure.
+
+The preview job uploads the existing `.pkg` without submitting it for public review. Check processing and tester group access under macOS in App Store Connect → TestFlight.
+
+Before resetting distribution certificates, pause concurrent Apple builds. After an authorized reset, sync iOS first, then run the Mac build to restore Mac-specific signing assets. Confirm both preview uploads before releasing. Steam and release archives consume the same signed Mac build, so a Match outage also blocks those artifacts; retry after restoring access rather than publishing unsigned replacements.
 
 ## Microsoft Store package flight
 

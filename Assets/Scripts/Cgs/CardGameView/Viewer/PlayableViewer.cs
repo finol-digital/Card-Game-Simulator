@@ -63,6 +63,8 @@ namespace Cgs.CardGameView.Viewer
 
         private static PlayableViewer _instance;
 
+        internal static bool HasShortcutFocus => _instance != null && (_instance.IsVisible || _instance.WasVisible);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
@@ -137,15 +139,12 @@ namespace Cgs.CardGameView.Viewer
         private bool _isVisible;
         public bool WasVisible { get; private set; }
 
-        private bool IsBlocked => !IsVisible || SelectedPlayable == null
-                                             || CardGameManager.Instance.ModalCanvas != null
-                                             || dieValueInputField.isFocused || dieMaxInputField.isFocused
-                                             || EventSystem.current.currentSelectedGameObject ==
-                                             dieValueInputField.gameObject
-                                             || EventSystem.current.currentSelectedGameObject ==
-                                             dieMaxInputField.gameObject
-                                             || EventSystem.current.currentSelectedGameObject ==
-                                             counterValueInputField.gameObject || counterValueInputField.isFocused;
+        internal bool IsBlocked => !IsVisible || SelectedPlayable == null || CardGameManager.CurrentModal != null ||
+                                   IsEditing(dieValueInputField) || IsEditing(dieMaxInputField) ||
+                                   IsEditing(counterValueInputField);
+
+        private static bool IsEditing(InputField field) => field.isFocused ||
+            EventSystem.current != null && EventSystem.current.currentSelectedGameObject == field.gameObject;
 
         private InputAction _pageAction;
         private ActionPanelViewportFit _dieViewportFit;

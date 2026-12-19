@@ -36,7 +36,9 @@ class PreviewLaneTest < Minitest::Test
     @values = {
       'APPSTORE_KEY_ID' => 'test-key', 'APPSTORE_ISSUER_ID' => 'test-issuer',
       'APPSTORE_P8' => 'test-key-content', 'IOS_BUNDLE_ID' => 'test.bundle',
-      'IOS_IPA_PATH' => 'build/ios-package/CardGameSimulator.ipa'
+      'IOS_IPA_PATH' => 'build/ios-package/CardGameSimulator.ipa',
+      'MAC_BUILD_PATH' => '/build/StandaloneOSX', 'PROJECT_NAME' => 'Card Game Simulator',
+      'MAC_BUNDLE_ID' => 'test.mac'
     }
     @original = @values.to_h { |key, _| [key, ENV[key]] }
     @values.each { |key, value| ENV[key] = value }
@@ -60,5 +62,16 @@ class PreviewLaneTest < Minitest::Test
     fixture = PreviewLaneFixture.new
     assert_raises(KeyError) { fixture.lanes.fetch([:ios, :upload_beta]).call }
     assert_empty fixture.uploads
+  end
+
+  def test_mac_upload_uses_signed_installer
+    fixture = PreviewLaneFixture.new
+    fixture.lanes.fetch([:mac, :upload_beta]).call
+    assert_equal 1, fixture.uploads.length
+    upload = fixture.uploads.first
+    assert_equal '/build/StandaloneOSX/Card Game Simulator.pkg', upload[:pkg]
+    assert_equal 'osx', upload[:app_platform]
+    assert_equal 'test.mac', upload[:app_identifier]
+    assert_equal true, upload[:skip_waiting_for_build_processing]
   end
 end

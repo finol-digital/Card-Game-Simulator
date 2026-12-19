@@ -111,6 +111,36 @@ end
 
 platform :mac do
 
+  lane :prepare_signing do
+    setup_ci
+    bundle_id = ENV.fetch('MAC_BUNDLE_ID')
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch('APPSTORE_KEY_ID'), issuer_id: ENV.fetch('APPSTORE_ISSUER_ID'),
+      key_content: ENV.fetch('APPSTORE_P8')
+    )
+    match(
+      type: 'appstore', platform: 'macos', app_identifier: bundle_id,
+      api_key: api_key, git_url: "git@github.com:#{ENV.fetch('MATCH_REPOSITORY')}.git",
+      additional_cert_types: ['mac_installer_distribution'], readonly: false,
+      git_full_name: 'github-actions[bot]', git_user_email: '41898282+github-actions[bot]@users.noreply.github.com',
+      renew_expired_certs: true
+    )
+    profile = ENV.fetch("sigh_#{bundle_id}_appstore_macos_profile-path")
+    FileUtils.cp(profile, File.join(ENV.fetch('MAC_BUILD_PATH'), 'StandaloneOSX.app/Contents/embedded.provisionprofile'))
+  end
+
+  lane :upload_beta do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch('APPSTORE_KEY_ID'), issuer_id: ENV.fetch('APPSTORE_ISSUER_ID'),
+      key_content: ENV.fetch('APPSTORE_P8')
+    )
+    upload_to_testflight(
+      api_key: api_key, app_identifier: ENV.fetch('MAC_BUNDLE_ID'), app_platform: 'osx',
+      pkg: File.join(ENV.fetch('MAC_BUILD_PATH'), "#{ENV.fetch('PROJECT_NAME')}.pkg"),
+      skip_waiting_for_build_processing: true
+    )
+  end
+
   desc "Hack so that Apple doesn't reject the mac build due to a mistake in versioning" 
   lane :fixversion do
     update_plist(

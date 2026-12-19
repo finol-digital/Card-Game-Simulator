@@ -425,13 +425,14 @@ jobs:
           if-no-files-found: error
 
 
-  buildWithMac:
+  buildMacUnsigned:
     name: Build for StandaloneOSX
     runs-on: macos-15
     needs: prepare
     if: needs.prepare.outputs.run == 'true' && (needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'release') || contains(github.event.inputs.workflow_mode, 'Steam') || contains(github.event.inputs.workflow_mode, 'Standalone'))
     outputs:
       buildVersion: ${{ steps.buildStep.outputs.buildVersion }}
+      artifactId: ${{ steps.unsigned.outputs.artifact-id }}
     timeout-minutes: 180
     steps:
       - name: Checkout Repository
@@ -472,34 +473,100 @@ jobs:
           targetPlatform: StandaloneOSX
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           cacheUnityInstallationOnMac: true
-      - name: Fix File Permissions and Code-Sign
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_TEAM_NAME: ${{ secrets.APPLE_TEAM_NAME }}
-          APPLE_APPLICATION_CERTIFICATE: ${{ secrets.APPLE_APPLICATION_CERTIFICATE }}
-          APPLE_APPLICATION_PASSWORD: ${{ secrets.APPLE_APPLICATION_PASSWORD }}
-          APPLE_DISTRIBUTION_CERTIFICATE: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE }}
-          APPLE_DISTRIBUTION_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_PASSWORD }}
-          APPLE_INSTALLER_CERTIFICATE: ${{ secrets.APPLE_INSTALLER_CERTIFICATE }}
-          APPLE_INSTALLER_PASSWORD: ${{ secrets.APPLE_INSTALLER_PASSWORD }}
-          MAC_APP_BUNDLE_PATHS: Contents/PlugIns/StandaloneFileBrowser.bundle
-          MAC_BUILD_PATH: ${{ format('{0}/build/StandaloneOSX', github.workspace) }}
-          PROJECT_NAME: Card Game Simulator
+      - name: Preserve unsigned app permissions and symlinks
+        run: tar -C build/StandaloneOSX -cf unsigned-mac.tar StandaloneOSX.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: unsigned
+        with:
+          name: unsigned-mac-${{ github.run_attempt }}
+          path: unsigned-mac.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  buildWithMac:
+    name: Sign and package StandaloneOSX
+    runs-on: macos-15
+    needs: [prepare, tests, lint, buildMacUnsigned]
+    if: needs.prepare.outputs.run == 'true' && (github.event_name != 'pull_request' || (github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository))
+    outputs:
+      buildVersion: ${{ needs.buildMacUnsigned.outputs.buildVersion }}
+    steps:
+      - name: Checkout pinned Mac signing tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 2ab6b75e9b85f5b158cd3d4228f9223e52b3a863
+          persist-credentials: false
+          path: signing
+      - name: Install pinned signing dependencies
+        working-directory: signing
         run: |
           bundle config set deployment true
           bundle install
+      - name: Verify preview before accessing Match
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./signing/tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
+      - name: Provision Mac signing identities before receiving build inputs
+        working-directory: signing
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_TEAM_NAME: ${{ secrets.APPLE_TEAM_NAME }}
+          APPLE_DEVELOPER_EMAIL: ${{ secrets.APPLE_DEVELOPER_EMAIL }}
+          MATCH_REPOSITORY: ${{ secrets.MATCH_REPOSITORY }}
+          MATCH_DEPLOY_KEY: ${{ secrets.MATCH_DEPLOY_KEY }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          MAC_BUNDLE_ID: com.finoldigital.CardGameSimulator
+          MAC_BUILD_PATH: ${{ runner.temp }}/provisioning
+        run: |
+          mkdir -p "$MAC_BUILD_PATH/StandaloneOSX.app/Contents"
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k' EXIT
+          ssh-add - <<< "${MATCH_DEPLOY_KEY}"
+          bundle exec fastlane mac prepare_signing
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.buildMacUnsigned.outputs.artifactId }}
+          path: ${{ runner.temp }}/unsigned
+          merge-multiple: true
+      - name: Sign the app and build the installer
+        working-directory: signing
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_TEAM_NAME: ${{ secrets.APPLE_TEAM_NAME }}
+          MAC_BUNDLE_ID: com.finoldigital.CardGameSimulator
+          MAC_BUILD_PATH: ${{ format('{0}/build/StandaloneOSX', github.workspace) }}
+          PROJECT_NAME: Card Game Simulator
+        run: |
+          mkdir -p "$MAC_BUILD_PATH"
+          tar -C "$MAC_BUILD_PATH" -xf "$RUNNER_TEMP/unsigned/unsigned-mac.tar" StandaloneOSX.app
+          cp "$RUNNER_TEMP/provisioning/StandaloneOSX.app/Contents/embedded.provisionprofile" "$MAC_BUILD_PATH/StandaloneOSX.app/Contents/"
           bundle exec fastlane mac fixversion
-          find $MAC_BUILD_PATH -type f -name "**.sh" -exec chmod +x {} \;
-          chmod +x fastlane/sign-mac-build.sh
           ./fastlane/sign-mac-build.sh
+      - name: Checkout source revision for provenance only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: source
+          persist-credentials: false
+          sparse-checkout: |
+            /AGENTS.md
+          sparse-checkout-cone-mode: false
       - name: Record artifact provenance
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
-        uses: ./.github/actions/artifact-provenance
+        uses: ./signing/.github/actions/artifact-provenance
+        env:
+          GIT_DIR: ${{ github.workspace }}/source/.git
         with:
           mode: write
           artifact: cgs-StandaloneOSX
           target: StandaloneOSX
-          version: ${{ steps.buildStep.outputs.buildVersion }}
+          version: ${{ needs.buildMacUnsigned.outputs.buildVersion }}
       - name: Upload Build
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -508,12 +575,14 @@ jobs:
           path: build/StandaloneOSX
       - name: Record artifact provenance
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
-        uses: ./.github/actions/artifact-provenance
+        uses: ./signing/.github/actions/artifact-provenance
+        env:
+          GIT_DIR: ${{ github.workspace }}/source/.git
         with:
           mode: write
           artifact: Card Game Simulator.app
           target: StandaloneOSX
-          version: ${{ steps.buildStep.outputs.buildVersion }}
+          version: ${{ needs.buildMacUnsigned.outputs.buildVersion }}
       - name: Upload App
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: needs.prepare.outputs.isPr == 'true' || github.event.action == 'published' || contains(github.event.inputs.workflow_mode, 'StandaloneOSX') || contains(github.event.inputs.workflow_mode, 'Steam')
@@ -528,12 +597,14 @@ jobs:
           filename: cgs-StandaloneOSX.zip
       - name: Record artifact provenance
         if: github.event.action == 'published'
-        uses: ./.github/actions/artifact-provenance
+        uses: ./signing/.github/actions/artifact-provenance
+        env:
+          GIT_DIR: ${{ github.workspace }}/source/.git
         with:
           mode: write
           artifact: release-cgs-StandaloneOSX.zip
           target: StandaloneOSX
-          version: ${{ steps.buildStep.outputs.buildVersion }}
+          version: ${{ needs.buildMacUnsigned.outputs.buildVersion }}
       - name: Stage release archive
         if: github.event.action == 'published'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1036,6 +1107,52 @@ jobs:
           channelId: live
           projectId: card-game-simulator
           entryPoint: firebase
+
+  deployToMacTestFlight:
+    name: Deploy to macOS TestFlight
+    concurrency:
+      group: unity-deployToMacTestFlight-preview
+      cancel-in-progress: false
+    runs-on: macos-15
+    needs: [tests, lint, buildWithMac]
+    if: github.event_name == 'pull_request' && needs.tests.outputs.isPr == 'true'
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 2ab6b75e9b85f5b158cd3d4228f9223e52b3a863
+          persist-credentials: false
+      - name: Download StandaloneOSX Artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cgs-StandaloneOSX
+          path: build/StandaloneOSX
+      - name: Verify artifact provenance
+        uses: ./.github/actions/artifact-provenance
+        with:
+          mode: verify
+          artifact: cgs-StandaloneOSX
+          target: StandaloneOSX
+          version: ${{ needs.buildWithMac.outputs.buildVersion }}
+      - name: Install Fastlane
+        run: |
+          bundle config set deployment true
+          bundle install
+      - name: Verify preview is still current
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
+            await verifyCurrentPreview({ github, context, core });
+      - name: Upload macOS TestFlight package
+        env:
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          MAC_BUILD_PATH: ${{ format('{0}/build/StandaloneOSX', github.workspace) }}
+          MAC_BUNDLE_ID: com.finoldigital.CardGameSimulator
+          PROJECT_NAME: Card Game Simulator
+        run: bundle exec fastlane mac upload_beta
 
   deployToMacAppStore:
     name: Deploy to the Mac App Store

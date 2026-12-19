@@ -260,6 +260,78 @@ namespace Tests.PlayMode
                 "A selection outside the panel's vertical range must not displace the actions.");
         }
 
+        private static ToolTip CreateShortcut(Transform parent, string action = Tags.PlayerCancel)
+        {
+            var button = new GameObject("Shortcut", typeof(RectTransform));
+            button.transform.SetParent(parent, false);
+            var tip = button.AddComponent<ToolTip>();
+            using var serialized = new SerializedObject(tip);
+            serialized.FindProperty("tooltipPrefab").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Components/ToolTip.prefab");
+            serialized.FindProperty("tooltip").stringValue = "Close";
+            serialized.FindProperty("inputActionId").stringValue = action;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return tip;
+        }
+
+        private static string Content(ToolTip tip) => (string)typeof(ToolTip)
+            .GetProperty("TooltipTextContent", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(tip);
+
+        [Test]
+        public void OnlyTopModalShowsShortcuts()
+        {
+            var instance = typeof(CardGameManager).GetProperty(nameof(CardGameManager.Instance));
+            var previous = typeof(CardGameManager).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(null);
+            var managerObject = new GameObject("Manager");
+            managerObject.SetActive(false);
+            var manager = managerObject.AddComponent<CardGameManager>();
+            try
+            {
+                instance.SetValue(null, manager);
+                var scene = CreateShortcut(_container.transform);
+                var settings = CreateShortcut(_container.transform, Tags.SettingsToolTips);
+                var lower = new GameObject("Lower", typeof(Canvas)).GetComponent<Canvas>();
+                var upper = new GameObject("Upper", typeof(Canvas)).GetComponent<Canvas>();
+                lower.transform.SetParent(_container.transform);
+                upper.transform.SetParent(_container.transform);
+                upper.sortingOrder = 1;
+                var lowerTip = CreateShortcut(lower.transform);
+                var upperTip = CreateShortcut(upper.transform);
+                var binding = Content(scene);
+                Assert.IsNotEmpty(binding);
+                manager.ModalCanvases.Add(lower);
+                manager.ModalCanvases.Add(upper);
+                Assert.IsEmpty(Content(scene));
+                Assert.IsNotEmpty(Content(settings));
+                Assert.IsEmpty(Content(lowerTip));
+                Assert.AreEqual(binding, Content(upperTip));
+                scene.OnPointerEnter(null);
+                Assert.AreEqual("Close", Content(scene));
+                upper.gameObject.SetActive(false);
+                Assert.AreEqual(binding, Content(lowerTip));
+                var menu = lower.gameObject.AddComponent<PlaySettingsMenu>();
+                var field = new GameObject("Faces", typeof(RectTransform));
+                field.transform.SetParent(lower.transform, false);
+                var input = field.AddComponent<UnityEngine.UI.InputField>();
+                using var serialized = new SerializedObject(menu);
+                serialized.FindProperty("dieFaceCountInputField").objectReferenceValue = input;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EventSystem.current.SetSelectedGameObject(field);
+                Assert.IsFalse(input.isFocused);
+                Assert.IsEmpty(Content(lowerTip));
+                EventSystem.current.SetSelectedGameObject(null);
+                Assert.AreEqual(binding, Content(lowerTip));
+                lower.gameObject.SetActive(false);
+                Assert.AreEqual($"Close\n{binding}", Content(scene));
+            }
+            finally
+            {
+                instance.SetValue(null, previous);
+                Object.DestroyImmediate(managerObject);
+            }
+        }
+
         [UnityTest]
         public IEnumerator ViewerSelectionsMoveTheirActionPanels()
         {
@@ -276,10 +348,24 @@ namespace Tests.PlayMode
                 currentGameProperty.SetValue(null, testGame);
                 testGame.Add(card, false);
                 PlaySettings.ShowActionsMenu = true;
+                var sceneTip = CreateShortcut(_container.transform);
+                var dockedTip = CreateShortcut(_container.transform, Tags.ViewerSelectNext);
+                var moreTip = CreateShortcut(_container.transform, Tags.ViewerMore);
+                var previousPage = CreateShortcut(_container.transform, Tags.CardsPagePrevious);
+                var nextPage = CreateShortcut(_container.transform, Tags.CardsPageNext);
+                var edit = CreateShortcut(_container.transform, Tags.CardsEdit);
+                edit.gameObject.AddComponent<Cgs.Cards.CardEditorManager>().enabled = false;
+                var delete = CreateShortcut(_container.transform, Tags.PlayerDelete);
+                delete.gameObject.AddComponent<Cgs.Cards.CardDeletionManager>().enabled = false;
+                var binding = Content(sceneTip);
+                Assert.IsNotEmpty(binding);
                 foreach (var isCard in new[] { true, false })
                 {
                     _container.SetActive(false);
                     var viewer = CreateViewer(isCard ? "Card Viewer" : "Playable Viewer", true);
+                    var viewerTip = CreateShortcut(viewer.transform);
+                    var rollTip = isCard ? null : CreateShortcut(viewer.transform, Tags.PlayerSubmit);
+                    var zoomViewer = isCard ? null : CreateViewer("Card Viewer", true);
                     var viewport = (RectTransform)viewer.transform;
                     viewport.sizeDelta = new Vector2(3200, 1800);
                     var panelName = isCard ? "Card Action Panel" : "Die Action Panel";
@@ -327,16 +413,56 @@ namespace Tests.PlayMode
                     }
 
                     yield return null;
+                    Assert.IsEmpty(Content(sceneTip));
+                    if (isCard)
+                    {
+                        Assert.IsNotEmpty(Content(dockedTip));
+                        Assert.IsNotEmpty(Content(moreTip));
+                        Assert.IsNotEmpty(Content(previousPage));
+                        Assert.IsNotEmpty(Content(nextPage));
+                        Assert.IsNotEmpty(Content(edit));
+                        Assert.IsNotEmpty(Content(delete));
+                    }
+                    Assert.AreEqual(binding, Content(viewerTip));
+                    if (!isCard)
+                    {
+                        zoomViewer.SetActive(true);
+                        var cardViewer = zoomViewer.GetComponent<CardViewer>();
+                        Assert.AreSame(cardViewer, CardViewer.Instance);
+                        cardViewer.Zoom = true;
+                        Assert.IsTrue(CardViewer.IsZoomed);
+                        Assert.IsNotEmpty(Content(rollTip));
+                        Assert.IsEmpty(Content(sceneTip));
+                        Object.DestroyImmediate(zoomViewer);
+                        using var serialized = new SerializedObject(PlayableViewer.Instance);
+                        var field = (UnityEngine.UI.InputField)serialized.FindProperty("dieValueInputField")
+                            .objectReferenceValue;
+                        field.enabled = false;
+                        EventSystem.current.SetSelectedGameObject(field.gameObject);
+                        Assert.IsFalse(field.isFocused);
+                        Assert.IsEmpty(Content(viewerTip));
+                        EventSystem.current.SetSelectedGameObject(null);
+                        Assert.AreEqual(binding, Content(viewerTip));
+                    }
                     Assert.IsTrue(panel.GetComponent<CanvasGroup>().interactable);
                     Assert.AreEqual(1, panel.GetComponent<CanvasGroup>().alpha);
                     AssertClearOfSelection(viewport, panel, visual);
                     Assert.AreNotEqual(preferred.x, panel.anchoredPosition.x);
                     if (isCard)
+                    {
+                        CardViewer.Instance.IsVisible = false;
+                        Assert.IsFalse(CardViewer.WasShown);
+                        Assert.IsNotEmpty(Content(edit));
+                        Assert.IsNotEmpty(Content(delete));
                         CardViewer.Instance.SelectedCardModel = null;
+                        Assert.IsEmpty(Content(edit));
+                        Assert.IsEmpty(Content(delete));
+                    }
                     else
                         PlayableViewer.Instance.SelectedPlayable = null;
                     yield return null;
                     Assert.IsFalse(panel.GetComponent<CanvasGroup>().interactable);
+                    Assert.AreEqual(binding, Content(sceneTip));
                     Assert.AreEqual(preferred.x, panel.anchoredPosition.x, 0.1f);
                     Object.DestroyImmediate(viewer);
                 }

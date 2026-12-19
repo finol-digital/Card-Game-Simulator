@@ -3,8 +3,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using System.Globalization;
+using Cgs.CardGameView.Viewer;
+using Cgs.Cards;
 using Cgs.Localization;
 using Cgs.Menu;
+using Cgs.Play;
+using Cgs.Play.Drawer;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -41,6 +46,9 @@ namespace Cgs.UI
         private Text _toolTipText;
 
         private bool _isOver;
+        private bool _isCardViewerSizeControl;
+        private bool _requiresSelectedCard;
+        private Scoreboard _scoreboard;
         private readonly Vector3[] _boundsCorners = new Vector3[4];
         private string _previousContent;
         private string _localizedTooltip;
@@ -70,11 +78,50 @@ namespace Cgs.UI
             }
         }
 
+        private bool IsShortcutBlocked()
+        {
+            if (inputActionId is Tags.SettingsToolTips or Tags.SettingsPreviewMouseOver
+                or Tags.SettingsHideReprints or Tags.SettingsDeveloperMode)
+                return false;
+
+            if (_scoreboard != null)
+                return _scoreboard.IsBlocked;
+
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected != null && (selected.TryGetComponent<InputField>(out var field) && field.isFocused ||
+                                     selected.TryGetComponent<TMP_InputField>(out var tmpField) && tmpField.isFocused))
+                return true;
+
+            var modal = CardGameManager.CurrentModal;
+            if (modal != null)
+                return !transform.IsChildOf(modal.transform) ||
+                       modal.TryGetComponent<PlaySettingsMenu>(out var settings) && settings.IsBlocked;
+
+            if (_requiresSelectedCard)
+            {
+                var viewer = CardViewer.Existing;
+                return viewer == null || viewer.SelectedCardModel == null;
+            }
+
+            var playableFocused = PlayableViewer.HasShortcutFocus;
+            if (playableFocused && transform.IsChildOf(PlayableViewer.Existing.transform))
+                return PlayableViewer.Existing.IsBlocked;
+
+            if (CardViewer.HasShortcutFocus)
+            {
+                if (inputActionId is Tags.CardsPagePrevious or Tags.CardsPageNext or Tags.ViewerSelectPrevious
+                    or Tags.ViewerSelectNext or Tags.ViewerZoom || _isCardViewerSizeControl)
+                    return false;
+                return !transform.IsChildOf(CardViewer.Existing.transform);
+            }
+            return playableFocused;
+        }
+
         private string InputActionBinding
         {
             get
             {
-                if (string.IsNullOrEmpty(inputActionId))
+                if (string.IsNullOrEmpty(inputActionId) || IsShortcutBlocked())
                     return string.Empty;
 
                 var inputAction = InputSystem.actions.FindAction(inputActionId);
@@ -93,6 +140,13 @@ namespace Cgs.UI
 
         protected void Awake()
         {
+            if (inputActionId is Tags.PlayGameAdd or Tags.PlayGameSub)
+                _scoreboard = GetComponentInParent<Scoreboard>();
+            _requiresSelectedCard = inputActionId == Tags.CardsEdit && GetComponentInParent<CardEditorManager>() != null ||
+                                    inputActionId == Tags.PlayerDelete && GetComponentInParent<CardDeletionManager>() != null;
+            _isCardViewerSizeControl = inputActionId is Tags.ViewerMore or Tags.ViewerLess &&
+                                       GetComponentInParent<CardDrawer>() == null &&
+                                       GetComponentInParent<PlayableViewer>() == null;
             ToolTipCanvasGroup.interactable = false;
             ToolTipCanvasGroup.blocksRaycasts = false;
             ToolTipCanvasGroup.alpha = 0; // Initially invisible
