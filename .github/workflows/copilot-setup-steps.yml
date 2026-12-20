@@ -25,8 +25,17 @@ jobs:
         with:
           large-packages: false
       - name: Install Unity CLI
+        env:
+          # Update both values from Unity's release manifest for linux-x64.
+          UNITY_CLI_VERSION: '1.4.0'
+          UNITY_CLI_SHA256: 1999af4083c9b226e5d7d55e3c11e4532f4878271516ce033fdf876c04247d91
         run: |
-          curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh | UNITY_CLI_CHANNEL=beta bash
+          binary="$RUNNER_TEMP/unity-linux-x64"
+          curl --proto '=https' --proto-redir '=https' -fsSL \
+            "https://public-cdn.cloud.unity3d.com/hub/prod/cli/$UNITY_CLI_VERSION/unity-linux-x64" -o "$binary"
+          echo "$UNITY_CLI_SHA256  $binary" | sha256sum -c -
+          mkdir -p "$HOME/.unity/bin"
+          install -m 755 "$binary" "$HOME/.unity/bin/unity"
           echo "$HOME/.unity/bin" >> "$GITHUB_PATH"
       - name: Verify Unity CLI
         run: unity --version

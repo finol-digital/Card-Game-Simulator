@@ -12,15 +12,15 @@ function Invoke-MsStoreWithRetry {
   for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
     if ($attempt -gt 1) {
       $delaySeconds = 30 * ($attempt - 1)
-      Write-Host "Waiting $delaySeconds seconds before attempt $attempt of $MaxAttempts for $Name..."
+      Write-Information -InformationAction Continue -MessageData "Waiting $delaySeconds seconds before attempt $attempt of $MaxAttempts for $Name..."
       Start-Sleep -Seconds $delaySeconds
     }
     $output = & $Action
     if ($LASTEXITCODE -eq 0) {
       return $output
     }
-    Write-Host "::warning::$Name failed with exit code $LASTEXITCODE (attempt $attempt of $MaxAttempts). Output: $($output | Out-String)"
+    Write-Information -InformationAction Continue -MessageData "::warning::$Name failed with exit code $LASTEXITCODE (attempt $attempt of $MaxAttempts). Output: $($output | Out-String)"
   }
-  Write-Host "::error::$Name failed after $MaxAttempts attempts."
+  Write-Information -InformationAction Continue -MessageData "::error::$Name failed after $MaxAttempts attempts."
   exit 1
 }

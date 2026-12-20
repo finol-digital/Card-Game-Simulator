@@ -55,6 +55,16 @@ def check(records: list[stats.RunRecord], thresholds: dict[str, float]) -> tuple
     return passed, lines
 
 
+def print_failure_log(records, log_path) -> None:
+    failed = next((index for index, record in enumerate(records, 1) if not record.ok), None)
+    if failed is not None:
+        # The player's own log usually says why a run failed
+        log = log_path(failed)
+        tail = log.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log.exists() else []
+        print(f"--- end of the player log for run {failed} ({log}) ---")
+        print("\n".join(tail) if tail else "(no log was written)")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--player", required=True, help="Path to the standalone Linux player executable")
@@ -100,13 +110,7 @@ def main() -> int:
     for line in lines:
         print(line)
     print("PASS" if passed else "FAIL")
-    failed = next((index for index, record in enumerate(records, 1) if not record.ok), None)
-    if failed is not None:
-        # The player's own log usually says why a run failed
-        log = log_path(failed)
-        tail = log.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log.exists() else []
-        print(f"--- end of the player log for run {failed} ({log}) ---")
-        print("\n".join(tail) if tail else "(no log was written)")
+    print_failure_log(records, log_path)
     if args.keep_data:
         print(f"data and logs kept in {data_dir}", file=sys.stderr)
     else:

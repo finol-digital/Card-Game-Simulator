@@ -59,6 +59,26 @@ def run_once_bounded(args, run_index: int) -> stats.RunRecord:
         return stats.RunRecord(str(run_index), False, f"adb:{type(error).__name__}")
 
 
+def read_logcat(lines, fully_drawn, deadline):
+    fully_drawn_ms = None
+    result = None
+    while result is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            line = lines.get(timeout=min(remaining, 0.5))
+        except queue.Empty:
+            continue
+        match = fully_drawn.search(line)
+        if match:
+            fully_drawn_ms = int(match.group(1) or 0) * 1000 + int(match.group(2))
+        index = line.find(RESULT_TAG)
+        if index >= 0:
+            result = stats.parse_result(line[index + len(RESULT_TAG):])
+    return result, fully_drawn_ms
+
+
 def run_once(args, run_index: int) -> stats.RunRecord:
     run_id = str(run_index)
     package = args.package
@@ -76,11 +96,8 @@ def run_once(args, run_index: int) -> stats.RunRecord:
     else:
         # The minimal reference app always benchmarks and has no deep links
         start = adb(args, "shell", "am", "start", "-W", "-n", f"{package}/{REFERENCE_ACTIVITY}", check=False)
-    fully_drawn = fully_drawn_pattern(package)
     total_time = re.search(r"TotalTime: (\d+)", start.stdout or "")
 
-    fully_drawn_ms = None
-    result = None
     deadline = time.monotonic() + args.timeout
     logcat = subprocess.Popen(["adb", *(["-s", args.serial] if args.serial else []), "logcat", "-v", "brief"],
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -88,20 +105,7 @@ def run_once(args, run_index: int) -> stats.RunRecord:
     lines: queue.Queue = queue.Queue()
     threading.Thread(target=lambda: [lines.put(line) for line in logcat.stdout], daemon=True).start()
     try:
-        while result is None:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
-            try:
-                line = lines.get(timeout=min(remaining, 0.5))
-            except queue.Empty:
-                continue
-            match = fully_drawn.search(line)
-            if match:
-                fully_drawn_ms = int(match.group(1) or 0) * 1000 + int(match.group(2))
-            index = line.find(RESULT_TAG)
-            if index >= 0:
-                result = stats.parse_result(line[index + len(RESULT_TAG):])
+        result, fully_drawn_ms = read_logcat(lines, fully_drawn_pattern(package), deadline)
     finally:
         logcat.kill()
         try:
@@ -109,9 +113,14 @@ def run_once(args, run_index: int) -> stats.RunRecord:
         except subprocess.TimeoutExpired:
             pass
 
+    first_frame_ms = float(total_time.group(1)) if total_time else None
+    return to_record(run_id, result, first_frame_ms, fully_drawn_ms)
+
+
+def to_record(run_id, result, first_frame_ms, fully_drawn_ms) -> stats.RunRecord:
     if result is None:
         return stats.RunRecord(run_id, False, "noResult",
-                               {"launchToFirstFrameMs": float(total_time.group(1)) if total_time else None})
+                               {"launchToFirstFrameMs": first_frame_ms})
 
     launch, play = result.get("launch"), result.get("play")
     menu = stats.milestone(launch, "mainMenuInteractive")
@@ -121,7 +130,7 @@ def run_once(args, run_index: int) -> stats.RunRecord:
     if fully_drawn_ms is None:
         flags.append("noFullyDrawn")
     intervals = {
-        "launchToFirstFrameMs": float(total_time.group(1)) if total_time else None,
+        "launchToFirstFrameMs": first_frame_ms,
         "launchToMenuMs": fully_drawn_ms,
         "launchToActionMs": None if fully_drawn_ms is None or menu is None or action is None
         else fully_drawn_ms + (action - menu),
@@ -130,10 +139,12 @@ def run_once(args, run_index: int) -> stats.RunRecord:
         "processStartToMenuMs": None if launch is None or launch.get("processStartOffsetMs") is None
         or menu is None else launch["processStartOffsetMs"] + menu,
     }
-    ok = result.get("outcome") == "ok" and fully_drawn_ms is not None
-    failure = None if ok else ("noFullyDrawn" if result.get("outcome") == "ok"
-                               else result.get("failedMilestone") or "failed")
-    return stats.RunRecord(run_id, ok, failure, intervals, flags)
+    failure = None
+    if result.get("outcome") != "ok":
+        failure = result.get("failedMilestone") or "failed"
+    elif fully_drawn_ms is None:
+        failure = "noFullyDrawn"
+    return stats.RunRecord(run_id, failure is None, failure, intervals, flags)
 
 
 def main() -> int:

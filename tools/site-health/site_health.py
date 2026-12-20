@@ -190,8 +190,23 @@ class CloudflareDns:
         self.api.request("PATCH", f"{self.path}/{record_id}", {"proxied": proxied, "ttl": ttl})
 
 
+CERTIFICATE_TITLE = "GitHub Pages certificate"
 HEALTH_FIELDS = ("is_proxied", "is_cloudflare_ip", "is_pointed_to_github_pages_ip", "is_cname_to_github_user_domain",
                  "is_https_eligible", "caa_error", "reason")
+
+
+def _https_eligible(health, log) -> bool:
+    if not health:
+        log("GitHub is still running its DNS check")
+        return False
+    # The certificate covers www and the bare domain, so both must be reported and eligible.
+    domains = [health.get(key) for key in ("domain", "alt_domain")]
+    for domain in filter(None, domains):
+        log(f"GitHub DNS check for {domain.get('host')}: "
+            + ", ".join(f"{field}={domain.get(field)}" for field in HEALTH_FIELDS))
+    if not health.get("alt_domain"):
+        log("GitHub's DNS check did not report the alternate domain yet")
+    return all(domain and domain.get("is_https_eligible") for domain in domains)
 
 
 def wait_until_https_eligible(pages: GitHubPages, log: Callable[[str], None], sleep: Callable[[float], None],
@@ -199,23 +214,49 @@ def wait_until_https_eligible(pages: GitHubPages, log: Callable[[str], None], sl
     """Wait until GitHub's own DNS check says it can issue a certificate for the domain and its alternate."""
     deadline = clock() + DNS_CHECK_TIMEOUT_SECONDS
     while True:
-        health = pages.health()
-        if health:
-            # The certificate covers www and the bare domain, so both must be reported and eligible.
-            domains = [health.get(key) for key in ("domain", "alt_domain")]
-            for domain in filter(None, domains):
-                log(f"GitHub DNS check for {domain.get('host')}: "
-                    + ", ".join(f"{field}={domain.get(field)}" for field in HEALTH_FIELDS))
-            if not health.get("alt_domain"):
-                log("GitHub's DNS check did not report the alternate domain yet")
-            if all(domain and domain.get("is_https_eligible") for domain in domains):
-                return
-        else:
-            log("GitHub is still running its DNS check")
+        if _https_eligible(pages.health(), log):
+            return
         if clock() >= deadline:
             raise ApiError(f"GitHub's DNS check did not find the domain eligible for HTTPS after "
                            f"{DNS_CHECK_TIMEOUT_SECONDS // 60} minutes")
         sleep(POLL_SECONDS)
+
+
+def _wait_for_certificate(pages, old_expiry, log, wait, clock, check_deadline) -> None:
+    deadline = clock() + PROVISIONING_TIMEOUT_SECONDS
+    last_seen, restarted = None, False
+    while True:
+        check_deadline()
+        certificate = pages.get().get("https_certificate") or {}
+        check_deadline()
+        state, expiry = certificate.get("state"), certificate.get("expires_at") or ""
+        if (state, expiry) != last_seen:
+            log(f"Certificate state: {state}, expires {expiry or 'unknown'}")
+            last_seen = (state, expiry)
+        if state == HEALTHY_CERTIFICATE_STATE and expiry > old_expiry:
+            log("GitHub Pages has a new certificate")
+            break
+        # GitHub can keep reporting the old failed state for a long time before provisioning starts (it says
+        # HTTPS can take up to an hour), so a failed state only ends the wait once provisioning has restarted.
+        if state not in FAILED_CERTIFICATE_STATES:
+            restarted = True
+        elif restarted:
+            raise ApiError(f"certificate provisioning failed with state {state!r}: "
+                           f"{certificate.get('description')}")
+        if clock() >= deadline:
+            raise ApiError(f"no new certificate after {PROVISIONING_TIMEOUT_SECONDS // 60} minutes "
+                           f"(state {state!r})")
+        wait(POLL_SECONDS)
+
+
+def _restore_proxies(dns, proxied, log, sleep) -> None:
+    for record in proxied:
+        log(f"Restoring the Cloudflare proxy for {record['type']} {record['name']}")
+        dns.update(record["id"], proxied=True, ttl=record.get("ttl", 1))
+    if proxied:
+        # Let resolvers drop GitHub's addresses before anything checks the site through Cloudflare again.
+        log(f"Waiting {2 * DNS_ONLY_TTL} seconds for the proxied records to be visible again")
+        sleep(2 * DNS_ONLY_TTL)
 
 
 def renew(pages: GitHubPages, dns: CloudflareDns, log: Callable[[str], None] = print,
@@ -267,30 +308,7 @@ def renew(pages: GitHubPages, dns: CloudflareDns, log: Callable[[str], None] = p
         pages.update(cname=cname)
         domain_removed = False
 
-        deadline = clock() + PROVISIONING_TIMEOUT_SECONDS
-        last_seen, restarted = None, False
-        while True:
-            check_deadline()
-            certificate = pages.get().get("https_certificate") or {}
-            check_deadline()
-            state, expiry = certificate.get("state"), certificate.get("expires_at") or ""
-            if (state, expiry) != last_seen:
-                log(f"Certificate state: {state}, expires {expiry or 'unknown'}")
-                last_seen = (state, expiry)
-            if state == HEALTHY_CERTIFICATE_STATE and expiry > old_expiry:
-                log("GitHub Pages has a new certificate")
-                break
-            # GitHub can keep reporting the old failed state for a long time before provisioning starts (it says
-            # HTTPS can take up to an hour), so a failed state only ends the wait once provisioning has restarted.
-            if state not in FAILED_CERTIFICATE_STATES:
-                restarted = True
-            elif restarted:
-                raise ApiError(f"certificate provisioning failed with state {state!r}: "
-                               f"{certificate.get('description')}")
-            if clock() >= deadline:
-                raise ApiError(f"no new certificate after {PROVISIONING_TIMEOUT_SECONDS // 60} minutes "
-                               f"(state {state!r})")
-            wait(POLL_SECONDS)
+        _wait_for_certificate(pages, old_expiry, log, wait, clock, check_deadline)
     finally:
         try:
             # After a removal, re-add the domain without first needing a GET to succeed.
@@ -298,13 +316,7 @@ def renew(pages: GitHubPages, dns: CloudflareDns, log: Callable[[str], None] = p
                 log(f"Restoring the custom domain {cname}")
                 pages.update(cname=cname)
         finally:
-            for record in proxied:
-                log(f"Restoring the Cloudflare proxy for {record['type']} {record['name']}")
-                dns.update(record["id"], proxied=True, ttl=record.get("ttl", 1))
-            if proxied:
-                # Let resolvers drop GitHub's addresses before anything checks the site through Cloudflare again.
-                log(f"Waiting {2 * DNS_ONLY_TTL} seconds for the proxied records to be visible again")
-                sleep(2 * DNS_ONLY_TTL)
+            _restore_proxies(dns, proxied, log, sleep)
 
 
 def _annotate(kind: str, title: str, message: str, github: bool) -> None:
@@ -325,6 +337,32 @@ def _set_output(name: str, value: str) -> None:
             output.write(f"{name}={value}\n")
 
 
+def _check_certificate(pages: GitHubPages, github: bool) -> int:
+    site = pages.get()
+    print(json.dumps(site.get("https_certificate"), indent=2))
+    today = datetime.date.today()
+    problem = certificate_problem(site, today)
+    force = os.environ.get("FORCE_RENEW", "").lower() == "true"
+    if force:
+        print(f"Renewing as requested: {problem}" if problem else
+              "The certificate is healthy, but renewal was requested.")
+    elif problem and renews_without_outage(site, today):
+        _annotate("warning", CERTIFICATE_TITLE, f"Renewing: {problem}", github)
+    elif problem:
+        # Visitors only see Cloudflare's certificate, so a failed origin certificate is not an outage. The website
+        # checks above still fail the run if the site itself breaks (for example error 526 under Full (strict)).
+        _annotate("warning", CERTIFICATE_TITLE,
+                  f"Not renewing automatically because the certificate is no longer valid: {problem.rstrip('.')}. "
+                  "Visitors are unaffected while Cloudflare's SSL mode is Full. "
+                  "See developer-docs/website-hosting.md.", github)
+        _set_output("renew", "false")
+        return 0
+    else:
+        print("The GitHub Pages certificate is healthy.")
+    _set_output("renew", "true" if problem or force else "false")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["check-site", "check-certificate", "renew"])
@@ -342,35 +380,13 @@ def main(argv: list[str] | None = None) -> int:
 
     pages = GitHubPages(args.repository, _require("GH_TOKEN"))
     if args.command == "check-certificate":
-        site = pages.get()
-        print(json.dumps(site.get("https_certificate"), indent=2))
-        today = datetime.date.today()
-        problem = certificate_problem(site, today)
-        force = os.environ.get("FORCE_RENEW", "").lower() == "true"
-        if force:
-            print(f"Renewing as requested: {problem}" if problem else
-                  "The certificate is healthy, but renewal was requested.")
-        elif problem and renews_without_outage(site, today):
-            _annotate("warning", "GitHub Pages certificate", f"Renewing: {problem}", args.github)
-        elif problem:
-            # Visitors only see Cloudflare's certificate, so a failed origin certificate is not an outage. The website
-            # checks above still fail the run if the site itself breaks (for example error 526 under Full (strict)).
-            _annotate("warning", "GitHub Pages certificate",
-                      f"Not renewing automatically because the certificate is no longer valid: {problem.rstrip('.')}. "
-                      "Visitors are unaffected while Cloudflare's SSL mode is Full. "
-                      "See developer-docs/website-hosting.md.", args.github)
-            _set_output("renew", "false")
-            return 0
-        else:
-            print("The GitHub Pages certificate is healthy.")
-        _set_output("renew", "true" if problem or force else "false")
-        return 0
+        return _check_certificate(pages, args.github)
 
     dns = CloudflareDns(_require("CLOUDFLARE_ZONE_ID"), _require("CLOUDFLARE_API_TOKEN"))
     try:
         renew(pages, dns)
     except ApiError as error:
-        _annotate("error", "GitHub Pages certificate", str(error), args.github)
+        _annotate("error", CERTIFICATE_TITLE, str(error), args.github)
         return 1
     return 0
 

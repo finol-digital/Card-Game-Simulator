@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { route, verifyCurrentPreview } = require('./preview-routing.cjs');
-function fixture(eventName, prs = [], pr) {
+function fixture(eventName, prs, pr) {
   const outputs = {};
   return {
     outputs,

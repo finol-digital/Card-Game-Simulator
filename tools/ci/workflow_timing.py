@@ -67,6 +67,18 @@ def library_cache_outcome(log):
     return 'unknown; no Library cache outcome in log'
 
 
+def job_cache_outcome(repo, job):
+    if not any(step['name'] == 'Cache Library' for step in job['steps']):
+        return 'not-applicable'
+    result = subprocess.run(
+        ['gh', 'api', f"repos/{repo}/actions/jobs/{job['id']}/logs"],
+        capture_output=True, text=True, encoding='utf-8', errors='replace',
+    )
+    if result.returncode:
+        return 'unavailable; log download failed'
+    return library_cache_outcome(result.stdout)
+
+
 def collect(repo, run_id, event_at=None, cache_logs=False):
     run = api(f'repos/{repo}/actions/runs/{run_id}')
     reports = []
@@ -84,15 +96,7 @@ def collect(repo, run_id, event_at=None, cache_logs=False):
         report = summarize(detail, jobs, event_at)
         if cache_logs:
             for job in report['jobs']:
-                if not any(s['name'] == 'Cache Library' for s in job['steps']):
-                    job['cache_outcome'] = 'not-applicable'
-                    continue
-                result = subprocess.run(
-                    ['gh', 'api', f"repos/{repo}/actions/jobs/{job['id']}/logs"],
-                    capture_output=True, text=True, encoding='utf-8', errors='replace',
-                )
-                job['cache_outcome'] = (library_cache_outcome(result.stdout) if result.returncode == 0
-                                        else 'unavailable; log download failed')
+                job['cache_outcome'] = job_cache_outcome(repo, job)
         reports.append(report)
     return reports
 

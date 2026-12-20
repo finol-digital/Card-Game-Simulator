@@ -212,6 +212,7 @@ class LinuxData:
         self.config = work_dir / "first-install-config"
 
     def save(self) -> None:
+        # Linux uses a separate config directory, so no player data needs backing up.
         pass
 
     def clear(self) -> None:

@@ -53,7 +53,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
 
@@ -484,6 +483,9 @@ jobs:
           retention-days: 1
 
   buildWithMac:
+    permissions:
+      contents: read
+      pull-requests: read
     name: Sign and package StandaloneOSX
     runs-on: macos-15
     needs: [prepare, tests, lint, buildMacUnsigned]
@@ -615,6 +617,9 @@ jobs:
 
 
   deployToAppleTest:
+    permissions:
+      contents: read
+      pull-requests: read
     concurrency:
       group: unity-deployToAppleTest-${{ github.event_name == 'release' && 'production' || 'preview' }}
       cancel-in-progress: false
@@ -764,6 +769,9 @@ jobs:
           bundle exec fastlane ios release
 
   deployToGooglePlayTest:
+    permissions:
+      contents: read
+      pull-requests: read
     concurrency:
       group: unity-deployToGooglePlayTest-${{ github.event_name == 'release' && 'production' || 'preview' }}
       cancel-in-progress: false
@@ -1109,6 +1117,9 @@ jobs:
           entryPoint: firebase
 
   deployToMacTestFlight:
+    permissions:
+      contents: read
+      pull-requests: read
     name: Deploy to macOS TestFlight
     concurrency:
       group: unity-deployToMacTestFlight-preview
@@ -1293,6 +1304,9 @@ jobs:
 
 
   deployToSteam:
+    permissions:
+      contents: read
+      pull-requests: read
     concurrency:
       group: unity-deployToSteam-${{ github.event_name == 'release' && 'production' || 'preview' }}
       cancel-in-progress: false
@@ -1468,6 +1482,9 @@ jobs:
           retention-days: 3
 
   deployToMicrosoftStore:
+    permissions:
+      contents: read
+      pull-requests: read
     concurrency:
       group: unity-deployToMicrosoftStore-${{ github.event_name == 'release' && 'production' || 'preview' }}
       cancel-in-progress: false

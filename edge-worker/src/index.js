@@ -32,6 +32,14 @@ The requested page was not found. Check the URL or continue with one of these re
 - [Contact and support](https://www.cardgamesimulator.com/contact/)
 `;
 
+function parseQuality(parameter) {
+  if (!parameter) {
+    return 1;
+  }
+  const value = Number.parseFloat(parameter.slice(parameter.indexOf("=") + 1));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 /**
  * Returns whether the request explicitly accepts a markdown representation.
  * Only UTF-8 is available; a matching charset range overrides a generic range.
@@ -51,14 +59,13 @@ function acceptsMarkdown(acceptHeader) {
 
     const normalized = parameters.map((parameter) => parameter.trim());
     const quality = normalized.find((parameter) => /^q\s*=/.test(parameter));
-    const qualityValue = quality ? Number.parseFloat(quality.slice(quality.indexOf("=") + 1)) : 1;
     const mediaParameters = normalized.filter((parameter) => !/^q\s*=/.test(parameter));
     if (!mediaParameters.every((parameter) => /^charset\s*=\s*(?:utf-8|"utf-8")$/.test(parameter))) {
       continue;
     }
 
     const rangeSpecificity = mediaParameters.length > 0 ? 1 : 0;
-    const usableQuality = Number.isFinite(qualityValue) && qualityValue > 0 ? qualityValue : 0;
+    const usableQuality = parseQuality(quality);
     if (rangeSpecificity > specificity) {
       specificity = rangeSpecificity;
       selectedQuality = usableQuality;
@@ -86,8 +93,8 @@ function mergeVary(existingVary, headerName) {
 /** Preserves origin headers while declaring both representation and encoding variance. */
 function withVary(response) {
   const headers = new Headers(response.headers);
-  headers.set("Vary", mergeVary(headers.get("Vary"), "Accept"));
-  headers.set("Vary", mergeVary(headers.get("Vary"), "Accept-Encoding"));
+  const vary = mergeVary(headers.get("Vary"), "Accept");
+  headers.set("Vary", mergeVary(vary, "Accept-Encoding"));
 
   return new Response(response.body, {
     status: response.status,
