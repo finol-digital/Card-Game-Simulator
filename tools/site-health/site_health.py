@@ -337,7 +337,7 @@ def _set_output(name: str, value: str) -> None:
             output.write(f"{name}={value}\n")
 
 
-def _check_certificate(pages: GitHubPages, github: bool) -> int:
+def _check_certificate(pages: GitHubPages, github: bool) -> None:
     site = pages.get()
     print(json.dumps(site.get("https_certificate"), indent=2))
     today = datetime.date.today()
@@ -356,11 +356,10 @@ def _check_certificate(pages: GitHubPages, github: bool) -> int:
                   "Visitors are unaffected while Cloudflare's SSL mode is Full. "
                   "See developer-docs/website-hosting.md.", github)
         _set_output("renew", "false")
-        return 0
+        return
     else:
         print("The GitHub Pages certificate is healthy.")
     _set_output("renew", "true" if problem or force else "false")
-    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -380,7 +379,8 @@ def main(argv: list[str] | None = None) -> int:
 
     pages = GitHubPages(args.repository, _require("GH_TOKEN"))
     if args.command == "check-certificate":
-        return _check_certificate(pages, args.github)
+        _check_certificate(pages, args.github)
+        return 0
 
     dns = CloudflareDns(_require("CLOUDFLARE_ZONE_ID"), _require("CLOUDFLARE_API_TOKEN"))
     try:
