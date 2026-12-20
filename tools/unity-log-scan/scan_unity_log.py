@@ -26,7 +26,7 @@ from pathlib import Path
 DEFAULT_ALLOWLIST = Path(__file__).with_name("allowlist.txt")
 
 WORKER_PREFIX = re.compile(r"^\[Worker\d+\]\s*")
-COMPILER = re.compile(r"^(?P<msg>\S.*\(\d+,\d+\): (?P<level>warning|error) [A-Z]+\d+: .*)$")
+COMPILER = re.compile(r"^\S.*\(\d+,\d+\): (?P<level>warning|error) [A-Z]+\d+: ")
 SHADER = re.compile(r"^(?:WARNING: Shader Unsupported: .*|Shader (?:warning|error) in '.*)$")
 GUID_CONFLICT = re.compile(r"^GUID \[[0-9a-f]{32}\] for asset '.*' conflicts with:$")
 OUTDATED_SETTINGS = re.compile(r"below the supported minimum .*re-save", re.IGNORECASE)
@@ -82,6 +82,16 @@ def _stack_level(lines: list[str], start: int) -> str | None:
     return level
 
 
+def _stack_finding(lines: list[str], index: int) -> Finding | None:
+    message = _clean(lines[index - 1])
+    level = _stack_level(lines, index + 1)
+    if level is None and NATIVE_WARNING_WORDS.search(message):
+        return Finding("editor", "warning", message)
+    if level:
+        return Finding("script-log", level, message)
+    return None
+
+
 def scan(text: str) -> list[Finding]:
     """Return every warning or error message found in the log, in order, including repeats."""
     lines = text.splitlines()
@@ -89,7 +99,7 @@ def scan(text: str) -> list[Finding]:
     for index, raw in enumerate(lines):
         line = WORKER_PREFIX.sub("", raw).rstrip()
         if match := COMPILER.match(line):
-            findings.append(Finding("compiler", match.group("level"), _clean(match.group("msg"))))
+            findings.append(Finding("compiler", match.group("level"), _clean(line)))
         elif SHADER.match(line):
             level = "error" if line.startswith("Shader error") else "warning"
             findings.append(Finding("shader", level, _clean(line)))
@@ -99,12 +109,9 @@ def scan(text: str) -> list[Finding]:
         elif OUTDATED_SETTINGS.search(line):
             findings.append(Finding("outdated-asset", "warning", _clean(line)))
         elif STACK_START.match(line) and index > 0:
-            message = _clean(lines[index - 1])
-            level = _stack_level(lines, index + 1)
-            if level is None and NATIVE_WARNING_WORDS.search(message):
-                findings.append(Finding("editor", "warning", message))
-            elif level:
-                findings.append(Finding("script-log", level, message))
+            finding = _stack_finding(lines, index)
+            if finding:
+                findings.append(finding)
     return findings
 
 
@@ -125,6 +132,18 @@ def _escape_annotation(message: str) -> str:
     return message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
+def _classify(findings, allowlist):
+    unexpected: Counter[Finding] = Counter()
+    allowed: Counter[str] = Counter()
+    for finding, count in findings.items():
+        pattern = next((p for p in allowlist if p.search(finding.message)), None)
+        if pattern:
+            allowed[pattern.pattern] += count
+        else:
+            unexpected[finding] = count
+    return unexpected, allowed
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("log", type=Path, help="Path to a Unity Editor log file")
@@ -139,14 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     allowlist = load_allowlist(args.allowlist) if args.allowlist.exists() else []
     findings = Counter(finding for finding in scan(args.log.read_text(encoding="utf-8", errors="replace"))
                        if not (args.test_log and finding.category == "script-log"))
-    unexpected: Counter[Finding] = Counter()
-    allowed: Counter[str] = Counter()
-    for finding, count in findings.items():
-        pattern = next((p for p in allowlist if p.search(finding.message)), None)
-        if pattern:
-            allowed[pattern.pattern] += count
-        else:
-            unexpected[finding] = count
+    unexpected, allowed = _classify(findings, allowlist)
 
     if allowed:
         print(f"Ignored {sum(allowed.values())} known message(s) from {args.allowlist}:")

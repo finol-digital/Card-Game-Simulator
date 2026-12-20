@@ -30,10 +30,14 @@ certificate's state from the GitHub API. When the certificate is still valid but
 4. Waits up to 40 minutes for GitHub to report a new certificate. GitHub says HTTPS can take up to an hour, and it
    can keep showing the old failed state for much of that time, so a failed state only stops the wait after
    provisioning has visibly restarted.
-5. Turns the Cloudflare proxy back on and checks the site again. It always does this, even if renewal fails.
+5. Attempts to restore each Cloudflare proxy, waits for DNS propagation, and checks the site again even if renewal fails.
+
+If a proxy update fails, the renewal job lists the affected record names, types, and IDs after trying the
+remaining records. Check each listed record in Cloudflare DNS and manually switch it back to **Proxied** if
+needed. A later renewal skips records that are already DNS only.
 
 DNS checks and certificate provisioning share a 50-minute renewal deadline, including the fixed waits and API
-latency. When it expires, renewal stops and restores the domain and proxy. This leaves time within the workflow's
+latency. When it expires, renewal stops and attempts to restore the domain and proxy. This leaves time within the workflow's
 60-minute limit for restoration, DNS propagation, and the final website check; cleanup does not use the renewal
 deadline.
 

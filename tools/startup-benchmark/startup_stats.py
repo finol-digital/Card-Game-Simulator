@@ -112,20 +112,26 @@ def summarize(records: Iterable[RunRecord], budgets: dict[str, float]) -> dict:
     return report
 
 
+def write_csv(records: list[RunRecord], csv_path: str) -> None:
+    names = sorted({name for r in records for name in r.intervals_ms})
+    with open(csv_path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["run", "ok", "failure", "flags", *names])
+        for r in records:
+            writer.writerow([r.run_id, r.ok, r.failure or "", ";".join(r.flags),
+                             *[("" if r.intervals_ms.get(n) is None else f"{r.intervals_ms[n]:.1f}")
+                               for n in names]])
+
+
 def write_reports(records: list[RunRecord], report: dict, csv_path: Optional[str]) -> None:
     if csv_path:
-        names = sorted({name for r in records for name in r.intervals_ms})
-        with open(csv_path, "w", newline="", encoding="utf-8") as handle:
-            writer = csv.writer(handle)
-            writer.writerow(["run", "ok", "failure", "flags", *names])
-            for r in records:
-                writer.writerow([r.run_id, r.ok, r.failure or "", ";".join(r.flags),
-                                 *[("" if r.intervals_ms.get(n) is None else f"{r.intervals_ms[n]:.1f}")
-                                   for n in names]])
+        write_csv(records, csv_path)
     print(json.dumps(report, indent=2))
     for name, stats in report["intervals"].items():
         verdict = stats["meetsBudget"]
-        note = "n/a" if verdict is None else ("PASS" if verdict else "FAIL")
+        note = "n/a"
+        if verdict is not None:
+            note = "PASS" if verdict else "FAIL"
         median = "-" if stats["medianMs"] is None else f"{stats['medianMs']:.1f}"
         p95 = "-" if stats["p95Ms"] is None else f"{stats['p95Ms']:.1f}"
         print(f"{name}: median {median} ms, p95 {p95} ms, n={stats['count']}, budget {stats['budgetMs']} -> {note}",

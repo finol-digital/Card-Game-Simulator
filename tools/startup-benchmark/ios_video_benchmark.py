@@ -61,6 +61,52 @@ def load_results(directory):
     return results
 
 
+def frame_failure(row, frames, reference):
+    if (row.get("failed") or "").strip():
+        return "failedMarker"
+    required = ("tap", "menu") if reference else ("tap", "menu", "start", "action")
+    present = [frames[name] for name in required]
+    if None in present:
+        return "missingFrames"
+    if any(earlier > later for earlier, later in zip(present, present[1:])):
+        return "framesOutOfOrder"
+    return None
+
+
+def video_flags(result, ok):
+    if result is None:
+        return ["noJson"]
+    flags = stats.result_flags(result)
+    if (result.get("outcome") == "ok") != ok:
+        # Video and app disagree about pass/fail; discard and re-run
+        flags.append("videoJsonMismatch")
+    return flags
+
+
+def video_record(row, results, args, margin_ms) -> stats.RunRecord:
+    run_id = (row.get("run") or "").strip()
+    result = results.get(run_id)
+    # The minimal reference build stops at its interactive button and never shows play markers
+    reference = args.reference or bool(result and result.get("reference"))
+    try:
+        frames = {name: frame_number(row.get(name)) for name in ("tap", "menu", "start", "action")}
+    except ValueError:
+        return stats.RunRecord(run_id, False, "invalidFrames", {}, [])
+    intervals = {
+        "launchToMenuMs": frame_interval(frames["tap"], frames["menu"], args.fps, margin_ms),
+        "launchToActionMs": None if reference
+        else frame_interval(frames["tap"], frames["action"], args.fps, margin_ms),
+        # Frame times come from the app's own results; the video cannot show them
+        "longestFrameMs": None if reference or result is None else stats.longest_frame(result.get("play")),
+        "startToActionMs": None if reference
+        else frame_interval(frames["start"], frames["action"], args.fps, margin_ms),
+    }
+    failure = frame_failure(row, frames, reference)
+    ok = failure is None
+    flags = video_flags(result, ok) if args.results_dir else []
+    return stats.RunRecord(run_id, ok, failure, intervals, flags)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("frames_csv")
@@ -79,48 +125,7 @@ def main() -> int:
     records = []
     with open(args.frames_csv, newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
-            run_id = (row.get("run") or "").strip()
-            result = results.get(run_id)
-            # The minimal reference build stops at its interactive button and never shows play markers
-            reference = args.reference or bool(result and result.get("reference"))
-            try:
-                frames = {name: frame_number(row.get(name)) for name in ("tap", "menu", "start", "action")}
-            except ValueError:
-                records.append(stats.RunRecord(run_id, False, "invalidFrames", {}, []))
-                continue
-            failed_marker = (row.get("failed") or "").strip() != ""
-            required = ("tap", "menu") if reference else ("tap", "menu", "start", "action")
-            present = [frames[name] for name in required]
-            ordered = all(value is not None for value in present) and all(
-                earlier <= later for earlier, later in zip(present, present[1:]))
-            intervals = {
-                "launchToMenuMs": frame_interval(frames["tap"], frames["menu"], args.fps, margin_ms),
-                "launchToActionMs": None if reference
-                else frame_interval(frames["tap"], frames["action"], args.fps, margin_ms),
-                # Frame times come from the app's own results; the video cannot show them
-                "longestFrameMs": None if reference or result is None else stats.longest_frame(result.get("play")),
-                "startToActionMs": None if reference
-                else frame_interval(frames["start"], frames["action"], args.fps, margin_ms),
-            }
-            ok = not failed_marker and ordered
-            flags = []
-            if args.results_dir:
-                if result is None:
-                    flags.append("noJson")
-                else:
-                    flags.extend(stats.result_flags(result))
-                    if (result.get("outcome") == "ok") != ok:
-                        # Video and app disagree about pass/fail; discard and re-run
-                        flags.append("videoJsonMismatch")
-            if ok:
-                failure = None
-            elif failed_marker:
-                failure = "failedMarker"
-            elif all(value is not None for value in present):
-                failure = "framesOutOfOrder"
-            else:
-                failure = "missingFrames"
-            records.append(stats.RunRecord(run_id, ok, failure, intervals, flags))
+            records.append(video_record(row, results, args, margin_ms))
 
     report = stats.summarize(records, stats.BUDGETS)
     report["condition"] = "ios-video-reference" if args.reference else "ios-video"

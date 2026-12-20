@@ -32,6 +32,23 @@ import startup_stats as stats  # noqa: E402
 STEAM_APP_ID = "1742850"
 
 
+def wait_for_player(args, process, result_file: Path) -> None:
+    deadline = time.monotonic() + args.timeout
+    while time.monotonic() < deadline and not result_file.exists():
+        if process is not None and process.poll() is not None and not result_file.exists():
+            time.sleep(0.5)
+            break
+        time.sleep(0.05)
+
+    if process is not None:
+        try:
+            process.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            process.kill()
+    elif args.steam:
+        time.sleep(args.steam_settle)
+
+
 def run_once(args, run_index: int, work_dir: Path) -> stats.RunRecord:
     run_id = f"{run_index}-{uuid.uuid4().hex[:8]}"
     run_file = work_dir / "run.json"
@@ -55,20 +72,7 @@ def run_once(args, run_index: int, work_dir: Path) -> stats.RunRecord:
                                     f"-cgsStartDelayMs={args.start_delay_ms}", *args.player_args],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    deadline = time.monotonic() + args.timeout
-    while time.monotonic() < deadline and not result_file.exists():
-        if process is not None and process.poll() is not None and not result_file.exists():
-            time.sleep(0.5)
-            break
-        time.sleep(0.05)
-
-    if process is not None:
-        try:
-            process.wait(timeout=15)
-        except subprocess.TimeoutExpired:
-            process.kill()
-    elif args.steam:
-        time.sleep(args.steam_settle)
+    wait_for_player(args, process, result_file)
 
     if not result_file.exists():
         if args.steam:

@@ -23,6 +23,16 @@ class WorkflowTests(unittest.TestCase):
             needs = [needs]
         return set(needs).union(*(self.ancestors(n) for n in needs))
 
+    def test_preview_routing_has_job_scoped_pull_request_access(self):
+        self.assertNotIn('pull-requests', self.main['permissions'])
+        for name, job in self.jobs.items():
+            if not any('preview-routing.cjs' in step.get('with', {}).get('script', '')
+                       for step in job.get('steps', [])):
+                continue
+            with self.subTest(name=name):
+                self.assertIn(job['permissions']['pull-requests'], ('read', 'write'))
+                self.assertEqual(job['permissions']['contents'], 'read')
+
     def test_all_builds_and_deployments_require_successful_validation(self):
         for name, job in self.jobs.items():
             if name.startswith('deploy') or name == 'publishReleaseArchives':

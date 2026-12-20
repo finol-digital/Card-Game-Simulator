@@ -11,7 +11,13 @@ import json
 import shutil
 import zipfile
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
+
+BANNER_FILE = "Banner.png"
+CARD_BACK_FILE = "CardBack.png"
+DECK_NAME = "Verification deck"
+DECK_FILE = DECK_NAME + ".txt"
+ACE_OF_CLUBS = "Ace of Clubs"
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (
@@ -56,11 +62,11 @@ def build(output, base_url=None):
         "autoUpdateUrl": base + "cgs.json",
         "allCardsUrl": base + "AllCards.json",
         "allSetsUrl": base + "AllSets.json",
-        "bannerImageUrl": base + "Banner.png",
-        "cardBackImageUrl": base + "CardBack.png",
+        "bannerImageUrl": base + BANNER_FILE,
+        "cardBackImageUrl": base + CARD_BACK_FILE,
         "cardImageUrl": base + "sets/{cardSet}/{cardId}.png",
         "deckUrls": [
-            {"name": "Verification deck", "url": base + "decks/Verification%20deck.txt"}
+            {"name": DECK_NAME, "url": base + "decks/" + quote(DECK_FILE)}
         ],
         "cardProperties": [
             {"name": "suit", "display": "Suit", "type": "stringEnum"},
@@ -80,7 +86,7 @@ def build(output, base_url=None):
     cards = [
         {
             "id": "ace_of_clubs",
-            "name": "Ace of Clubs",
+            "name": ACE_OF_CLUBS,
             "set": "STD_FR",
             "suit": "clubs",
             "rules": "Draw one card.\nKeep the canonical identity.",
@@ -95,8 +101,8 @@ def build(output, base_url=None):
     ]
     spanish = {
         "game": {"name": "Verificación de idiomas"},
-        "cardNames": {"Ace of Clubs": "As de tréboles", "Ace of Spades": "As de picas"},
-        "decks": {"Verification deck": {"name": "Baraja de verificación"}},
+        "cardNames": {ACE_OF_CLUBS: "As de tréboles", "Ace of Spades": "As de picas"},
+        "decks": {DECK_NAME: {"name": "Baraja de verificación"}},
         "sets": {"STD_FR": {"name": "Conjunto de verificación"}},
         "properties": {"suit": {"display": "Palo"}, "rules": {"display": "Reglas"}},
         "enums": {"suit": {"clubs": "Tréboles", "spades": "Picas"}},
@@ -112,7 +118,7 @@ def build(output, base_url=None):
     # Deliberately partial: the spade, property labels, and deck fall back to English.
     japanese = {
         "game": {"name": "言語の検証"},
-        "cardNames": {"Ace of Clubs": "クラブのエース"},
+        "cardNames": {ACE_OF_CLUBS: "クラブのエース"},
     }
     write_json(game / "cgs.json", manifest)
     write_json(game / "AllCards.json", cards)
@@ -120,8 +126,8 @@ def build(output, base_url=None):
     write_json(game / "locales/es.json", spanish)
     write_json(game / "locales/ja.json", japanese)
     files = {
-        "Banner.png": "Banner.png",
-        "CardBack.png": "CardBack.png",
+        BANNER_FILE: BANNER_FILE,
+        CARD_BACK_FILE: CARD_BACK_FILE,
         "locales/images/SpanishBack.png": "backs/DARK_BACK.png",
     }
     for card in cards:
@@ -131,9 +137,9 @@ def build(output, base_url=None):
         target = game / destination
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / source, target)
-    deck = b"### CGS Localization Verification Deck: Verification deck\n1 Ace of Clubs\n1 Ace of Spades\n"
+    deck = f"### CGS Localization Verification Deck: {DECK_NAME}\n1 {ACE_OF_CLUBS}\n1 Ace of Spades\n".encode()
     (game / "decks").mkdir()
-    (game / "decks/Verification deck.txt").write_bytes(deck)
+    (game / "decks" / DECK_FILE).write_bytes(deck)
     fingerprint = hashlib.sha256(deck).hexdigest()
     write_json(
         game / "localization/provenance.json",
@@ -141,9 +147,9 @@ def build(output, base_url=None):
             "version": 1,
             "game": game_id,
             "decks": {
-                "Verification deck.txt": {
+                DECK_FILE: {
                     "generation": fingerprint[:32],
-                    "name": "Verification deck",
+                    "name": DECK_NAME,
                     "source": manifest["deckUrls"][0]["url"],
                     "sha256": fingerprint,
                 }

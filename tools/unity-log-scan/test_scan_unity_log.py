@@ -80,6 +80,12 @@ Cgs.CardGameView.Multiplayer.CgsNetPlayable:Update () (at Assets/Scripts/Cgs/Car
 
 
 class ScanTests(unittest.TestCase):
+    def test_compiler_diagnostic_preserves_path_and_message(self):
+        line = "Assets/Folder (copy)/File.cs(12,3): warning CS1234: See Other.cs(1,2)"
+        self.assertEqual(scan("[Worker2] " + line), [Finding("compiler", "warning", line)])
+        self.assertEqual(scan("File.cs" + "(12,3): warning CS1234" * 5000), [])
+
+
     def test_finds_each_kind_of_warning_and_error(self):
         findings = scan(LOG)
         self.assertEqual([(f.category, f.level) for f in findings], [

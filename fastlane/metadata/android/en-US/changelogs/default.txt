@@ -1,2 +1,4 @@
 ## What's Changed
-* Keep card action panels one size
+* Highlight Move as the default action in the stack viewer and hand
+* Hide unavailable shortcuts in button tooltips
+* Double click in Move Menu

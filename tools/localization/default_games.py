@@ -10,6 +10,11 @@ import json
 from pathlib import Path
 import uuid
 
+RANK_DE_SUIT = "{rank} de {suit}"
+ORCHID_ES_PT = "Orquídea"
+BAMBOO_IT = "Bambù"
+MANIFEST_FILE = "cgs.json"
+
 ROOT = Path(__file__).resolve().parents[2]
 # Lists follow canonical order; punctuation and grammar are locale-specific.
 TEXT = {
@@ -99,7 +104,7 @@ TEXT = {
         "faces": ["As", "Jota", "Reina", "Rey", "Comodín"],
         "colors": ["Negro", "Rojo"],
         "jokers": ["Comodín negro", "Comodín rojo"],
-        "card": "{rank} de {suit}",
+        "card": RANK_DE_SUIT,
         "decks": [
             "Baraja estándar de 52 cartas",
             "Baraja estándar con comodines",
@@ -136,7 +141,7 @@ TEXT = {
         ],
         "bonus": [
             "Ciruelo",
-            "Orquídea",
+            ORCHID_ES_PT,
             "Crisantemo",
             "Bambú",
             "Primavera",
@@ -153,7 +158,7 @@ TEXT = {
             "Verde",
             "Blanco",
             "Ciruelo",
-            "Orquídea",
+            ORCHID_ES_PT,
             "Crisantemo",
             "Bambú",
             "Primavera",
@@ -174,7 +179,7 @@ TEXT = {
         "faces": ["As", "Valet", "Dame", "Roi", "Joker"],
         "colors": ["Noir", "Rouge"],
         "jokers": ["Joker noir", "Joker rouge"],
-        "card": "{rank} de {suit}",
+        "card": RANK_DE_SUIT,
         "decks": [
             "Jeu classique de 52 cartes",
             "Jeu classique avec jokers",
@@ -343,7 +348,7 @@ TEXT = {
         "types": ["Numerale", "Onore", "Bonus"],
         "tiles": [
             "Cerchi",
-            "Bambù",
+            BAMBOO_IT,
             "Caratteri",
             "Venti",
             "Draghi",
@@ -363,7 +368,7 @@ TEXT = {
             "Pruno",
             "Orchidea",
             "Crisantemo",
-            "Bambù",
+            BAMBOO_IT,
             "Primavera",
             "Estate",
             "Autunno",
@@ -380,7 +385,7 @@ TEXT = {
             "Pruno",
             "Orchidea",
             "Crisantemo",
-            "Bambù",
+            BAMBOO_IT,
             "Primavera",
             "Estate",
             "Autunno",
@@ -491,7 +496,7 @@ TEXT = {
         "faces": ["Ás", "Valete", "Dama", "Rei", "Coringa"],
         "colors": ["Preto", "Vermelho"],
         "jokers": ["Coringa preto", "Coringa vermelho"],
-        "card": "{rank} de {suit}",
+        "card": RANK_DE_SUIT,
         "decks": [
             "Baralho padrão de 52 cartas",
             "Baralho padrão com coringas",
@@ -528,7 +533,7 @@ TEXT = {
         ],
         "bonus": [
             "Ameixeira",
-            "Orquídea",
+            ORCHID_ES_PT,
             "Crisântemo",
             "Bambu",
             "Primavera",
@@ -545,7 +550,7 @@ TEXT = {
             "Verde",
             "Branco",
             "Ameixeira",
-            "Orquídea",
+            ORCHID_ES_PT,
             "Crisântemo",
             "Bambu",
             "Primavera",
@@ -700,6 +705,53 @@ RANKS = [
 ]
 
 
+def add_playing_cards(result, cards, t):
+    ranks = {str(i): str(i) for i in range(2, 11)}
+    ranks.update(dict(zip(["1", "11", "12", "13", "0"], t["faces"])))
+    result["enums"] = {
+        "rank": ranks,
+        "suit": dict(zip(SUITS, t["suits"])),
+        "color": dict(zip(["black", "red"], t["colors"])),
+    }
+    result["cardBacks"] = {"DARK_BACK": {"name": t["back"]}}
+    for c in cards:
+        if c["rank"] == "0":
+            name = t["jokers"][["black", "red"].index(c["color"])]
+        else:
+            name = t["card"].format(
+                rank=ranks[c["rank"]], suit=t["suit_names"][SUITS.index(c["suit"])]
+            )
+        result["cardNames"][c["name"]] = name
+
+
+def simple_tile_name(card, t, locale):
+    suit = TILES.index(card["suit"])
+    number = card["rank"]
+    if locale in ("ja", "zh-Hans"):
+        symbols = ["筒", "索", "萬" if locale == "ja" else "万"]
+        return "一二三四五六七八九"[int(number) - 1] + symbols[suit]
+    if locale == "ko":
+        return number + ["통", "삭", "만"][suit]
+    return number + " " + t["tiles"][suit]
+
+
+def add_mahjong_tiles(result, cards, t, locale):
+    result["enums"] = {
+        "type": dict(zip(["simple", "honor", "bonus"], t["types"])),
+        "suit": dict(zip(TILES, t["tiles"])),
+    }
+    properties = {}
+    for c in cards:
+        if c["type"] == "simple":
+            name = simple_tile_name(c, t, locale)
+        else:
+            rank = RANKS.index(c["rank"])
+            name = (t["honors"] + t["bonus"])[rank]
+            properties[c["id"]] = {"properties": {"rank": t["ranks"][rank]}}
+        result["cardNames"][c["name"]] = c["name"] if locale == "en" else name
+    result["cards"] = properties
+
+
 def catalog(index, manifest, cards, sets, locale):
     t = TEXT[locale]
     result = {
@@ -728,47 +780,9 @@ def catalog(index, manifest, cards, sets, locale):
         for i, d in enumerate(manifest["deckUrls"])
     }
     if index == 0:
-        ranks = {str(i): str(i) for i in range(2, 11)}
-        ranks.update(dict(zip(["1", "11", "12", "13", "0"], t["faces"])))
-        result["enums"] = {
-            "rank": ranks,
-            "suit": dict(zip(SUITS, t["suits"])),
-            "color": dict(zip(["black", "red"], t["colors"])),
-        }
-        result["cardBacks"] = {"DARK_BACK": {"name": t["back"]}}
-        for c in cards:
-            if c["rank"] == "0":
-                name = t["jokers"][["black", "red"].index(c["color"])]
-            else:
-                name = t["card"].format(
-                    rank=ranks[c["rank"]], suit=t["suit_names"][SUITS.index(c["suit"])]
-                )
-            result["cardNames"][c["name"]] = name
+        add_playing_cards(result, cards, t)
     elif index == 1:
-        result["enums"] = {
-            "type": dict(zip(["simple", "honor", "bonus"], t["types"])),
-            "suit": dict(zip(TILES, t["tiles"])),
-        }
-        properties = {}
-        for c in cards:
-            if c["type"] == "simple":
-                suit = TILES.index(c["suit"])
-                number = c["rank"]
-                if locale in ("ja", "zh-Hans"):
-                    name = (
-                        "一二三四五六七八九"[int(number) - 1]
-                        + (["筒", "索", "萬" if locale == "ja" else "万"][suit])
-                    )
-                elif locale == "ko":
-                    name = number + ["통", "삭", "만"][suit]
-                else:
-                    name = number + " " + t["tiles"][suit]
-            else:
-                rank = RANKS.index(c["rank"])
-                name = (t["honors"] + t["bonus"])[rank]
-                properties[c["id"]] = {"properties": {"rank": t["ranks"][rank]}}
-            result["cardNames"][c["name"]] = c["name"] if locale == "en" else name
-        result["cards"] = properties
+        add_mahjong_tiles(result, cards, t, locale)
     else:
         # Numeric domino labels are already language-neutral; preserve them explicitly.
         result["cardNames"] = {c["name"]: c["name"] for c in cards}
@@ -786,7 +800,7 @@ def render(value):
 def outputs():
     for index, key in enumerate(GAMES):
         site = ROOT / "docs/games" / key
-        manifest = json.loads((site / "cgs.json").read_text())
+        manifest = json.loads((site / MANIFEST_FILE).read_text())
         cards = json.loads((site / "AllCards.json").read_text())
         sets = json.loads((site / "AllSets.json").read_text())
         localization = {
@@ -802,10 +816,10 @@ def outputs():
             / "Assets/StreamingAssets"
             / (manifest["name"] + "@www.cardgamesimulator.com")
         )
-        original = json.loads((bundled / "cgs.json").read_text())
+        original = json.loads((bundled / MANIFEST_FILE).read_text())
         original["localization"] = localization
-        yield site / "cgs.json", render(manifest)
-        yield bundled / "cgs.json", render(original)
+        yield site / MANIFEST_FILE, render(manifest)
+        yield bundled / MANIFEST_FILE, render(original)
         decks = {
             d["name"]: {
                 "source": d["url"],

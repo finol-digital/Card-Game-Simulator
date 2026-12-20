@@ -31,7 +31,7 @@ runs:
         $dockerService = Get-Service docker -ErrorAction SilentlyContinue
         if ($dockerService -and $dockerService.Status -ne 'Running') { Start-Service docker }
         for ($attempt = 1; $attempt -le 12; $attempt++) {
-          docker version *> $null
+          docker version > $null 2>&1
           if ($LASTEXITCODE -eq 0) { break }
           Write-Host "Waiting for the Docker engine ($attempt/12)..."
           Start-Sleep -Seconds 10
