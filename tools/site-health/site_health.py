@@ -7,7 +7,7 @@ Cloudflare proxies the site, so visitors get Cloudflare's certificate, and Cloud
 GitHub's origin certificate even after it expires. GitHub can only issue or renew that certificate while the
 domain's DNS records point straight at GitHub Pages, which they do not while proxied. The `renew` command
 switches the records to DNS only, restarts provisioning by removing and re-adding the custom domain, waits for
-the new certificate, and always restores the proxy.
+the new certificate, and attempts to restore every proxy even if renewal fails.
 
   python3 tools/site-health/site_health.py check-site
   python3 tools/site-health/site_health.py check-certificate --repository OWNER/REPO   # needs GH_TOKEN
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
 import json
 import os
 import sys
@@ -250,13 +251,21 @@ def _wait_for_certificate(pages, old_expiry, log, wait, clock, check_deadline) -
 
 
 def _restore_proxies(dns, proxied, log, sleep) -> None:
+    failures = []
     for record in proxied:
-        log(f"Restoring the Cloudflare proxy for {record['type']} {record['name']}")
-        dns.update(record["id"], proxied=True, ttl=record.get("ttl", 1))
+        label = f"{record['type']} {record['name']} ({record['id']})"
+        log(f"Restoring the Cloudflare proxy for {label}")
+        try:
+            dns.update(record["id"], proxied=True, ttl=record.get("ttl", 1))
+        except (ApiError, OSError, http.client.HTTPException, ValueError) as error:
+            failures.append(f"{label}: {error}")
     if proxied:
         # Let resolvers drop GitHub's addresses before anything checks the site through Cloudflare again.
         log(f"Waiting {2 * DNS_ONLY_TTL} seconds for the proxied records to be visible again")
         sleep(2 * DNS_ONLY_TTL)
+    if failures:
+        raise ApiError("Cloudflare proxy restoration failed. Check and restore these records manually: "
+                       + "; ".join(failures))
 
 
 def renew(pages: GitHubPages, dns: CloudflareDns, log: Callable[[str], None] = print,

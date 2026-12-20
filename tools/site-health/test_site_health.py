@@ -171,6 +171,24 @@ class Clock:
 
 
 class RenewTests(unittest.TestCase):
+    def test_proxy_cleanup_attempts_all_records_and_reports_failures_after_propagation(self):
+        records = [{"type": "A", "name": "example.org", "id": key, "ttl": 1}
+                   for key in ("first", "second", "third")]
+        dns = mock.Mock()
+        dns.update.side_effect = [ApiError("access denied"), None, TimeoutError("timed out")]
+        clock = Clock()
+        with self.assertRaises(ApiError) as caught:
+            site_health._restore_proxies(dns, records, mock.Mock(), clock.sleep)
+
+        self.assertEqual(dns.update.call_args_list,
+                         [mock.call(record["id"], proxied=True, ttl=1) for record in records])
+        self.assertEqual(clock.now, 2 * site_health.DNS_ONLY_TTL)
+        message = str(caught.exception)
+        self.assertIn("A example.org (first): access denied", message)
+        self.assertIn("A example.org (third): timed out", message)
+        self.assertNotIn("second", message)
+        self.assertIn("manually", message)
+
     def run_renew(self, pages, dns=None):
         dns = dns or FakeDns()
         clock = Clock()
