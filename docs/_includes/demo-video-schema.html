@@ -1,0 +1,15 @@
+{% if demo_watch %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": {{ demo.title | jsonify }},
+  "description": {{ demo.description | jsonify }},
+  "thumbnailUrl": {{ demo.poster | absolute_url | jsonify }},
+  "uploadDate": {{ demo.upload_date | jsonify }},
+  "duration": {{ demo.duration | jsonify }},
+  "url": {{ demo_watch | jsonify }},
+  "embedUrl": {{ "https://www.youtube-nocookie.com/embed/" | append: demo.youtube_id | jsonify }}
+}
+</script>
+{% endif %}

@@ -42,3 +42,156 @@ jobs:
         env:
           DEMO_REF: ${{ inputs.ref }}
         run: python3 tools/demo-video/resolve.py < "$RUNNER_TEMP/releases.json"
+
+  build:
+    name: Build ${{ needs.validate.outputs.mode }} player at ${{ needs.validate.outputs.sha }}
+    needs: validate
+    environment: demo-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      version: ${{ steps.player.outputs.buildVersion }}
+      source_digest: ${{ steps.source.outputs.digest }}
+    steps:
+      - name: Check out approved source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          fetch-depth: 0
+          lfs: true
+          persist-credentials: false
+      - name: Package approved recording inputs
+        id: source
+        env:
+          APPROVED_SHA: ${{ needs.validate.outputs.sha }}
+          MODE: ${{ needs.validate.outputs.mode }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+          set -- tools/demo-video
+          if [[ "$MODE" == production ]]; then
+            set -- "$@" "Assets/TextMesh Pro/Fonts/Exo_2/Exo2-Bold.ttf" "Assets/Sprites and Textures/Logo.png"
+          fi
+          tar -cf "$RUNNER_TEMP/demo-source.tar" "$@"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/demo-source.tar" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      # The builder's Semantic versioning describes GITHUB_SHA, the commit that dispatched this run, which can differ
+      # from the approved source. So version the checked-out source the same way, as main.yml does for PR builds.
+      - name: Version the approved source
+        id: version
+        run: |
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $description =~ ^v?([0-9]+(\.[0-9]+)*)-([0-9]+)-g[a-f0-9]+$ ]]; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[3]}"
+            if [[ -n $patch ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            echo "::error::Cannot derive a version from $description"
+            exit 1
+          fi
+          echo "Version of the approved source: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Free disk space for Unity
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          preinstalled-runtimes: true
+      - name: Build Linux demo player
+        id: player
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
+          customParameters: -cgsDemo
+          versioning: Custom
+          version: ${{ steps.version.outputs.version }}
+          containerRegistryImageVersion: 4
+      - name: Preserve Linux player permissions
+        env:
+          BUILD_VERSION: ${{ steps.player.outputs.buildVersion }}
+        run: |
+          test -n "$BUILD_VERSION"
+          cd build/StandaloneLinux64
+          for data in *_Data; do
+            test -d "$data"
+            player="${data%_Data}"
+            if [[ ! -f "$player" ]]; then player="$player.x86_64"; fi
+            sudo chmod +x -- "$player"
+          done
+          tar -cf "$RUNNER_TEMP/demo-player.tar" .
+      - name: Save player for capture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: demo-player
+          path: |
+            ${{ runner.temp }}/demo-player.tar
+            ${{ runner.temp }}/demo-source.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  record:
+    name: Record ${{ needs.validate.outputs.mode }} (GLCore)
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Download demo player
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: demo-player
+          path: ${{ runner.temp }}
+      - name: Verify and unpack approved recording inputs
+        env:
+          SOURCE_DIGEST: ${{ needs.build.outputs.source_digest }}
+        run: |
+          cd "$RUNNER_TEMP"
+          test -n "$SOURCE_DIGEST"
+          test "$(sha256sum demo-source.tar | cut -d ' ' -f 1)" = "$SOURCE_DIGEST"
+          tar -xf demo-source.tar -C "$GITHUB_WORKSPACE"
+      - name: Prepare software rendering and media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri webp ffmpeg fonts-dejavu-core
+          mkdir "$RUNNER_TEMP/player"
+          tar -xf "$RUNNER_TEMP/demo-player.tar" -C "$RUNNER_TEMP/player"
+      - name: Verify capture tools
+        run: python3 -B -m unittest discover -s tools/demo-video -p 'test_*.py'
+      - name: Capture approved revision
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          MODE: ${{ needs.validate.outputs.mode }}
+          SOURCE_SHA: ${{ needs.validate.outputs.sha }}
+        run: |
+          set -- "$RUNNER_TEMP"/player/*_Data
+          test "$#" = 1
+          player="${1%_Data}"
+          if [[ ! -f "$player" ]]; then player="$player.x86_64"; fi
+          test -x "$player"
+          if [[ "$MODE" == production ]]; then
+            python3 -B tools/demo-video/direct.py "$player" "$VERSION" recording "$SOURCE_SHA"
+          else
+            python3 -B tools/demo-video/record.py "$player" "$VERSION" recording --backend glcore
+          fi
+      - name: Save recording diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: demo-diagnostics
+          path: recording/diagnostics
+          retention-days: 7
+      - name: Save ten-second trial
+        if: success() && needs.validate.outputs.mode == 'trial'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: trial-glcore
+          path: recording/trial.mp4
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save validated media package
+        if: success() && needs.validate.outputs.mode == 'production'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cgs-demo-v${{ needs.build.outputs.version }}
+          path: recording/package
+          if-no-files-found: error
+          retention-days: 30

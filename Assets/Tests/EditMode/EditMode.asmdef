@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "Cgs",
+        "CgsDemo",
         "Cgs.Localization",
         "Unity.Localization",
         "UnityEngine.TestRunner",

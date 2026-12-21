@@ -8,11 +8,14 @@ import sys
 
 MANIFEST = "tools/demo-video/manifest.json"
 COMMON = {"Assets/Scripts/Cgs/Demo/CgsDemo.asmdef", "Assets/Scripts/Cgs/Demo/DemoBootstrap.cs",
-          "tools/demo-video/record.py"}
+          "Assets/Scripts/Cgs/Demo/DemoTrial.cs", "tools/demo-video/record.py",
+          "tools/demo-video/profiles.py", "tools/demo-video/review_trial.py"}
 PRODUCTION = {"Assets/Scripts/Cgs/Demo/DemoDirector.cs", "tools/demo-video/storyboard.json",
+              "tools/demo-video/direct.py", "tools/demo-video/media_checks.py", "tools/demo-video/package_demo.py", "tools/demo-video/storyboard.py",
+              "Assets/TextMesh Pro/Fonts/Exo_2/Exo2-Bold.ttf", "Assets/Sprites and Textures/Logo.png",
               "tools/demo-video/compose.py", "tools/demo-video/music/music.json",
               "tools/demo-video/music/track.ogg"}
-TAG = re.compile(r"v[0-9]+(?:\.[0-9]+){1,3}")
+TAG = re.compile(r"v\d+(?:\.\d+){1,3}", re.ASCII)
 HELP = ("Select a compatible main, develop or published stable version tag. "
         "Only explicit develop supports the trial. Older versions lack recording tools.")
 
@@ -24,7 +27,7 @@ def git(*args):
 def snapshot():
     refs = git("for-each-ref", "--format=%(refname) %(objectname)",
                "refs/remotes/origin", "refs/tags")
-    return dict(line.split() for line in refs.splitlines())
+    return dict(map(str.split, refs.splitlines()))
 
 
 def capability(sha):
@@ -47,28 +50,31 @@ def capability(sha):
     return None
 
 
+def source_commit(name, refs, releases):
+    origin = "refs/remotes/origin/"
+    branch = refs.get(origin + name)
+    tag = refs.get("refs/tags/" + name)
+    if branch and not tag and name in ("main", "develop"):
+        return branch
+    if branch or not tag or name not in releases:
+        return None
+    sha = git("rev-parse", "--verify", tag + "^{commit}")
+    check = subprocess.run(["git", "merge-base", "--is-ancestor", sha, refs[origin + "main"]])
+    if check.returncode == 1:
+        return None
+    check.check_returncode()
+    return sha
+
+
 def resolve(request, pages):
     refs = snapshot()
-    origin = "refs/remotes/origin/"
-    main = refs[origin + "main"]
     releases = {r["tag_name"]: r["published_at"] for page in pages for r in page
                 if not r["draft"] and not r["prerelease"] and r["published_at"]
                 and TAG.fullmatch(r["tag_name"])}
     candidates = [request] if request else sorted(releases, key=releases.get, reverse=True) + ["main"]
     for name in candidates:
-        branch = refs.get(origin + name)
-        tag = refs.get("refs/tags/" + name)
-        if branch and tag:
-            continue
-        if branch and name in ("main", "develop"):
-            sha = branch
-        elif tag and name in releases:
-            sha = git("rev-parse", "--verify", tag + "^{commit}")
-            check = subprocess.run(["git", "merge-base", "--is-ancestor", sha, main])
-            if check.returncode == 1:
-                continue
-            check.check_returncode()
-        else:
+        sha = source_commit(name, refs, releases)
+        if not sha:
             continue
         mode = capability(sha)
         if mode == "production" or (mode == "trial" and request == "develop"):
@@ -81,11 +87,12 @@ def main():
         name, sha, mode = resolve(os.environ.get("DEMO_REF", ""), json.load(sys.stdin))
     except (ValueError, KeyError, subprocess.CalledProcessError) as error:
         sys.exit(f"Demo validation failed: {error}")
-    summary = f"Validated {mode} source {name} at {sha}. Validation only. No video was generated."
+    summary = f"Validated {mode} source {name} at {sha}. Review this commit and the workflow revision before approving the build."
     print(summary)
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             print(f"sha={sha}\nmode={mode}", file=output)
+    if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as report:
             print(summary, file=report)
 

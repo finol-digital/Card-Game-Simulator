@@ -1,7 +1,7 @@
 {
     "name": "Cgs.Localization",
     "rootNamespace": "Cgs.Localization",
-    "references": ["Unity.Localization", "Unity.ResourceManager", "Unity.Addressables", "Unity.ugui", "Unity.TextMeshPro"],
+    "references": ["UnityExtensionMethods", "Unity.Localization", "Unity.ResourceManager", "Unity.Addressables", "Unity.ugui", "Unity.TextMeshPro"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

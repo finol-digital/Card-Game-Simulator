@@ -7,11 +7,14 @@ using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 #if UNITY_6000_0_OR_NEWER
 using UnityEditor.Build.Profile;
 #endif
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("EditMode")]
 
 namespace Cgs.Editor
 {
@@ -31,6 +34,10 @@ namespace Cgs.Editor
 
             // Load build profile from Assets folder
             var buildProfile = AssetDatabase.LoadAssetAtPath<BuildProfile>(options["activeBuildProfile"]);
+
+            if (options.ContainsKey("cgsDemo"))
+                throw new BuildFailedException("Use BuildWithOptions for demo players.");
+            CheckReleaseDefines(buildProfile.scriptingDefines);
 
             // Set it as active
             BuildProfile.SetActiveBuildProfile(buildProfile);
@@ -136,7 +143,7 @@ namespace Cgs.Editor
 
             // Custom build
             DisableEngineDiagnostics();
-            Build(buildTarget, options["customBuildPath"]);
+            Build(buildTarget, options["customBuildPath"], options.ContainsKey("cgsDemo"));
         }
 
         private static void DisableEngineDiagnostics()
@@ -218,19 +225,55 @@ namespace Cgs.Editor
             }
         }
 
-        private static void Build(BuildTarget buildTarget, string filePath)
+        internal static void CheckReleaseDefines(IEnumerable<string> defines)
+        {
+            if (defines != null && defines.Contains("CGS_DEMO"))
+                throw new BuildFailedException("Remove CGS_DEMO from persistent settings. Use -cgsDemo instead.");
+        }
+
+        internal static string[] PlayerDefines(BuildTarget target, bool demo)
+        {
+            if (!demo)
+                return Array.Empty<string>();
+            if (target != BuildTarget.StandaloneLinux64 && target != BuildTarget.StandaloneOSX &&
+                target != BuildTarget.StandaloneWindows64)
+                throw new BuildFailedException("Demo capture requires a desktop player.");
+            return new[] { "CGS_DEMO" };
+        }
+
+#if UNITY_EDITOR_OSX && !CGS_SINGLEGAME
+        [MenuItem("CGS/Demo/Build macOS preview")]
+        private static void BuildPreview()
+        {
+            const string output = "Builds/DemoLocal/Preview.app";
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneOSX)
+                throw new BuildFailedException("Select the macOS target before building a demo preview.");
+            var summary = BuildPlayer(BuildTarget.StandaloneOSX, output, true);
+            if (summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException("Demo preview build failed.");
+            Debug.Log("Built demo preview at " + output);
+        }
+#endif
+
+        private static void Build(BuildTarget buildTarget, string filePath, bool demo)
+        {
+            var buildSummary = BuildPlayer(buildTarget, filePath, demo);
+            ReportSummary(buildSummary);
+            ExitWithResult(buildSummary.result);
+        }
+
+        private static BuildSummary BuildPlayer(BuildTarget buildTarget, string filePath, bool demo)
         {
             var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(s => s.path).ToArray();
             var buildPlayerOptions = new BuildPlayerOptions
             {
+                extraScriptingDefines = PlayerDefines(buildTarget, demo),
                 scenes = scenes,
                 target = buildTarget,
                 locationPathName = filePath,
             };
 
-            var buildSummary = BuildPipeline.BuildPlayer(buildPlayerOptions).summary;
-            ReportSummary(buildSummary);
-            ExitWithResult(buildSummary.result);
+            return BuildPipeline.BuildPlayer(buildPlayerOptions).summary;
         }
 
         private static void ReportSummary(BuildSummary summary)
@@ -271,6 +314,19 @@ namespace Cgs.Editor
                     EditorApplication.Exit(103);
                     break;
             }
+        }
+    }
+
+    internal sealed class DemoBuildGuard : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            var target = NamedBuildTarget.FromBuildTargetGroup(report.summary.platformGroup);
+            PlayerSettings.GetScriptingDefineSymbols(target, out var defines);
+            BuildCgs.CheckReleaseDefines(defines);
+            BuildCgs.CheckReleaseDefines(BuildProfile.GetActiveBuildProfile()?.scriptingDefines);
         }
     }
 }

@@ -424,10 +424,19 @@ namespace Cgs.Play.Multiplayer
             }
 
             Transport = Transports.UnityTransport;
-            Transport.SetConnectionData("127.0.0.1", DefaultPort, "0.0.0.0");
+            // Demo recordings and previews stay unreachable and unannounced on the network.
+#if CGS_DEMO
+            var isLocalOnly = true;
+#elif UNITY_EDITOR
+            var isLocalOnly = UnityExtensionMethods.PreviewProfile.Active;
+#else
+            var isLocalOnly = false;
+#endif
+            Transport.SetConnectionData("127.0.0.1", DefaultPort, isLocalOnly ? "127.0.0.1" : "0.0.0.0");
             if (!StartHost())
                 return false;
-            Discovery.StartServer();
+            if (!isLocalOnly)
+                Discovery.StartServer();
             return true;
         }
 

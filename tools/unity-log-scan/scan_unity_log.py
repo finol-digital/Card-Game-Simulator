@@ -92,6 +92,11 @@ def _stack_finding(lines: list[str], index: int) -> Finding | None:
     return None
 
 
+def _guid_conflict(lines: list[str], index: int, line: str) -> Finding:
+    other = lines[index + 1].strip() if index + 1 < len(lines) else ""
+    return Finding("guid-conflict", "warning", _clean(f"{line} {other}"))
+
+
 def scan(text: str) -> list[Finding]:
     """Return every warning or error message found in the log, in order, including repeats."""
     lines = text.splitlines()
@@ -104,8 +109,7 @@ def scan(text: str) -> list[Finding]:
             level = "error" if line.startswith("Shader error") else "warning"
             findings.append(Finding("shader", level, _clean(line)))
         elif GUID_CONFLICT.match(line):
-            other = lines[index + 1].strip() if index + 1 < len(lines) else ""
-            findings.append(Finding("guid-conflict", "warning", _clean(f"{line} {other}")))
+            findings.append(_guid_conflict(lines, index, line))
         elif OUTDATED_SETTINGS.search(line):
             findings.append(Finding("outdated-asset", "warning", _clean(line)))
         elif STACK_START.match(line) and index > 0:

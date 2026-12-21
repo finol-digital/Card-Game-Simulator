@@ -106,6 +106,13 @@ class SourceTests(unittest.TestCase):
                 resolve.main()
         self.assertFalse(Path("rejected").exists())
 
+    def test_local_output_without_summary(self):
+        with patch.dict(os.environ, DEMO_REF="develop", GITHUB_OUTPUT="outputs"), \
+                patch("sys.stdin", io.StringIO("[]")):
+            os.environ.pop("GITHUB_STEP_SUMMARY", None)
+            resolve.main()
+        self.assertEqual(Path("outputs").read_text(), f"sha={self.trial}\nmode=trial\n")
+
     def test_invalid_manifest(self):
         for value in ["{", '{"schema":2,"mode":"production"}', '{"schema":true,"mode":"trial"}']:
             Path(resolve.MANIFEST).write_text(value)

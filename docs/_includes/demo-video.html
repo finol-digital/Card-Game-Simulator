@@ -1,0 +1,10 @@
+{%- assign demo = site.data["demo-video"] -%}
+{%- assign demo_watch = nil -%}
+{%- assign allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" | split: "" -%}
+{%- assign invalid = demo.youtube_id -%}
+{%- for character in allowed -%}
+  {%- assign invalid = invalid | remove: character -%}
+{%- endfor -%}
+{%- if demo.youtube_id.size == 11 and invalid == "" and demo.upload_date and demo.upload_date != "REPLACE_UPLOAD_DATE" -%}
+  {%- assign demo_watch = "https://www.youtube.com/watch?v=" | append: demo.youtube_id -%}
+{%- endif -%}

@@ -1,0 +1,6 @@
+{
+    "name": "CgsDemo",
+    "references": ["UnityExtensionMethods", "Cgs", "FinolDigital.Cgs.Json.Unity", "Unity.Netcode.Runtime", "Unity.InputSystem", "Unity.Mathematics", "Unity.ugui"],
+    "autoReferenced": false,
+    "defineConstraints": ["CGS_DEMO || UNITY_EDITOR", "!CGS_SINGLEGAME || UNITY_EDITOR"]
+}

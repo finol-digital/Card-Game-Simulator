@@ -36,7 +36,15 @@ namespace Cgs.CardGameView.Multiplayer
         private static void ResetStaticState()
         {
             _local = null;
+#if CGS_DEMO || UNITY_EDITOR
+            ShuffleIndex = null;
+#endif
         }
+
+#if CGS_DEMO || UNITY_EDITOR
+        [field: ThreadStatic]
+        public static Func<int, int> ShuffleIndex { get; set; }
+#endif
 
         private static Random ThisThreadsRandom => _local ??= new Random(
             unchecked(Environment.TickCount * 31 + Thread
@@ -48,7 +56,11 @@ namespace Cgs.CardGameView.Multiplayer
             while (n > 1)
             {
                 n--;
+#if CGS_DEMO || UNITY_EDITOR
+                var k = ShuffleIndex?.Invoke(n + 1) ?? ThisThreadsRandom.Next(n + 1);
+#else
                 var k = ThisThreadsRandom.Next(n + 1);
+#endif
                 (list[k], list[n]) = (list[n], list[k]);
             }
         }

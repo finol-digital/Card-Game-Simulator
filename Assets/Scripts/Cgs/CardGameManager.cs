@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
+using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
+#endif
 using Cgs.Performance;
 using Cgs.Localization;
 using Cgs.GameContent;
@@ -333,7 +336,11 @@ namespace Cgs
 #endif
         }
 
+#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
+        internal static string BundledGamesStatePath => Path.Combine(UnityExtensionMethods.PreviewProfile.DataPath, "games-install");
+#else
         internal static string BundledGamesStatePath => Path.Combine(Application.persistentDataPath, "games-install");
+#endif
 
         /// <summary>
         /// Installs the default game if this is a first launch, starts installing the other bundled games in the
