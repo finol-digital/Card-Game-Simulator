@@ -12,11 +12,26 @@ from unittest.mock import Mock, patch
 
 from profiles import check_installed
 from review_trial import project, review
-from record import (Capture, ReplicationDrift, alignment, compose, player_profile, record_trial,
+from record import (Capture, ReplicationDrift, alignment, compose, launch, player_profile, record_trial,
                     save_diagnostics, wait_for)
 
 
 class ProfileTests(unittest.TestCase):
+    def test_player_launch_contract(self):
+        with ExitStack() as stack:
+            root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            run = stack.enter_context(patch("record.running"))
+            stack.enter_context(patch("record.select.select", return_value=([1], [], [])))
+            display = run.return_value.__enter__.return_value
+            display.stdout.readline.return_value = b"12"
+            solo = {"id": "home", "steps": []}
+            for role, shot in (("guest", "shared"), ("host", "shared"), ("solo", solo)):
+                launch(stack, "player", role, root, root, "glcore", shot)
+                env = run.call_args[1]["env"]
+                self.assertEqual(env["CGS_DEMO_ROLE"], role)
+                value = env["CGS_DEMO_SHOT"]
+                self.assertEqual(json.loads(value) if role == "solo" else value, shot)
+
     def test_profiles_exclude_existing_settings_and_downloads(self):
         with tempfile.TemporaryDirectory() as output:
             relative = Path("unity3d/Finol Digital LLC/Card Game Simulator")

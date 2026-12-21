@@ -27,7 +27,7 @@ def images(root, frame, poster):
 
 
 def package(root, board, version, sha):
-    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", version) or not re.fullmatch("[a-f0-9]{40}", sha):
+    if not re.fullmatch(r"\d+(?:\.\d+){1,3}", version, re.ASCII) or not re.fullmatch("[a-f0-9]{40}", sha):
         raise ValueError("Invalid recording provenance")
     info = music()
     poster = f"demo-poster-v{version}.webp"

@@ -6,17 +6,17 @@ import subprocess
 from compose import MOVIE, ffmpeg
 
 
+def motion_windows(steps):
+    frame = 0
+    for step in steps:
+        end = frame + step["frames"]
+        if step["action"] in {"click", "double", "drag", "move"}:
+            yield frame, end - 5
+        frame = end
+
+
 def intervals(board):
-    actions = {}
-    for shot in board["captures"]:
-        frame = 0
-        windows = []
-        for step in shot["steps"]:
-            end = frame + step["frames"]
-            if step["action"] in {"click", "double", "drag", "move"}:
-                windows.append((frame, end - 5))
-            frame = end
-        actions[shot["id"]] = windows
+    actions = {shot["id"]: list(motion_windows(shot["steps"])) for shot in board["captures"]}
     actions["shared"] = [(0, 40), (48, 94), (190, 230), (238, 284)]
     cursor = 0
     for shot in board["shots"]:

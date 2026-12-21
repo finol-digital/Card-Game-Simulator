@@ -148,7 +148,8 @@ def launch(stack, player, role, root, output, backend, shot=None):
     env, args = stack.enter_context(player_profile(role, output, ""))
     env["CGS_DEMO_RUN"] = str(root)
     if shot is not None:
-        env["CGS_DEMO_SHOT"] = json.dumps(shot)
+        # The director parses solo gestures as JSON. LAN players compare a literal mode name.
+        env["CGS_DEMO_SHOT"] = json.dumps(shot) if role == "solo" else shot
     (root / role).mkdir()
     size = "1920x1080" if role == "solo" else "1280x720"
     # Xvfb chooses a free display and reports its number through a pipe.
@@ -238,7 +239,10 @@ def paired(player, version, root, output, backend, exchange=False):
     with ExitStack() as stack:
         sessions = {role: launch(stack, player, role, root, output, backend, shot) for role in ("host", "guest")}
         players = {role: session[0] for role, session in sessions.items()}
-        wait_for(root, ["host.ready", "guest.ready", "card"], players, 360)
+        markers = ["host.ready", "guest.ready", "card"]
+        if exchange:
+            markers.append("response")
+        wait_for(root, markers, players, 360)
         captures = [Capture(stack, root, role, 1280, 720, count) for role in players]
         start = time.monotonic()
         (root / "start").touch()
