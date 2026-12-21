@@ -1061,7 +1061,7 @@ jobs:
             const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
             await verifyCurrentPreview({ github, context, core });
       - name: Firebase Deploy
-        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0
         with:
           repoToken: "${{ secrets.GITHUB_TOKEN }}"
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CARD_GAME_SIMULATOR }}
@@ -1108,7 +1108,7 @@ jobs:
           cp "$source/settings.json" "$source/catalog.bin" "$source/catalog.hash" "$destination/"
           cp "$source/WebGL/"*.bundle "$destination/WebGL/"
       - name: Firebase Deploy
-        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CARD_GAME_SIMULATOR }}
