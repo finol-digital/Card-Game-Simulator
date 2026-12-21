@@ -233,6 +233,11 @@
   const videoPlayer = document.querySelector('[data-video-player]');
   const videoLink = document.querySelector('[data-video-trigger]');
   if (videoPlayer && videoLink) {
+    const watch = new URL(videoLink.href);
+    const videoId = watch.searchParams.get('v');
+    if (watch.origin !== 'https://www.youtube.com' || watch.pathname !== '/watch' ||
+        !videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return;
+
     // A native button supports both Enter and Space. The original link is the no-JS fallback.
     const button = document.createElement('button');
     button.type = 'button';
@@ -242,7 +247,7 @@
 
     button.addEventListener('click', () => {
       const iframe = document.createElement('iframe');
-      iframe.src = 'https://www.youtube-nocookie.com/embed/PriDuaM6MEk';
+      iframe.src = 'https://www.youtube-nocookie.com/embed/' + videoId;
       iframe.title = 'Card Game Simulator demo video';
       iframe.allow = 'encrypted-media; picture-in-picture; fullscreen';
       iframe.allowFullscreen = true;

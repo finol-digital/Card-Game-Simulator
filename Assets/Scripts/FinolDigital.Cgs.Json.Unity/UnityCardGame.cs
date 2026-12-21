@@ -45,7 +45,11 @@ namespace FinolDigital.Cgs.Json.Unity
         public static readonly UnityCardGame UnityInvalid = new(null);
 
         public static string GamesImportPath => Path.Combine(Application.temporaryCachePath, "cgsGamesImport");
+#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
+        public static string GamesDirectoryPath => Path.Combine(UnityExtensionMethods.PreviewProfile.DataPath, "games");
+#else
         public static string GamesDirectoryPath => Path.Combine(Application.persistentDataPath, "games");
+#endif
         public static string GamesExportPath => GamesDirectoryPath + "Export";
 
         public string GameDirectoryPath => Path.Combine(GamesDirectoryPath, UnityFileMethods.GetSafeFileName(Id));
@@ -86,6 +90,12 @@ namespace FinolDigital.Cgs.Json.Unity
 
         /// <summary>The banner and card back shown in game selection have been decoded.</summary>
         public bool HasPreviewImages { get; private set; }
+
+#if UNITY_EDITOR || CGS_DEMO
+        // A completed load may still be showing the shared fallback sprites.
+        [JsonIgnore] public bool HasDecodedPreviewArtwork =>
+            HasPreviewImages && _bannerImageSprite != null && _cardBackImageSprite != null;
+#endif
 
         [JsonIgnore] public long DefinitionGeneration { get; private set; }
         public event Action<UnityCardGame> DefinitionChanged;

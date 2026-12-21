@@ -61,18 +61,30 @@ def soundtrack(root, info):
     second = (f"{chain}:measured_I={values['input_i']}:measured_TP={values['input_tp']}"
               f":measured_LRA={values['input_lra']}:measured_thresh={values['input_thresh']}"
               f":offset={values['target_offset']}:linear=true")
-    ffmpeg(root, "-i", TRACK, "-af", second, "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", "music.m4a")
+    # Check the encoded samples too. A single AAC transient can clip even
+    # when the integrated programme loudness and input peaks are in range.
+    for coder in ("twoloop", "fast"):
+        ffmpeg(root, "-y", "-i", TRACK, "-af", second, "-ar", "48000", "-ac", "2",
+               "-c:a", "aac", "-aac_coder", coder, "-b:a", "192k", "music.m4a")
+        if float(measure(root, "music.m4a", TARGET)["input_tp"]) <= -1:
+            return
+    raise ValueError("Encoded soundtrack exceeds -1 dBTP")
 
 
-def validate_streams(streams, loudness):
+def validate_streams(streams, loudness, peak):
     video, = [s for s in streams if s["codec_type"] == "video"]
     audio, = [s for s in streams if s["codec_type"] == "audio"]
+    if (video["codec_name"], video["width"], video["height"]) != ("h264", 1920, 1080):
+        raise ValueError("Expected 1080p H.264 video")
     if video["profile"] != "High" or video["pix_fmt"] != "yuv420p" or video["r_frame_rate"] != "30/1":
         raise ValueError("Unexpected H.264 profile, pixel format or frame rate")
-    if abs(float(video["duration"]) - 55) > 1 / 30:
+    if not math.isclose(float(video["duration"]), 55, abs_tol=1 / 30):
         raise ValueError("Unexpected video duration")
-    if audio["codec_name"] != "aac" or audio["channels"] != 2 or abs(float(audio["duration"]) - 55) > 1 / 30:
+    if audio["codec_name"] != "aac" or audio["channels"] != 2 or not math.isclose(
+            float(audio["duration"]), 55, abs_tol=1 / 30):
         raise ValueError("Expected stereo AAC covering the edit")
+    if not math.isfinite(peak) or peak > -1:
+        raise ValueError(f"Encoded true peak exceeds -1 dBTP or is invalid: {peak}")
     if not -15 <= loudness <= -13:
         raise ValueError(f"Encoded loudness outside target: {loudness}")
 
@@ -125,8 +137,9 @@ def render(board, root, output, version):
     ffmpeg(root, "-f", "concat", "-safe", "1", "-i", "parts.txt", "-i", "music.m4a",
            "-c", "copy", "-movflags", "+faststart", MOVIE)
     verify_video(video, frame)
-    loudness = float(measure(root, video, TARGET)["input_i"])
-    validate_streams(probe(video)["streams"], loudness)
+    levels = measure(root, video, TARGET)
+    loudness, peak = float(levels["input_i"]), float(levels["input_tp"])
+    validate_streams(probe(video)["streams"], loudness, peak)
     (output / "diagnostics/timeline.json").write_text(json.dumps(timeline, indent=2))
-    (output / "diagnostics/audio.json").write_text(json.dumps({"lufs": loudness}))
+    (output / "diagnostics/audio.json").write_text(json.dumps({"lufs": loudness, "true_peak_dbtp": peak}))
     video.replace(output / MOVIE)

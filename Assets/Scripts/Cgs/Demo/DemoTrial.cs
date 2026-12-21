@@ -23,7 +23,7 @@ namespace Cgs.Demo
     {
         private const int FrameCount = 330;
         private const int DropFrame = 98;
-        private readonly WaitForEndOfFrame _end = new();
+        private WaitForEndOfFrame _end = new();
         private string _role;
         private string _root;
         private string _step;
@@ -34,6 +34,37 @@ namespace Cgs.Demo
         private bool _drawing;
         private bool _pressed;
         private bool _finished;
+
+        private int _gestureTimeout = 120;
+        private Action _onPreviewEnd;
+
+        private void OnDestroy()
+        {
+            if (_mouse != null && _mouse.added)
+                InputSystem.RemoveDevice(_mouse);
+            if (_keyboard != null && _keyboard.added)
+                InputSystem.RemoveDevice(_keyboard);
+        }
+
+#if UNITY_EDITOR
+        public void Preview(string shot, Action onEnd, bool render = true, int gestureTimeout = 120)
+        {
+            if (!UnityExtensionMethods.PreviewProfile.Active || onEnd == null)
+                throw new InvalidOperationException("Preview requires an isolated profile and a completion handler.");
+            if (!render)
+                _end = null;
+            _role = "solo";
+            _gestureTimeout = gestureTimeout;
+            _onPreviewEnd = onEnd;
+            StartCoroutine(PreviewShot(shot));
+        }
+
+        private IEnumerator PreviewShot(string shot)
+        {
+            using (DemoBootstrap.UseShuffleSeed(42))
+                yield return RunShot(shot);
+        }
+#endif
 
         private bool Guest => _role == "guest";
         private static PlayController Table => PlayController.Instance;
@@ -54,7 +85,8 @@ namespace Cgs.Demo
         private void Step(string step, int seconds = 120)
         {
             _step = step;
-            File.WriteAllText(Marker(_role + ".step"), step);
+            if (_onPreviewEnd == null)
+                File.WriteAllText(Marker(_role + ".step"), step);
             _deadline = Time.realtimeSinceStartupAsDouble + seconds;
             Debug.Log($"CGS_DEMO {_role} {step}");
         }
@@ -70,8 +102,12 @@ namespace Cgs.Demo
             if (_finished)
                 return;
             _finished = true;
+            StopAllCoroutines();
             Debug.LogError($"CGS_DEMO_FAILED {_role} {_step}: {reason}");
-            StartCoroutine(QuitAfterScreenshot());
+            if (_onPreviewEnd != null)
+                _onPreviewEnd();
+            else
+                StartCoroutine(QuitAfterScreenshot());
         }
 
         private IEnumerator QuitAfterScreenshot()
@@ -85,6 +121,8 @@ namespace Cgs.Demo
 
         private void Signal(string name, string value)
         {
+            if (_onPreviewEnd != null)
+                return;
             var path = Marker(name);
             File.WriteAllText(path + ".tmp", value);
             File.Move(path + ".tmp", path);
@@ -341,6 +379,12 @@ namespace Cgs.Demo
 
         private bool Capture(int frame)
         {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+            if (frame != 9999)
+                return true;
+#endif
+            if (_onPreviewEnd != null)
+                return true;
             Texture2D texture = null;
             try
             {

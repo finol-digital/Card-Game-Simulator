@@ -6,6 +6,7 @@
         "UnityEditor.TestRunner",
         "UnityExtensionMethods",
         "Cgs",
+        "CgsDemo",
         "FinolDigital.Cgs.Json.Unity",
         "unity.webp",
         "WebP.Editor",

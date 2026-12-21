@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
+using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
+#endif
 using System;
 using System.IO;
 using System.Linq;
@@ -36,21 +39,52 @@ namespace Cgs.Demo
             }
         }
 
-#if !CGS_SINGLEGAME
+#if !CGS_SINGLEGAME && !UNITY_EDITOR
+        private static bool Requested => Environment.GetCommandLineArgs().Contains("--cgs-demo");
+
+        private static bool ValidProfile(string profile) =>
+            !string.IsNullOrEmpty(profile) && Path.IsPathFullyQualified(profile) && Directory.Exists(profile);
+
+#if UNITY_STANDALONE_OSX
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void PrepareProfile()
+        {
+            var profile = Environment.GetEnvironmentVariable("CGS_DEMO_PROFILE");
+            if (!Requested || !ValidProfile(profile))
+                return;
+            try
+            {
+                PlayerPrefs.Begin(Path.Combine(profile, "preview"));
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                Application.Quit(1);
+            }
+        }
+#endif
+
+        private static bool Isolated()
+        {
+#if UNITY_STANDALONE_OSX
+            return PlayerPrefs.Active;
+#else
+            var profile = Environment.GetEnvironmentVariable("CGS_DEMO_PROFILE");
+            return Application.platform == RuntimePlatform.LinuxPlayer && ValidProfile(profile) &&
+                   Application.persistentDataPath.StartsWith(Path.Combine(profile, ".config") + "/",
+                       StringComparison.Ordinal);
+#endif
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {
-            if (!Environment.GetCommandLineArgs().Contains("--cgs-demo"))
+            if (!Requested)
                 return;
-
-            var profile = Environment.GetEnvironmentVariable("CGS_DEMO_PROFILE");
             var role = Environment.GetEnvironmentVariable("CGS_DEMO_ROLE");
-            if (Application.platform != RuntimePlatform.LinuxPlayer || string.IsNullOrEmpty(profile) ||
-                !Path.IsPathFullyQualified(profile) || role is not ("host" or "guest" or "solo") ||
-                !Application.persistentDataPath.StartsWith(Path.Combine(profile, ".config") + "/",
-                    StringComparison.Ordinal))
+            if (!Isolated() || role is not ("host" or "guest" or "solo"))
             {
-                Debug.LogError("CGS_DEMO_FAILED: Expected an isolated Linux recording profile.");
+                Debug.LogError("CGS_DEMO_FAILED: Expected an isolated recording profile.");
                 Application.Quit(1);
                 return;
             }

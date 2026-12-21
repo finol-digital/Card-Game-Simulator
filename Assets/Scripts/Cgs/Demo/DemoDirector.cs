@@ -45,6 +45,11 @@ namespace Cgs.Demo
         private IEnumerator RunShot(string json)
         {
             var shot = JsonUtility.FromJson<Shot>(json);
+            if (shot.steps.Length == 0 || shot.steps.Any(step => !Valid(step)))
+            {
+                Fail("Invalid or unsafe storyboard step");
+                yield break;
+            }
             Settings.DeveloperMode = shot.id == "create";
             Step(shot.id + " preload");
             while (!MenuReady())
@@ -58,7 +63,7 @@ namespace Cgs.Demo
             _drawing = shot.id != "home";
             foreach (var gesture in shot.steps)
             {
-                Step($"{shot.id} {gesture.action} {gesture.target}");
+                Step($"{shot.id} {gesture.action} {gesture.target}", _gestureTimeout);
                 yield return Perform(gesture);
                 if (_finished)
                     yield break;
@@ -67,12 +72,39 @@ namespace Cgs.Demo
                     yield return null;
                 Signal($"solo.{_frame:D4}.event", _step);
             }
+            if (_onPreviewEnd != null)
+            {
+                _finished = true;
+                Time.captureFramerate = 0;
+                InputSystem.RemoveDevice(_mouse);
+                InputSystem.RemoveDevice(_keyboard);
+                _onPreviewEnd();
+                yield break;
+            }
             Signal("solo.done", _frame.ToString());
             Step("finish");
             while (!File.Exists(Marker("finish")))
                 yield return null;
             _finished = true;
             Application.Quit();
+        }
+
+        private static bool Valid(Gesture step)
+        {
+            if (step.frames is < 15 or > 300)
+                return false;
+            return step.action switch
+            {
+                "click" => step.target is "SelectPrevious" or "StartGame" or "Confirm" or "ViewMore" or
+                    "EditDeck" or "Hide" or "query" or "result" or "ShowDeckSaveMenu" or "AttemptSaveAndHide" or
+                    "ExploreCards" or "ShowGamesManagementMenu",
+                "move" or "hold" => true,
+                "long" or "double" => step.target is "result" or "second",
+                "key" => step.target == "Enter",
+                "drag" => step.target == "hand",
+                "type" => step.target == "Ace",
+                _ => false
+            };
         }
 
         private static int DeckCount()
@@ -84,7 +116,7 @@ namespace Cgs.Demo
         private static bool MenuReady() =>
             CardGameManager.IsCurrentContentReady && FindAnyObjectByType<MainMenu>() != null &&
             CardGameManager.Instance.AllCardGames.Count == 3 &&
-            CardGameManager.Instance.AllCardGames.Values.All(game => game.HasPreviewImages);
+            CardGameManager.Instance.AllCardGames.Values.All(game => game.HasDecodedPreviewArtwork);
 
         private bool Matches(string condition) => condition switch
         {

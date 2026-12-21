@@ -3,6 +3,7 @@ layout: home
 description: Create, share, and play card games with Card Game Simulator. No account or registration is required, including for online multiplayer.
 ---
 
+{% include demo-video.html %}
 <section class="intro" aria-label="Welcome to CGS">
   <div class="eyebrow">YOUR CARDS. YOUR RULES.</div>
   <h1>One table.<br>So many ways to play.</h1>
@@ -12,7 +13,7 @@ description: Create, share, and play card games with Card Game Simulator. No acc
     <a class="secondary-action" href="https://cgs.games/">Browse games</a>
   </div>
   <div class="assurance">No account required to play.</div>
-  <a class="watch-jump" href="#cgs-demo-section"><span aria-hidden="true">▷</span> Watch the demo</a>
+  {% if demo_watch %}<a class="watch-jump" href="#cgs-demo-section"><span aria-hidden="true">▷</span> Watch the demo</a>{% endif %}
 </section>
 <div class="table-options" hidden role="group" aria-label="Explore tabletop possibilities">
   <button type="button" data-deck="classic" aria-pressed="true">Classic cards</button>
@@ -44,6 +45,7 @@ description: Create, share, and play card games with Card Game Simulator. No acc
   <div><b>Bring your own deck</b><p>Create and playtest.</p></div>
   <div><b>Pass it on</b><p>Share your creation.</p></div>
 </div>
+{% if demo_watch %}
 <section class="video-section" id="cgs-demo-section" aria-labelledby="cgs-demo-heading">
   <div class="video-copy">
     <div class="eyebrow">GET A FEEL FOR THE TABLE</div>
@@ -53,16 +55,17 @@ description: Create, share, and play card games with Card Game Simulator. No acc
   </div>
   <div class="video-media">
     <div class="video-player" data-video-player>
-      <a class="video-poster" href="https://www.youtube.com/watch?v=PriDuaM6MEk" data-video-trigger>
-        <img src="{{ '/assets/img/how-to-play/first-table.png' | relative_url }}" width="1000" height="1200" alt="" loading="lazy">
+      <a class="video-poster" href="{{ demo_watch | escape }}" data-video-trigger>
+        <img src="{{ demo.poster | relative_url | escape }}" width="{{ demo.poster_width }}" height="{{ demo.poster_height }}" alt="" loading="lazy">
         <span class="poster-label">CGS DEMO VIDEO</span>
         <span class="play-disc" aria-hidden="true">▶</span>
         <span class="poster-bottom"><b>Watch the demo</b><small>CGS gameplay</small></span>
       </a>
     </div>
-    <a class="video-fallback" href="https://www.youtube.com/watch?v=PriDuaM6MEk">Watch on YouTube ↗</a>
+    <a class="video-fallback" href="{{ demo_watch | escape }}">Watch on YouTube ↗</a>
   </div>
 </section>
+{% endif %}
 <section class="final-invite">
   <div>
     <h2>Your next game starts here.</h2>

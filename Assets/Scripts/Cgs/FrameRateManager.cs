@@ -3,6 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #if UNITY_ANDROID || UNITY_IOS
+#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
+using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
+#endif
 using System;
 using System.Linq;
 #endif

@@ -45,9 +45,44 @@ Only the GameCI step in this workflow receives the existing repository secrets `
 
 Download `cgs-demo-v<version>` from the run summary within 30 days. Check the version and source SHA in `provenance.json`. Review `contact-sheet.png` and watch `card-game-simulator-demo.mp4` at desktop and phone size, with sound and muted. Confirm the first four seconds show both players, both directions of play are clear, no addresses or loading screens appear, captions leave cards readable, and the last invitation points to cgs.gg. Reject a cut with missing artwork or confusing pacing even if the automated checks pass.
 
-Upload the MP4 manually with `thumbnail.png` and the copy in `youtube-description.txt`. Review YouTube's copyright checks and verify playback before making it public. Fill in the actual ID and ISO upload date in `demo-video.yml`. Keep this template and the matching versioned poster together until the home page consumes the data file. Do not publish placeholders.
+Upload the MP4 manually with `thumbnail.png` and the copy in `youtube-description.txt`. Review YouTube's copyright checks and verify playback before making it public. Use the title on the first line. Keep the credits, version and link in the description. Verify the actual upload time and that embedding is allowed before changing the site.
 
 If a recording fails, open **Record production (GLCore)** and download `demo-diagnostics` within seven days. Look in `failure.json` and the named segment directory for the failing role's step, event files, log and latest screenshot. A failed shot prevents packaging. Independent shots still run to collect all failures in one review cycle. The multiplayer capture retries timing drift once.
+
+Review the cut muted first. At phone width the labels and captions should carry the story even if small controls are hard to read. Look for a new gesture or visual change every 3–6 seconds. At desktop size check the guest drop and flip and the return play on both tables. Check that the small version matches the package and that the final URL stays readable. Listen again for beat timing, abrupt changes, clipping or silence before the end fade.
+
+[First successful production cut](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50874036635) used develop at a683f0b2 and CGS 1.174.17. Recording began at 19:08 UTC and the job finished before 19:16. The 55-second MP4 had 1,650 frames and measured −14.09 LUFS. The guest's two of diamonds landed in both views on the same edited frame. The flip and the host's ace of clubs arrived two frames later on the other table.
+
+### Publish or roll back the website
+
+1. Keep the previous publication commit and poster. Copy the package's versioned WebP into `docs/assets/img/` without renaming or overwriting another recording.
+2. Copy the matching template to `docs/_data/demo-video.yml`. Replace both placeholders with the 11-character YouTube ID and the actual ISO 8601 upload timestamp including the timezone. Keep the quoted strings, measured duration and numeric poster dimensions. For an older package missing dimensions, verify the image and add `poster_width: 1280` and `poster_height: 720`.
+3. Run `npm --prefix edge-worker test` and build a local Jekyll preview. Confirm the poster loads from its versioned URL, the poster and fallback links reach the correct watch page with JavaScript off, and Space and Enter open the privacy-enhanced iframe with JavaScript on. Play the video and check the title, date, duration, thumbnail, watch URL and embed URL in the rendered VideoObject. Recheck with the previous record, then restore the intended publication.
+4. Include the matching data and image in the same website release PR. After authorized deployment, check both links, the embedded video and the live structured data. To roll back, restore the previous record and its poster from the same commit in one change. Keep published poster URLs available for cached pages. Repeat the checks.
+
+### Preview in Unity on macOS
+
+For a solo rehearsal, open the project with `unity open . --args "-automated"`. In the Editor choose **CGS → Demo** and a preview shot. Keep the Game view visible. The preview starts in MainMenu and exits Play mode automatically. Stop Play mode early to interrupt. A disposable directory and in-memory preferences keep preview saves separate. The preview writes no footage.
+
+For the paired rehearsal select the macOS build target, then **CGS → Demo → Build macOS preview**. Use the dedicated app, with both windows visible and the pointer out of the way. Give each invocation a new output directory.
+
+```sh
+python3 -B tools/demo-video/preview.py Builds/DemoLocal/Preview.app "Temp/demo-validation/pair-$(date +%s)"
+```
+
+The launcher checks the demo assembly, runs a host and guest on loopback, and checks both players' events and bundled games. Add `--batch` for an unattended check without visible windows. Metal can stall waiting for window presentation on a locked screen. A 12-second clip takes about two minutes at capture speed. Ctrl-C stops the pair and removes the temporary profiles. Inspect the output's diagnostics directory for logs and markers. Successful macOS previews omit PNGs. Only Linux produces the complete publication package.
+
+Run the smoke tests from the project root with the Editor open.
+
+```sh
+unity command test run --mode playmode --async-tests --filter DemoStoryboard --timeout 160
+unity command test status --detail failures
+unity command test run --mode editor --async-tests --filter DemoBuild
+unity command test status --detail failures
+python3 tools/unity-log-scan/scan_unity_log.py Logs/Editor.log
+```
+
+Wait for each test run to complete before starting the next. The missing-control test expects one error naming `games move MissingControl`. Investigate any other demo errors.
 
 ## Editing the demo
 
@@ -67,7 +102,7 @@ Edit `tools/demo-video/storyboard.json` outside Unity. Each capture step gives t
 
 The [OpenGameArt page](https://opengameart.org/content/5-chiptunes-action) and the composer's INFO.txt in the original ZIP both specify CC0. The source is Juhani Junkala's Level 3 WAV, 81.90 seconds, converted with FFmpeg libvorbis quality 7. No claim was reported on the source page when checked. Content ID can still match reused material. Preserve the source and license links for review.
 
-To replace the music, commit the full `music/track.ogg` via LFS with `music/music.json`. Verify commercial use, synchronization and redistribution rights at the source. Supply the measured BPM and enough music for 55 seconds after tempo adjustment to 120 BPM. The renderer accepts CC0 or CC BY 4.0 and generates credits including edits for both. It fades and normalizes in two passes, then checks decoded AAC loudness.
+To replace the music, commit the full `music/track.ogg` via LFS with `music/music.json`. Verify commercial use, synchronization and redistribution rights at the source. Supply the measured BPM and enough music for 55 seconds after tempo adjustment to 120 BPM. The renderer accepts CC0 or CC BY 4.0 and generates credits including edits for both. It fades and normalizes in two passes, then checks decoded AAC loudness and true peak. A peak above −1 dBTP triggers one retry with the alternate AAC coder. The final MP4 must also pass. The first hosted cut had a brief +4.38 dBTP transient at 35.88 seconds despite passing integrated loudness. Use the corrected local package for review or regenerate with the peak check before publishing.
 
 ## Reviewing the hosted trial
 

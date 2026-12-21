@@ -22,7 +22,7 @@ def images(root, frame, poster):
     ffmpeg(root, "-i", MOVIE, "-vf", f"select=eq(n\\,{frame}),scale=1280:720", "-frames:v", "1", "thumbnail.png")
     subprocess.run(["cwebp", "-quiet", "-q", "88", "thumbnail.png", "-o", poster], cwd=root,
                    check=True, timeout=45)
-    ffmpeg(root, "-i", MOVIE, "-vf", "select=not(mod(n\\,90)),scale=384:216,tile=4x5:nb_frames=19",
+    ffmpeg(root, "-i", MOVIE, "-vf", "select=not(mod(n-15\\,90)),scale=384:216,tile=4x5:nb_frames=19",
            "-frames:v", "1", "contact-sheet.png")
 
 
@@ -35,7 +35,7 @@ def package(root, board, version, sha):
     duration = float(probe(root / MOVIE)["format"]["duration"])
     metadata = {"title": TITLE, "description": SUMMARY, "youtube_id": "REPLACE_YOUTUBE_ID",
                 "upload_date": "REPLACE_UPLOAD_DATE", "duration": f"PT{duration:g}S",
-                "poster": "/assets/img/" + poster}
+                "poster": "/assets/img/" + poster, "poster_width": 1280, "poster_height": 720}
     template = "".join(f"{key}: {json.dumps(value)}\n" for key, value in metadata.items())
     (root / "demo-video.yml").write_text(template)
     (root / "youtube-description.txt").write_text(description(version, info), encoding="utf-8")

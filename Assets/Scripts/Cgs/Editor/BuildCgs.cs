@@ -241,7 +241,28 @@ namespace Cgs.Editor
             return new[] { "CGS_DEMO" };
         }
 
+#if UNITY_EDITOR_OSX && !CGS_SINGLEGAME
+        [MenuItem("CGS/Demo/Build macOS preview")]
+        private static void BuildPreview()
+        {
+            const string output = "Builds/DemoLocal/Preview.app";
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneOSX)
+                throw new BuildFailedException("Select the macOS target before building a demo preview.");
+            var summary = BuildPlayer(BuildTarget.StandaloneOSX, output, true);
+            if (summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException("Demo preview build failed.");
+            Debug.Log("Built demo preview at " + output);
+        }
+#endif
+
         private static void Build(BuildTarget buildTarget, string filePath, bool demo)
+        {
+            var buildSummary = BuildPlayer(buildTarget, filePath, demo);
+            ReportSummary(buildSummary);
+            ExitWithResult(buildSummary.result);
+        }
+
+        private static BuildSummary BuildPlayer(BuildTarget buildTarget, string filePath, bool demo)
         {
             var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(s => s.path).ToArray();
             var buildPlayerOptions = new BuildPlayerOptions
@@ -252,9 +273,7 @@ namespace Cgs.Editor
                 locationPathName = filePath,
             };
 
-            var buildSummary = BuildPipeline.BuildPlayer(buildPlayerOptions).summary;
-            ReportSummary(buildSummary);
-            ExitWithResult(buildSummary.result);
+            return BuildPipeline.BuildPlayer(buildPlayerOptions).summary;
         }
 
         private static void ReportSummary(BuildSummary summary)

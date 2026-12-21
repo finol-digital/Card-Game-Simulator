@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "fps": 30,
-  "thumbnail": 82,
+  "thumbnail": 67,
   "shots": [
     {"id":"hook","frames":120,"caption":"Your games. Your rules.","clips":[["shared",45,75],["shared",175,45]]},
     {"id":"games","frames":150,"caption":"Choose a game or bring your own.","clips":[["games",0,150]]},
