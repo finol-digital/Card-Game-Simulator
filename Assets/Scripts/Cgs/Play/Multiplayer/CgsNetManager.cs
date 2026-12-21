@@ -424,17 +424,20 @@ namespace Cgs.Play.Multiplayer
             }
 
             Transport = Transports.UnityTransport;
+            // Demo recordings and previews stay unreachable and unannounced on the network.
 #if CGS_DEMO
-            // Demo recordings pair two local players, so keep the table unreachable and unannounced on the network.
-            Transport.SetConnectionData("127.0.0.1", DefaultPort, "127.0.0.1");
-            return StartHost();
+            var isLocalOnly = true;
+#elif UNITY_EDITOR
+            var isLocalOnly = UnityExtensionMethods.PreviewProfile.Active;
 #else
-            Transport.SetConnectionData("127.0.0.1", DefaultPort, "0.0.0.0");
+            var isLocalOnly = false;
+#endif
+            Transport.SetConnectionData("127.0.0.1", DefaultPort, isLocalOnly ? "127.0.0.1" : "0.0.0.0");
             if (!StartHost())
                 return false;
-            Discovery.StartServer();
+            if (!isLocalOnly)
+                Discovery.StartServer();
             return true;
-#endif
         }
 
         // Browser discovery supplies snapshots through BrowserTransport.TryReadDiscoveredRooms.

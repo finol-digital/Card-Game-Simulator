@@ -10,6 +10,7 @@ using System.Linq;
 using Cgs;
 using Cgs.Demo;
 using Cgs.Menu;
+using Cgs.Play.Multiplayer;
 using FinolDigital.Cgs.Json.Unity;
 using NUnit.Framework;
 using Unity.Netcode;
@@ -51,7 +52,14 @@ namespace Tests.PlayMode
         public IEnumerator SelectBundledGames() => Run("games");
 
         [UnityTest]
-        public IEnumerator DealAndDrag() => Run("table");
+        public IEnumerator DealAndDrag()
+        {
+            yield return Run("table");
+            var manager = CgsNetManager.Instance;
+            Assert.IsTrue(manager.IsListening, "The preview table is not hosted");
+            Assert.AreEqual("127.0.0.1", manager.Transport.ConnectionData.ServerListenAddress);
+            Assert.IsFalse(manager.Discovery.IsRunning, "The preview table is announced on the network");
+        }
 
         [UnityTest]
         public IEnumerator MissingControlNamesStep()
