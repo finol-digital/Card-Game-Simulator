@@ -114,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: [glcore, vulkan]
+        backend: [glcore]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

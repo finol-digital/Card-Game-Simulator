@@ -36,22 +36,14 @@ namespace Cgs.CardGameView.Multiplayer
         private static void ResetStaticState()
         {
             _local = null;
+#if CGS_DEMO || UNITY_EDITOR
+            ShuffleIndex = null;
+#endif
         }
 
 #if CGS_DEMO || UNITY_EDITOR
-        public static IDisposable UseShuffleSeed(int seed) => new ShuffleScope(seed);
-
-        private sealed class ShuffleScope : IDisposable
-        {
-            private readonly Random _previous = _local;
-
-            public ShuffleScope(int seed)
-            {
-                _local = new Random(seed);
-            }
-
-            public void Dispose() => _local = _previous;
-        }
+        [field: ThreadStatic]
+        public static Func<int, int> ShuffleIndex { get; set; }
 #endif
 
         private static Random ThisThreadsRandom => _local ??= new Random(
@@ -64,7 +56,11 @@ namespace Cgs.CardGameView.Multiplayer
             while (n > 1)
             {
                 n--;
+#if CGS_DEMO || UNITY_EDITOR
+                var k = ShuffleIndex?.Invoke(n + 1) ?? ThisThreadsRandom.Next(n + 1);
+#else
                 var k = ThisThreadsRandom.Next(n + 1);
+#endif
                 (list[k], list[n]) = (list[n], list[k]);
             }
         }

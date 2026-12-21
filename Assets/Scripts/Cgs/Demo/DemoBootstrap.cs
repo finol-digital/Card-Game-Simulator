@@ -15,6 +15,28 @@ namespace Cgs.Demo
 {
     public static class DemoBootstrap
     {
+        public static IDisposable UseShuffleSeed(uint seed)
+        {
+            var previous = ThreadSafeRandom.ShuffleIndex;
+            var sequence = new Unity.Mathematics.Random(seed);
+            ThreadSafeRandom.ShuffleIndex = sequence.NextInt;
+            return new ShuffleScope(() => ThreadSafeRandom.ShuffleIndex = previous);
+        }
+
+        private sealed class ShuffleScope : IDisposable
+        {
+            private Action _restore;
+
+            public ShuffleScope(Action restore) => _restore = restore;
+
+            public void Dispose()
+            {
+                _restore?.Invoke();
+                _restore = null;
+            }
+        }
+
+#if !CGS_SINGLEGAME
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {
@@ -35,12 +57,13 @@ namespace Cgs.Demo
 
             PlayerPrefs.SetInt("HasSeenWelcome", 1);
             PlayerPrefs.SetString(Scoreboard.PlayerNamePlayerPrefs, role == "guest" ? "Player 2" : "Player 1");
-            var shuffle = ThreadSafeRandom.UseShuffleSeed(42);
+            var shuffle = UseShuffleSeed(42);
             Application.quitting += shuffle.Dispose;
             Application.runInBackground = true;
             var runner = new GameObject(nameof(DemoTrial));
             UnityEngine.Object.DontDestroyOnLoad(runner);
             runner.AddComponent<DemoTrial>().Begin(role);
         }
+#endif
     }
 }

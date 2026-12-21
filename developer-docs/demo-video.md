@@ -43,11 +43,17 @@ Only the GameCI step in this workflow receives the existing repository secrets `
 
 ## Reviewing the hosted trial
 
-After approval, GameCI builds one Linux desktop player with the temporary `-cgsDemo` option. Two independent recording jobs try GLCore and Vulkan with Mesa. Each extracts the archive, checks the player version, captures a 30-frame 1080p sample, then starts two 720p players under separate Xvfb displays. The host and guest connect over loopback. They use temporary Linux profiles that are removed on exit.
+After approval, GameCI builds one Linux desktop player with the temporary `-cgsDemo` option. The recording job uses GLCore with Mesa. It extracts the archive, checks the player version, captures a 30-frame 1080p sample, then starts two 720p players under separate Xvfb displays. The host and guest connect over loopback. They use temporary Linux profiles that are removed on exit.
 
-Download `trial-glcore` and `trial-vulkan` from successful jobs. Watch the guest drag a card to the shared table and flip it. Check that the same card appears in the host view, that both hands and the board are visible and that neither view shows a dialog or missing artwork. The trial records 330 frames per player and trims to 300 frames, leaving one second of spare footage to align the two views. This short trial retains individual PNGs in temporary storage. Longer recordings will need bounded intermediate encoding.
+Download `trial-glcore` from a successful run. Watch the guest drag a card to the shared table and flip it. Check that the same card appears in the host view, that both hands and the board are visible and that neither view shows a dialog or missing artwork. The trial records 330 frames per player and trims to 300 frames, leaving one second of spare footage to align the two views. FFmpeg copies each stream into a lossless Matroska file. The recorder checks sequential frame numbers and dimensions, stops if the queue exceeds 32 frames and retains the last still per player.
 
-Each backend saves a diagnostics archive for seven days. Check the role logs, last frames, step names, version, drop and flip events. Compare metrics.json for elapsed time, CPU, peak child memory and PNG storage. Solo time includes startup. Confirm visual quality and projected time and disk use before choosing a renderer. A failed trial should have diagnostics and no published video.
+The recorder saves a diagnostics archive for seven days. Check the role logs, last frames, step names, version, drop and flip events. Check metrics.json for elapsed time, CPU, peak child memory and intermediate storage. Solo FPS excludes startup. Paired FPS counts simultaneous frames, one from each view. Confirm visual quality and projected time and disk use before choosing a renderer. A failed trial should have diagnostics and no published video.
+
+### Hosted observations
+
+[First trial](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50753182751) ran on Ubuntu 26.04 with four cores and 15,983 MB RAM. Unity detected Mesa llvmpipe on Vulkan but rejected the forced renderer before loading the menu. GLCore completed the 1080p sample and connected two 720p players at version 1.174.12. The capture step took 72 seconds including setup and shutdown. Both final screenshots show the two of hearts on the table. The guest had targeted the seven of diamonds underneath it, so the identity check correctly withheld the video. This run does not establish flip timing or full recording throughput.
+
+Subsequent trials use GLCore and raycast the dealt cards before the drag. The player starts in its temporary profile so the checkout's development Steam app ID cannot activate Steam.
 
 ## Local verification
 

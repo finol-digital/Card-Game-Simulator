@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using Cgs.CardGameView.Multiplayer;
+using Cgs.Demo;
 using Cgs.Editor;
 using NUnit.Framework;
 using UnityEditor;
@@ -24,16 +25,16 @@ namespace Tests.EditMode
 
             int[] first;
             int[] second;
-            using (ThreadSafeRandom.UseShuffleSeed(42))
+            using (DemoBootstrap.UseShuffleSeed(42))
             {
                 first = Shuffle();
                 second = Shuffle();
             }
 
-            using (ThreadSafeRandom.UseShuffleSeed(42))
+            using (DemoBootstrap.UseShuffleSeed(42))
             {
                 CollectionAssert.AreEqual(first, Shuffle());
-                using (ThreadSafeRandom.UseShuffleSeed(17))
+                using (DemoBootstrap.UseShuffleSeed(17))
                     Shuffle();
                 CollectionAssert.AreEqual(second, Shuffle());
             }

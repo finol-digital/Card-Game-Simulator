@@ -1,5 +1,6 @@
 """Check player isolation without launching Unity."""
 
+from contextlib import ExitStack
 import os
 import shutil
 import subprocess
@@ -8,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from record import alignment, compose, player_profile, wait_for
+from record import Capture, alignment, compose, player_profile, save_diagnostics, wait_for
 
 
 class ProfileTests(unittest.TestCase):
@@ -21,21 +22,27 @@ class ProfileTests(unittest.TestCase):
                     host_deck = Path(host["XDG_CONFIG_HOME"]) / "deck"
                     host_deck.write_text("host")
                     with self.assertRaisesRegex(RuntimeError, "interrupted"):
-                        with player_profile("guest", output, ":11") as (guest, guest_args):
-                            for key in ("HOME", "DISPLAY", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
-                                        "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"):
-                                self.assertNotEqual(host[key], guest[key])
-                            self.assertNotIn("UNITY_PASSWORD", guest)
-                            self.assertNotEqual(host_args[-1], guest_args[-1])
-                            self.assertIn("-language=en", guest_args)
-                            Path(guest_args[-1]).write_text("failure")
-                            self.assertFalse((Path(guest["XDG_CONFIG_HOME"]) / "deck").exists())
-                            raise RuntimeError("interrupted")
-                    self.assertFalse(Path(guest["HOME"]).exists())
+                        self.interrupt_guest(output, host, host_args)
                     self.assertEqual(host_deck.read_text(), "host")
                 self.assertFalse(Path(host["HOME"]).exists())
-                self.assertEqual(Path(guest_args[-1]).read_text(), "failure")
+                self.assertEqual((Path(output) / "diagnostics/guest.log").read_text(), "failure")
                 self.assertEqual(sentinel.read_text(), "personal")
+
+    def interrupt_guest(self, output, host, host_args):
+        with player_profile("guest", output, ":11") as (guest, guest_args):
+            for key in ("HOME", "DISPLAY", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
+                        "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"):
+                self.assertNotEqual(host[key], guest[key])
+            self.assertNotIn("UNITY_PASSWORD", guest)
+            self.assertNotEqual(host_args[-1], guest_args[-1])
+            self.assertIn("-language=en", guest_args)
+            self.addCleanup(self.check_removed, Path(guest["HOME"]))
+            Path(guest_args[-1]).write_text("failure")
+            self.assertFalse((Path(guest["XDG_CONFIG_HOME"]) / "deck").exists())
+            raise RuntimeError("interrupted")
+
+    def check_removed(self, path):
+        self.assertFalse(path.exists())
 
 
 class TrialTests(unittest.TestCase):
@@ -52,6 +59,19 @@ class TrialTests(unittest.TestCase):
         (self.root / "host.drop").write_text("12\nace\n98")
         (self.root / "host.flip").write_text("192")
         self.assertEqual(alignment(self.root), (0, 2))
+
+    def test_trim_satisfies_both_drop_and_flip(self):
+        (self.root / "host.flip").write_text("205")
+        self.assertEqual(alignment(self.root), (6, 0))
+        (self.root / "host.flip").write_text("208")
+        with self.assertRaisesRegex(ValueError, "drift"):
+            alignment(self.root)
+
+    def test_late_flip_cannot_be_trimmed_out(self):
+        (self.root / "host.flip").write_text("315")
+        (self.root / "guest.flip").write_text("307")
+        with self.assertRaisesRegex(ValueError, "outside"):
+            alignment(self.root)
 
     def test_wrong_identity_or_drift(self):
         for event in ["13\nace\n108", "12\nking\n108", "12\nace\n150", "12\nace\n90"]:
@@ -79,7 +99,63 @@ class TrialTests(unittest.TestCase):
             sample = directory / "0000.png"
             subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", f"color={color}:s=160x90",
                             "-frames:v", "1", str(sample)], check=True)
-            for index in range(1, 330):
-                os.link(sample, directory / f"{index:04}.png")
+            source = self.root / (role + ".png")
+            sample.rename(source)
+            with ExitStack() as stack:
+                capture = Capture(stack, self.root, role, 160, 90)
+                for index in range(330):
+                    shutil.copyfile(source, directory / f"{index:04}.png")
+                    if index % 10 == 9:
+                        capture.drain()
+                capture.finish()
+            self.assertEqual(list(directory.iterdir()), [directory / "last.png"])
         compose(self.root, self.root)
         self.assertTrue((self.root / "trial.mp4").is_file())
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs FFmpeg")
+class CaptureTests(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        self.directory = self.root / "guest"
+        self.directory.mkdir()
+        self.capture = Capture(stack, self.root, "guest", 1280, 720)
+
+    def test_missing_frame(self):
+        (self.directory / "0001.png").touch()
+        with self.assertRaisesRegex(ValueError, "Missing guest frame 0"):
+            self.capture.finish()
+
+    def test_wrong_dimensions(self):
+        (self.directory / "0000.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(16))
+        with self.assertRaisesRegex(ValueError, "Invalid guest frame 0"):
+            self.capture.drain()
+
+    def test_backlog(self):
+        (self.directory / "0032.png").touch()
+        with self.assertRaisesRegex(RuntimeError, "backlog"):
+            self.capture.drain()
+
+    def test_encoder_stopped(self):
+        self.capture.encoder.kill()
+        self.capture.encoder.wait(timeout=5)
+        with self.assertRaisesRegex(RuntimeError, "encoder stopped"):
+            self.capture.drain()
+
+    def test_encoder_stalled(self):
+        with patch("record.select.select", return_value=([], [], [])):
+            with self.assertRaisesRegex(TimeoutError, "encoder stalled"):
+                self.capture.write_frame(b"data")
+
+    def test_diagnostics_exclude_intermediate(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        output = Path(temp.name)
+        (self.root / "guest.step").write_text("capture")
+        (self.root / "host.mkv").touch()
+        (self.directory / "last.png").write_bytes(b"still")
+        save_diagnostics(self.root, output)
+        self.assertEqual({p.name for p in output.iterdir()}, {"guest.step", "guest.png"})
+        self.assertEqual((output / "guest.png").read_bytes(), b"still")

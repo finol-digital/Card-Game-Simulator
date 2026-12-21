@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Cgs.CardGameView.Multiplayer;
@@ -12,6 +13,7 @@ using Cgs.Play;
 using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
@@ -96,12 +98,16 @@ namespace Cgs.Demo
             {
                 while (!CardGameManager.IsCurrentContentReady)
                     yield return null;
+                Time.captureFramerate = 30;
+                var started = Time.realtimeSinceStartupAsDouble;
                 for (var frame = 0; frame < 30; frame++)
                 {
                     yield return _end;
                     if (!Capture(frame))
                         yield break;
                 }
+                Signal("solo.seconds", (Time.realtimeSinceStartupAsDouble - started)
+                    .ToString(System.Globalization.CultureInfo.InvariantCulture));
                 _finished = true;
                 Application.Quit();
                 yield break;
@@ -147,9 +153,8 @@ namespace Cgs.Demo
             CardModel hand;
             do
             {
-                yield return null;
-                hand = Table.Drawer.GetCardZoneTransform(0).GetComponentsInChildren<CardModel>()
-                    .FirstOrDefault(card => card.Value.ImageSprite != null);
+                yield return _end;
+                hand = FindDealtCard();
             } while (hand == null);
 
             if (Guest)
@@ -169,9 +174,9 @@ namespace Cgs.Demo
                 ? Table.PlayArea.viewport
                 : (RectTransform)Table.PlayArea.transform;
             var to = Center(viewport);
-            if (Guest && (from.x <= 0 || from.y <= 0 || from.x >= Screen.width || from.y >= Screen.height))
+            if (Guest && CardAt(from) != hand)
             {
-                Fail("Hand card is outside the viewport");
+                Fail("Hand changed before capture");
                 yield break;
             }
             var id = File.ReadAllText(Marker("card"));
@@ -185,6 +190,11 @@ namespace Cgs.Demo
                 if (!net.IsOnline || net.LocalPlayer == null)
                 {
                     Fail("Disconnected");
+                    yield break;
+                }
+                if (Guest && frame == 45 && CardAt(from) != hand)
+                {
+                    Fail("Pointer missed the selected hand card");
                     yield break;
                 }
                 if (Guest)
@@ -209,7 +219,7 @@ namespace Cgs.Demo
             _drawing = false;
             if (!flipped)
             {
-                Fail("Missing replicated drop or flip");
+                Fail(played == null ? $"Missing drop of {id}" : $"Missing flip of {id}");
                 yield break;
             }
             Signal(_role + ".done", "done");
@@ -218,6 +228,24 @@ namespace Cgs.Demo
                 yield return null;
             _finished = true;
             Application.Quit();
+        }
+
+        private static CardModel FindDealtCard()
+        {
+            // Standard Playing Cards deals two overlapping cards. Wait for both and target
+            // the topmost visible card, which can differ from the first hierarchy entry.
+            var cards = Table.Drawer.GetCardZoneTransform(0).GetComponentsInChildren<CardModel>();
+            if (cards.Length != 2 || cards.Any(card => card.Value.ImageSprite == null))
+                return null;
+            return cards.LastOrDefault(card => CardAt(Center(card)) == card);
+        }
+
+        private static CardModel CardAt(Vector2 position)
+        {
+            var hits = new List<RaycastResult>();
+            var events = EventSystem.current;
+            events.RaycastAll(new PointerEventData(events) { position = position }, hits);
+            return hits.Count == 0 ? null : hits[0].gameObject.GetComponentInParent<CardModel>();
         }
 
         private static Vector2 Center(CardModel card) => Center((RectTransform)card.transform);

@@ -29,7 +29,7 @@ class DemoWorkflowTests(unittest.TestCase):
         trial = self.workflow["jobs"]["trial"]
         self.assertEqual(set(trial["needs"]), {"validate", "build"})
         self.assertNotIn("environment", trial)
-        self.assertEqual(set(trial["strategy"]["matrix"]["backend"]), {"glcore", "vulkan"})
+        self.assertEqual(set(trial["strategy"]["matrix"]["backend"]), {"glcore"})
         checkout = trial["steps"][0]["with"]
         self.assertEqual(checkout["ref"], "${{ needs.validate.outputs.sha }}")
         self.assertIs(checkout["lfs"], True)
