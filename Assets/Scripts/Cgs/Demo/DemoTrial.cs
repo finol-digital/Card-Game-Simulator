@@ -40,6 +40,8 @@ namespace Cgs.Demo
 
         private void OnDestroy()
         {
+            // An interrupted Editor preview must not leave later sessions on capture timing.
+            Time.captureFramerate = 0;
             if (_mouse != null && _mouse.added)
                 InputSystem.RemoveDevice(_mouse);
             if (_keyboard != null && _keyboard.added)

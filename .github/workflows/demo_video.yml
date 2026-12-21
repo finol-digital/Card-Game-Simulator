@@ -73,6 +73,21 @@ jobs:
           fi
           tar -cf "$RUNNER_TEMP/demo-source.tar" "$@"
           echo "digest=$(sha256sum "$RUNNER_TEMP/demo-source.tar" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      # The builder's Semantic versioning describes GITHUB_SHA, the commit that dispatched this run, which can differ
+      # from the approved source. So version the checked-out source the same way, as main.yml does for PR builds.
+      - name: Version the approved source
+        id: version
+        run: |
+          description=$(git describe --long --tags --always HEAD)
+          if [[ $description =~ ^v?([0-9]+(\.[0-9]+)*)-([0-9]+)-g[a-f0-9]+$ ]]; then
+            IFS=. read -r major minor patch _ <<< "${BASH_REMATCH[1]}.${BASH_REMATCH[3]}"
+            if [[ -n $patch ]]; then version="$major.$minor.$patch"; else version="$major.0.$minor"; fi
+          else
+            echo "::error::Cannot derive a version from $description"
+            exit 1
+          fi
+          echo "Version of the approved source: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Free disk space for Unity
         uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
         with:
@@ -88,7 +103,8 @@ jobs:
           targetPlatform: StandaloneLinux64
           buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
           customParameters: -cgsDemo
-          versioning: Semantic
+          versioning: Custom
+          version: ${{ steps.version.outputs.version }}
           containerRegistryImageVersion: 4
       - name: Preserve Linux player permissions
         env:

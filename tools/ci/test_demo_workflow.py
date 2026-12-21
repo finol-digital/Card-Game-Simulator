@@ -1,6 +1,9 @@
 """Guard the review boundary for the manual demo build."""
 
 from pathlib import Path
+import os
+import subprocess
+import tempfile
 import unittest
 
 import yaml
@@ -55,6 +58,37 @@ class DemoWorkflowTests(unittest.TestCase):
         self.assertEqual(upload["name"], "demo-player")
         for archive in ("demo-player.tar", "demo-source.tar"):
             self.assertIn(archive, upload["path"])
+
+    def test_version_describes_the_approved_source(self):
+        build = self.workflow["jobs"]["build"]
+        step, = [s for s in build["steps"] if s.get("id") == "version"]
+        builder, = [s for s in build["steps"] if s.get("id") == "player"]
+        self.assertEqual(builder["with"]["versioning"], "Custom")
+        self.assertEqual(builder["with"]["version"], "${{ steps.version.outputs.version }}")
+        with tempfile.TemporaryDirectory() as root:
+            output = Path(root) / "output"
+            environment = {**os.environ, "GITHUB_OUTPUT": str(output)}
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                                "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args],
+                               cwd=root, check=True, capture_output=True)
+
+            def version():
+                output.write_text("")
+                result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=root, env=environment,
+                                        capture_output=True, text=True)
+                return result.returncode, output.read_text().strip()
+
+            git("init", "-q")
+            git("commit", "-q", "--allow-empty", "-m", "first")
+            self.assertEqual(version(), (1, ""))
+            git("tag", "v1.174")
+            self.assertEqual(version(), (0, "version=1.174.0"))
+            git("commit", "-q", "--allow-empty", "-m", "second")
+            self.assertEqual(version(), (0, "version=1.174.1"))
+            git("checkout", "-q", "v1.174")
+            self.assertEqual(version(), (0, "version=1.174.0"))
 
     def test_only_gameci_receives_unity_secrets(self):
         build = self.workflow["jobs"]["build"]

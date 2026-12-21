@@ -424,11 +424,17 @@ namespace Cgs.Play.Multiplayer
             }
 
             Transport = Transports.UnityTransport;
+#if CGS_DEMO
+            // Demo recordings pair two local players, so keep the table unreachable and unannounced on the network.
+            Transport.SetConnectionData("127.0.0.1", DefaultPort, "127.0.0.1");
+            return StartHost();
+#else
             Transport.SetConnectionData("127.0.0.1", DefaultPort, "0.0.0.0");
             if (!StartHost())
                 return false;
             Discovery.StartServer();
             return true;
+#endif
         }
 
         // Browser discovery supplies snapshots through BrowserTransport.TryReadDiscoveredRooms.
