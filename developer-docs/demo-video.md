@@ -4,7 +4,9 @@
 
 The manual workflow currently validates a source revision only. It cannot build a player, record footage, upload to YouTube or change the website. It needs no Unity credentials. Until a compatible source exists, an unsupported-source failure is expected.
 
-GitHub registers a manually dispatched workflow when its file reaches the default branch. Include the workflow, resolver and tests together in the normal develop-to-main release PR. After an authorized merge, check **Actions → Card Game Simulator Demo → Run workflow**. Confirm the workflow is registered with the following command.
+The maintainer approved adding `.github/workflows/demo_video.yml` for this change. The repository restriction still applies to other files under `.github`. Keep the approved workflow, resolver and tests together in the develop-to-main registration PR.
+
+GitHub registers a manually dispatched workflow when its file reaches the default branch. After an authorized merge, check **Actions → Card Game Simulator Demo → Run workflow**. Confirm the workflow is registered with the following command.
 
 ```sh
 gh workflow view demo_video.yml
@@ -16,7 +18,7 @@ The **Use workflow from** branch supplies the validation code. Choose reviewed m
 - Enter main or develop to request that branch explicitly. Only explicit develop can select trial mode.
 - Enter an exact published stable version tag such as v1.174 to check that release. This particular tag predates demo support and must fail. Explicit requests never fall back.
 
-After registration, run both checks and inspect their summaries.
+After registration, run both checks. If validation fails, open the **validate** job and read the **Validate source without running its code** step log for the rejection reason. Only successful validation writes the selected commit and mode to the run summary.
 
 ```sh
 gh workflow run demo_video.yml --ref develop -f ref=develop
