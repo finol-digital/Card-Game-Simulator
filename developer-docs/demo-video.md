@@ -41,6 +41,27 @@ The `demo-build` environment accepts only workflow runs from the branches `main`
 
 Only the GameCI step in this workflow receives the existing repository secrets `UNITY_EMAIL_PERSONAL`, `UNITY_PASSWORD_PERSONAL` and `UNITY_SERIAL_PERSONAL`. The environment gates this job. Repository secrets remain available to other eligible workflows, and the environment cannot prevent changes that remove the gate. Neither branch currently requires PR review. Keep the approval rule and inspect workflow edits carefully.
 
+## Check the downloaded recording
+
+Within seven days download the package and its short-lived diagnostics from the **same run**. Use the full source SHA printed by **Validate source without running its code**. The workflow branch may point to another commit, and branches can move while the recording runs. Run this from a trusted checkout with Python, FFmpeg, ffprobe and the GitHub CLI.
+
+```sh
+run=YOUR_RUN_ID
+sha=APPROVED_SOURCE_SHA
+out="Temp/demo-validation/$run"
+mkdir -p Temp/demo-validation
+mkdir "$out" && gh run download "$run" -D "$out" -p 'demo-diagnostics' -p 'cgs-demo-v*' &&
+  python3 -B tools/demo-video/review_demo.py "$out" "$sha"
+```
+
+The check compares the SHA, artifact name, description and every recorded player version. It reports the three replication delays after alignment, decodes the MP4 and measures integrated loudness and true peak. At 53 seconds, compare the version beneath the logo with the printed version. Discard a mismatched download and investigate before uploading. The MP4 alone cannot prove which source was approved.
+
+### Verify default release selection
+
+After the production workflow reaches main, choose **main** under **Use workflow from** and leave **Source** empty. While all published releases predate demo support, check that the summary says **production source main** and that its SHA matches main at validation. Approve only after reviewing the selected commit. Download the result and perform the comparison above.
+
+Once a compatible stable version is published, repeat with Source empty. Confirm that the summary names the newest compatible stable release by publication date. Compare the validated SHA to the release tag's commit using `git rev-parse 'TAG^{commit}'` after fetching tags. Compare the recorded version with the release and end card. Use the same download check for an explicit version. A trial or unsupported release cannot satisfy a default request.
+
 ## Review and publish
 
 Download `cgs-demo-v<version>` from the run summary within 30 days. Check the version and source SHA in `provenance.json`. Review `contact-sheet.png` and watch `card-game-simulator-demo.mp4` at desktop and phone size, with sound and muted. Confirm the first four seconds show both players, both directions of play are clear, no addresses or loading screens appear, captions leave cards readable, and the last invitation points to cgs.gg. Reject a cut with missing artwork or confusing pacing even if the automated checks pass.
@@ -102,7 +123,7 @@ Edit `tools/demo-video/storyboard.json` outside Unity. Each capture step gives t
 
 The [OpenGameArt page](https://opengameart.org/content/5-chiptunes-action) and the composer's INFO.txt in the original ZIP both specify CC0. The source is Juhani Junkala's Level 3 WAV, 81.90 seconds, converted with FFmpeg libvorbis quality 7. No claim was reported on the source page when checked. Content ID can still match reused material. Preserve the source and license links for review.
 
-To replace the music, commit the full `music/track.ogg` via LFS with `music/music.json`. Verify commercial use, synchronization and redistribution rights at the source. Supply the measured BPM and enough music for 55 seconds after tempo adjustment to 120 BPM. The renderer accepts CC0 or CC BY 4.0 and generates credits including edits for both. It fades and normalizes in two passes, then checks decoded AAC loudness and true peak. A peak above −1 dBTP triggers one retry with the alternate AAC coder. The final MP4 must also pass. The first hosted cut had a brief +4.38 dBTP transient at 35.88 seconds despite passing integrated loudness. Use the corrected local package for review or regenerate with the peak check before publishing.
+To replace the music, commit the full `music/track.ogg` via LFS with `music/music.json`. Verify commercial use, synchronization and redistribution rights at the source. Supply the measured BPM and enough music for 55 seconds after tempo adjustment to 120 BPM. The renderer accepts CC0 or CC BY 4.0 and generates credits including edits for both. It fades and normalizes in two passes, then checks decoded AAC loudness and true peak. A peak above −1 dBTP triggers one retry with the alternate AAC coder. The final MP4 must also pass. The first hosted cut had a brief +4.38 dBTP transient at 35.88 seconds despite passing integrated loudness. [The next hosted run](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50880517342) produced version 1.174.18 with the peak check enabled. Independent measurements of that download matched the workflow at −14.15 LUFS and −4.10 dBTP.
 
 ## Reviewing the hosted trial
 
