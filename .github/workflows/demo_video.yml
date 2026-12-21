@@ -1,0 +1,44 @@
+name: Card Game Simulator Demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Source (main, develop or stable release tag). Blank selects the latest compatible release, then main."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-video
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.repository == 'finol-digital/Card-Game-Simulator' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      mode: ${{ steps.source.outputs.mode }}
+    steps:
+      - name: Check out validation tools from the workflow commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          sparse-checkout: tools/demo-video
+          persist-credentials: false
+      - name: Test source selection
+        run: python3 -B -m unittest discover -s tools/demo-video -p test_resolve.py
+      - name: List published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+      - name: Validate source without running its code
+        id: source
+        env:
+          DEMO_REF: ${{ inputs.ref }}
+        run: python3 tools/demo-video/resolve.py < "$RUNNER_TEMP/releases.json"
