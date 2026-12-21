@@ -34,11 +34,27 @@ class DemoWorkflowTests(unittest.TestCase):
         self.assertIn("success() && needs.validate.outputs.mode == 'production'", package["if"])
         self.assertEqual(package["with"]["retention-days"], 30)
         self.assertEqual(package["with"]["path"], "recording/package")
-        checkout = trial["steps"][0]["with"]
-        self.assertEqual(checkout["ref"], "${{ needs.validate.outputs.sha }}")
-        self.assertIs(checkout["lfs"], True)
-        self.assertIs(checkout["persist-credentials"], False)
+        self.assertNotIn("actions/checkout", str(trial))
+        download, verify = trial["steps"][:2]
+        self.assertEqual(download["with"]["name"], "demo-player")
+        self.assertEqual(verify["env"]["SOURCE_DIGEST"], "${{ needs.build.outputs.source_digest }}")
+        self.assertLess(verify["run"].index("sha256sum demo-source.tar"), verify["run"].index("tar -xf"))
         self.assertNotIn("secrets.", str(trial))
+
+    def test_recording_inputs_are_pinned_before_the_build_without_shared_cache(self):
+        build = self.workflow["jobs"]["build"]
+        self.assertNotIn("actions/cache", self.source)
+        self.assertEqual(build["outputs"]["source_digest"], "${{ steps.source.outputs.digest }}")
+        source = build["steps"][1]
+        self.assertEqual(source["id"], "source")
+        self.assertEqual(source["env"]["APPROVED_SHA"], "${{ needs.validate.outputs.sha }}")
+        self.assertLess(source["run"].index("git rev-parse HEAD"), source["run"].index("tar -cf"))
+        for item in ("tools/demo-video", "Exo2-Bold.ttf", "Logo.png", "sha256sum"):
+            self.assertIn(item, source["run"])
+        upload = build["steps"][-1]["with"]
+        self.assertEqual(upload["name"], "demo-player")
+        for archive in ("demo-player.tar", "demo-source.tar"):
+            self.assertIn(archive, upload["path"])
 
     def test_only_gameci_receives_unity_secrets(self):
         build = self.workflow["jobs"]["build"]

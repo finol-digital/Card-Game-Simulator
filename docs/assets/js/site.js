@@ -230,9 +230,7 @@
     options.hidden = false;
   }
 
-  const videoPlayer = document.querySelector('[data-video-player]');
-  const videoLink = document.querySelector('[data-video-trigger]');
-  if (videoPlayer && videoLink) {
+  function enhanceDemoVideo(videoPlayer, videoLink) {
     const watch = new URL(videoLink.href);
     const videoId = watch.searchParams.get('v');
     if (watch.origin !== 'https://www.youtube.com' || watch.pathname !== '/watch' ||
@@ -256,4 +254,8 @@
       iframe.focus();
     }, { once: true });
   }
+
+  const videoPlayer = document.querySelector('[data-video-player]');
+  const videoLink = document.querySelector('[data-video-trigger]');
+  if (videoPlayer && videoLink) enhanceDemoVideo(videoPlayer, videoLink);
 })();

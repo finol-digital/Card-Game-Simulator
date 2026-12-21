@@ -29,7 +29,7 @@ The first run should identify the develop commit and production mode. The second
 
 The workflow reads all release pages and a full Git ref snapshot. It accepts version tags of the form v1.174 or v1.174.0 with two to four numeric components. Tags must resolve to commits in main history. Branch/tag collisions, drafts, prereleases, raw SHAs and arbitrary refs cannot select a build. Validation inspects committed files without executing code from the selected tree.
 
-A candidate needs tools/demo-video/manifest.json containing exactly `{"schema":1,"mode":"trial"}` or `{"schema":1,"mode":"production"}`. The resolver lists the required regular files in COMMON and PRODUCTION. Add a manifest only alongside working tools. Presence checks establish compatibility, not license validity or media quality. The build checks out the validated commit with LFS. The recording job must use the same revision.
+A candidate needs tools/demo-video/manifest.json containing exactly `{"schema":1,"mode":"trial"}` or `{"schema":1,"mode":"production"}`. The resolver lists the required regular files in COMMON and PRODUCTION. Add a manifest only alongside working tools. Presence checks establish compatibility, not license validity or media quality. The build checks out the validated commit with LFS. Before Unity runs, the build job packages the recording tools and required media from that checkout. The recording job verifies the archive digest before extracting it. It has no source checkout of its own.
 
 ## Approving a build
 
@@ -37,7 +37,7 @@ The `demo-build` environment accepts only workflow runs from the branches `main`
 
 1. Check the run's workflow commit and inspect the source SHA in the validation summary. They may differ. Review both revisions, including changes to the workflow, packages and Unity Editor scripts, before granting access.
 2. In the Actions run, choose **Review deployments**, select **demo-build**, then approve or reject. Reject unexpected revisions. If the source changes, start a fresh run to validate the new SHA.
-3. The approved job verifies its checkout against that SHA before building. The `demo-player` artifact retains the tar archive for one day.
+3. The approved job verifies its checkout against that SHA before building. The `demo-player` artifact retains both tar archives for one day. Each manual build starts without a shared Unity Library cache so that a selected revision cannot populate the default branch cache.
 
 Only the GameCI step in this workflow receives the existing repository secrets `UNITY_EMAIL_PERSONAL`, `UNITY_PASSWORD_PERSONAL` and `UNITY_SERIAL_PERSONAL`. The environment gates this job. Repository secrets remain available to other eligible workflows, and the environment cannot prevent changes that remove the gate. Neither branch currently requires PR review. Keep the approval rule and inspect workflow edits carefully.
 
