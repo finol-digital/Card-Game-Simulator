@@ -14,6 +14,8 @@ import time
 
 from profiles import check_installed
 
+TRIAL_VIDEO = "trial.mp4"
+
 
 @contextmanager
 def player_profile(role, output, display):
@@ -73,7 +75,16 @@ class ReplicationDrift(ValueError):
     """Both actions replicated but no single continuous trim fits them."""
 
 
-def alignment(root):
+def response_delta(root):
+    host, guest = [(root / f"{role}.response").read_text().splitlines() for role in ("host", "guest")]
+    if len(host) != 3 or host[:2] != guest[:2] or not host[0].isdigit() or host[1] != (root / "response").read_text():
+        raise ValueError("Host response identity mismatch")
+    if not 288 <= int(host[2]) <= 315 or not 280 <= int(guest[2]) < 330:
+        raise ValueError("Host response outside the shot")
+    return int(host[2]) - int(guest[2])
+
+
+def alignment(root, exchange=False):
     events = {}
     for role in ("guest", "host"):
         network_id, card, frame = (root / f"{role}.drop").read_text().splitlines()
@@ -89,6 +100,10 @@ def alignment(root):
     drop_delta, flip_delta = host[2] - guest[2], host[3] - guest[3]
     lower = max(-30, drop_delta - 5, flip_delta - 5)
     upper = min(30, drop_delta, flip_delta)
+    if exchange:
+        # For the reply, the guest must see the card at or after the host.
+        delta = response_delta(root)
+        lower, upper = max(lower, delta), min(upper, delta + 5)
     if lower > upper:
         raise ReplicationDrift("Replication drift exceeds available handles or five output frames")
     host_trim, guest_trim = max(0, lower), max(0, -upper)
@@ -97,10 +112,11 @@ def alignment(root):
     return host_trim, guest_trim
 
 
-def compose(root, output):
-    host, guest = alignment(root)
+def compose(root, output, exchange=False):
+    host, guest = alignment(root, exchange)
+    count = 330 if exchange else 300
     inputs = ["-i", str(root / "host.mkv"), "-i", str(root / "guest.mkv")]
-    video = output / "trial.mp4"
+    video = output / TRIAL_VIDEO
     font = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
     if not font.exists():
         font = Path("/System/Library/Fonts/Supplemental/Arial.ttf")
@@ -109,27 +125,30 @@ def compose(root, output):
         f"[1:v]trim=start_frame={guest},setpts=PTS-STARTPTS,scale=960:540[right];"
         "[left][right]hstack,pad=1920:1080:0:270:color=0x101929,"
         f"drawtext=fontfile={font}:text='Player 1   /   Host':fontsize=46:fontcolor=white:x=480-tw/2:y=154,"
-        f"drawtext=fontfile={font}:text='Player 2   /   Guest':fontsize=46:fontcolor=white:x=1440-tw/2:y=154,"
-        f"drawtext=fontfile={font}:text='Play together with friends.':fontsize=58:fontcolor=white:x=(w-tw)/2:y=902"
+        f"drawtext=fontfile={font}:text='Player 2   /   Guest':fontsize=46:fontcolor=white:x=1440-tw/2:y=154"
     )
+    if not exchange:
+        filters += f",drawtext=fontfile={font}:text='Play together with friends.':fontsize=58:fontcolor=white:x=(w-tw)/2:y=902"
     subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", *inputs, "-filter_complex", filters,
-                    "-frames:v", "300", "-r", "30", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p",
+                    "-frames:v", str(count), "-r", "30", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p",
                     "-movflags", "+faststart", str(video)], check=True, timeout=300)
-    verify_video(video)
+    verify_video(video, count)
 
 
-def verify_video(video):
+def verify_video(video, count=300):
     probe = subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
                                      "-show_streams", "-of", "json", str(video)], timeout=90)
     stream = json.loads(probe)["streams"][0]
-    expected = {"codec_name": "h264", "width": 1920, "height": 1080, "avg_frame_rate": "30/1", "nb_read_frames": "300"}
+    expected = {"codec_name": "h264", "width": 1920, "height": 1080, "avg_frame_rate": "30/1", "nb_read_frames": str(count)}
     if any(stream.get(key) != value for key, value in expected.items()):
         raise ValueError("Unexpected trial video format or frame count")
 
 
-def launch(stack, player, role, root, output, backend):
+def launch(stack, player, role, root, output, backend, shot=None):
     env, args = stack.enter_context(player_profile(role, output, ""))
     env["CGS_DEMO_RUN"] = str(root)
+    if shot is not None:
+        env["CGS_DEMO_SHOT"] = json.dumps(shot)
     (root / role).mkdir()
     size = "1920x1080" if role == "solo" else "1280x720"
     # Xvfb chooses a free display and reports its number through a pipe.
@@ -213,6 +232,29 @@ def save_diagnostics(root, diagnostics):
                 shutil.copy(frames[-1], diagnostics / (path.name + ".png"))
 
 
+def paired(player, version, root, output, backend, exchange=False):
+    shot = "shared" if exchange else None
+    count = 360 if exchange else 330
+    with ExitStack() as stack:
+        sessions = {role: launch(stack, player, role, root, output, backend, shot) for role in ("host", "guest")}
+        players = {role: session[0] for role, session in sessions.items()}
+        wait_for(root, ["host.ready", "guest.ready", "card"], players, 360)
+        captures = [Capture(stack, root, role, 1280, 720, count) for role in players]
+        start = time.monotonic()
+        (root / "start").touch()
+        wait_for(root, ["host.done", "guest.done"], players, 960, captures)
+        duration = time.monotonic() - start
+        (root / "finish").touch()
+        for role, process in players.items():
+            if process.wait(timeout=30):
+                raise RuntimeError(f"{role} failed at shutdown")
+            verify_version(root, role, version)
+            check_installed(sessions[role][1], role)
+        for capture in captures:
+            capture.finish()
+    return duration, captures
+
+
 def trial(player, version, output, backend):
     output.mkdir(parents=True, exist_ok=False)
     diagnostics = output / "diagnostics"
@@ -232,23 +274,7 @@ def trial(player, version, output, backend):
                 sample = Capture(stack, root, "solo", 1920, 1080, 30)
                 sample.finish()
             solo_time = time.monotonic() - start
-            with ExitStack() as stack:
-                sessions = {role: launch(stack, player, role, root, output, backend) for role in ("host", "guest")}
-                players = {role: session[0] for role, session in sessions.items()}
-                wait_for(root, ["host.ready", "guest.ready", "card"], players, 360)
-                captures = [Capture(stack, root, role, 1280, 720) for role in players]
-                start = time.monotonic()
-                (root / "start").touch()
-                wait_for(root, ["host.done", "guest.done"], players, 960, captures)
-                duration = time.monotonic() - start
-                (root / "finish").touch()
-                for role, process in players.items():
-                    if process.wait(timeout=30):
-                        raise RuntimeError(f"{role} failed at shutdown")
-                    verify_version(root, role, version)
-                    check_installed(sessions[role][1], role)
-                for capture in captures:
-                    capture.finish()
+            duration, captures = paired(player, version, root, output, backend)
             solo_seconds = float((root / "solo.seconds").read_text())
             usage = resource.getrusage(resource.RUSAGE_CHILDREN)
             stats = {
@@ -294,7 +320,7 @@ def record_trial(player, version, output, backend):
             finally:
                 if (work / "diagnostics").exists():
                     shutil.copytree(work / "diagnostics", destination, dirs_exist_ok=True)
-            (work / "trial.mp4").replace(output / "trial.mp4")
+            (work / TRIAL_VIDEO).replace(output / TRIAL_VIDEO)
             return
 
 

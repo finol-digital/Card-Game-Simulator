@@ -107,16 +107,11 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  trial:
-    name: Record multiplayer trial (${{ matrix.backend }})
+  record:
+    name: Record ${{ needs.validate.outputs.mode }} (GLCore)
     needs: [validate, build]
-    if: needs.validate.outputs.mode == 'trial'
-    strategy:
-      fail-fast: false
-      matrix:
-        backend: [glcore]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - name: Check out matching capture tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -132,33 +127,48 @@ jobs:
       - name: Prepare software rendering and media tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 ffmpeg fonts-dejavu-core
+          sudo apt-get install -y xvfb libgl1-mesa-dri webp ffmpeg fonts-dejavu-core
           mkdir "$RUNNER_TEMP/player"
           tar -xf "$RUNNER_TEMP/demo-player.tar" -C "$RUNNER_TEMP/player"
       - name: Verify capture tools
         run: python3 -B -m unittest discover -s tools/demo-video -p 'test_*.py'
-      - name: Capture shared table
+      - name: Capture approved revision
         env:
           VERSION: ${{ needs.build.outputs.version }}
-          BACKEND: ${{ matrix.backend }}
+          MODE: ${{ needs.validate.outputs.mode }}
+          SOURCE_SHA: ${{ needs.validate.outputs.sha }}
         run: |
           set -- "$RUNNER_TEMP"/player/*_Data
           test "$#" = 1
           player="${1%_Data}"
           if [[ ! -f "$player" ]]; then player="$player.x86_64"; fi
           test -x "$player"
-          python3 tools/demo-video/record.py "$player" "$VERSION" trial --backend "$BACKEND"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          if [[ "$MODE" == production ]]; then
+            python3 -B tools/demo-video/direct.py "$player" "$VERSION" recording "$SOURCE_SHA"
+          else
+            python3 -B tools/demo-video/record.py "$player" "$VERSION" recording --backend glcore
+          fi
       - name: Save recording diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: trial-diagnostics-${{ matrix.backend }}
-          path: trial/diagnostics
+          name: demo-diagnostics
+          path: recording/diagnostics
           retention-days: 7
       - name: Save ten-second trial
+        if: success() && needs.validate.outputs.mode == 'trial'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: trial-${{ matrix.backend }}
-          path: trial/trial.mp4
+          name: trial-glcore
+          path: recording/trial.mp4
           if-no-files-found: error
           retention-days: 7
+      - name: Save validated media package
+        if: success() && needs.validate.outputs.mode == 'production'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cgs-demo-v${{ needs.build.outputs.version }}
+          path: recording/package
+          if-no-files-found: error
+          retention-days: 30

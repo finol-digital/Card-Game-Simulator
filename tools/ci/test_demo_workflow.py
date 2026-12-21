@@ -26,10 +26,14 @@ class DemoWorkflowTests(unittest.TestCase):
         self.assertIs(checkout["lfs"], True)
 
     def test_recorders_use_the_same_revision_without_build_credentials(self):
-        trial = self.workflow["jobs"]["trial"]
+        trial = self.workflow["jobs"]["record"]
         self.assertEqual(set(trial["needs"]), {"validate", "build"})
         self.assertNotIn("environment", trial)
-        self.assertEqual(set(trial["strategy"]["matrix"]["backend"]), {"glcore"})
+        self.assertEqual(trial["timeout-minutes"], 120)
+        package = trial["steps"][-1]
+        self.assertIn("success() && needs.validate.outputs.mode == 'production'", package["if"])
+        self.assertEqual(package["with"]["retention-days"], 30)
+        self.assertEqual(package["with"]["path"], "recording/package")
         checkout = trial["steps"][0]["with"]
         self.assertEqual(checkout["ref"], "${{ needs.validate.outputs.sha }}")
         self.assertIs(checkout["lfs"], True)

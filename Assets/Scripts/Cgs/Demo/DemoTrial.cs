@@ -19,7 +19,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace Cgs.Demo
 {
-    public sealed class DemoTrial : MonoBehaviour
+    public sealed partial class DemoTrial : MonoBehaviour
     {
         private const int FrameCount = 330;
         private const int DropFrame = 98;
@@ -77,7 +77,7 @@ namespace Cgs.Demo
         private IEnumerator QuitAfterScreenshot()
         {
             yield return _end;
-            Capture(FrameCount);
+            Capture(9999);
             Application.Quit(1);
         }
 
@@ -94,6 +94,12 @@ namespace Cgs.Demo
         {
             Step("menu");
             Signal(_role + ".version", Application.version);
+            var shot = Environment.GetEnvironmentVariable("CGS_DEMO_SHOT");
+            if (_role == "solo" && !string.IsNullOrEmpty(shot))
+            {
+                yield return RunShot(shot);
+                yield break;
+            }
             if (_role == "solo")
             {
                 while (!CardGameManager.IsCurrentContentReady)
@@ -157,14 +163,15 @@ namespace Cgs.Demo
                 hand = FindDealtCard();
             } while (hand == null);
 
-            if (Guest)
-                Signal("card", hand.Id);
+            var exchange = shot == "shared";
+            if (Guest || exchange)
+                Signal(Guest ? "card" : "response", hand.Id);
             Signal(_role + ".ready", "ready");
             Step("start");
             while (!File.Exists(Marker("start")))
                 yield return null;
 
-            if (Guest)
+            if (Guest || exchange)
             {
                 _mouse = InputSystem.AddDevice<Mouse>();
                 _keyboard = InputSystem.AddDevice<Keyboard>();
@@ -180,6 +187,8 @@ namespace Cgs.Demo
                 yield break;
             }
             var id = File.ReadAllText(Marker("card"));
+            var response = exchange ? File.ReadAllText(Marker("response")) : null;
+            var answered = !exchange;
             CardModel played = null;
             var flipped = false;
             Time.captureFramerate = 30;
@@ -188,20 +197,26 @@ namespace Cgs.Demo
             Application.targetFrameRate = 3;
             Step("capture", 900);
             _drawing = Guest;
-            for (var frame = 0; frame < FrameCount; frame++)
+            for (var frame = 0; frame < (exchange ? 360 : FrameCount); frame++)
             {
                 if (!net.IsOnline || net.LocalPlayer == null)
                 {
                     Fail("Disconnected");
                     yield break;
                 }
-                if (Guest && frame == 45 && CardAt(from) != hand)
+                var gestureFrame = Guest ? frame : frame - 190;
+                if ((Guest || exchange) && gestureFrame == 45 && CardAt(from) != hand)
                 {
                     Fail("Pointer missed the selected hand card");
                     yield break;
                 }
                 if (Guest)
                     Drive(frame, from, to, played);
+                else if (exchange && gestureFrame >= 0)
+                {
+                    _drawing = true;
+                    Drive(gestureFrame, from, to + Vector2.right * (Screen.width * 0.08f), null);
+                }
                 yield return null;
                 yield return _end;
                 if (played == null)
@@ -216,11 +231,18 @@ namespace Cgs.Demo
                     Signal(_role + ".flip", frame.ToString());
                     flipped = true;
                 }
+                if (!answered && frame >= 280)
+                    answered = ObserveResponse(response, frame);
                 if (!Capture(frame))
                     yield break;
                 PaceCapture(frame);
             }
             _drawing = false;
+            if (!answered)
+            {
+                Fail($"Missing host response {response}");
+                yield break;
+            }
             if (!flipped)
             {
                 Fail(played == null ? $"Missing drop of {id}" : $"Missing flip of {id}");
@@ -232,6 +254,16 @@ namespace Cgs.Demo
                 yield return null;
             _finished = true;
             Application.Quit();
+        }
+
+        private bool ObserveResponse(string id, int frame)
+        {
+            var response = Table.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
+                .FirstOrDefault(card => card.IsSpawned && card.Id == id && card.Value.ImageSprite != null);
+            if (response == null)
+                return false;
+            Signal(_role + ".response", $"{response.NetworkObjectId}\n{id}\n{frame}");
+            return true;
         }
 
         private void PaceCapture(int frame)
@@ -283,7 +315,9 @@ namespace Cgs.Demo
                 next = Vector2.Lerp(to, Center(played), Mathf.SmoothStep(0, 1, (frame - 125) / 20f));
             if (frame >= 190)
                 next = Vector2.Lerp(next, start, Mathf.SmoothStep(0, 1, (frame - 190) / 24f));
-            _pressed = frame is >= 45 and < DropFrame or >= 152 and < 156;
+            _pressed = frame is >= 45 and < DropFrame || Guest && frame is >= 152 and < 156;
+            if (Guest && frame is >= 220 and < 224)
+                _pressed = true;
             var state = new MouseState { position = next, delta = next - _pointer };
             InputSystem.QueueStateEvent(_mouse, state.WithButton(MouseButton.Left, _pressed));
             _pointer = next;

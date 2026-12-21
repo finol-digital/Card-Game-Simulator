@@ -2,7 +2,7 @@
 
 ## Manual dispatch
 
-The workflow validates the source before requesting approval to build a Linux demo player. Select develop explicitly for the ten-second multiplayer trial. It produces test footage only. The full edit, YouTube upload and website publication are still pending.
+The workflow validates the source before requesting approval to build a Linux demo player. Until the production workflow reaches main, choose develop for both the workflow and Source. A successful production run creates a downloadable 55-second cut. YouTube upload and website publication are manual.
 
 The maintainer approved changes to `.github/workflows/demo_video.yml` for this project. The repository restriction still applies to other files under `.github`. PR #678 registered the workflow on main. Open **Actions → Card Game Simulator Demo → Run workflow** or check registration with the following command.
 
@@ -23,7 +23,7 @@ gh workflow run demo_video.yml --ref develop -f ref=develop
 gh workflow run demo_video.yml --ref develop -f ref=v1.174
 ```
 
-The first run should identify the develop commit and trial mode. The second must reject the old tag. A green validation job identifies a commit and mode only.
+The first run should identify the develop commit and production mode. The second must reject the old tag. A green validation job identifies a commit and mode only.
 
 ## Source contract
 
@@ -41,6 +41,34 @@ The `demo-build` environment accepts only workflow runs from the branches `main`
 
 Only the GameCI step in this workflow receives the existing repository secrets `UNITY_EMAIL_PERSONAL`, `UNITY_PASSWORD_PERSONAL` and `UNITY_SERIAL_PERSONAL`. The environment gates this job. Repository secrets remain available to other eligible workflows, and the environment cannot prevent changes that remove the gate. Neither branch currently requires PR review. Keep the approval rule and inspect workflow edits carefully.
 
+## Review and publish
+
+Download `cgs-demo-v<version>` from the run summary within 30 days. Check the version and source SHA in `provenance.json`. Review `contact-sheet.png` and watch `card-game-simulator-demo.mp4` at desktop and phone size, with sound and muted. Confirm the first four seconds show both players, both directions of play are clear, no addresses or loading screens appear, captions leave cards readable, and the last invitation points to cgs.gg. Reject a cut with missing artwork or confusing pacing even if the automated checks pass.
+
+Upload the MP4 manually with `thumbnail.png` and the copy in `youtube-description.txt`. Review YouTube's copyright checks and verify playback before making it public. Fill in the actual ID and ISO upload date in `demo-video.yml`. Keep this template and the matching versioned poster together until the home page consumes the data file. Do not publish placeholders.
+
+If a recording fails, open **Record production (GLCore)** and download `demo-diagnostics` within seven days. Look in `failure.json` and the named segment directory for the failing role's step, event files, log and latest screenshot. A failed shot prevents packaging. Independent shots still run to collect all failures in one review cycle. The multiplayer capture retries timing drift once.
+
+## Editing the demo
+
+Edit `tools/demo-video/storyboard.json` outside Unity. Each capture step gives the action, target, duration in 30 fps frames and expected result. The capture order is independent of the edit. Each clip gives a source, zero-based starting frame and frame count. The seven shots total 1,650 frames. Adjust the thumbnail frame if the opening changes. Run the Python tests before dispatching. A new interaction needs a target and result in the director and the matching allowlist in `storyboard.py`.
+
+| Caption | Control or evidence |
+| --- | --- |
+| Your games. Your rules. | Two real LAN players move and flip a Standard Playing Card |
+| Choose a game or bring your own. | MainMenu.SelectPrevious cycles through Standard Playing Cards, Mahjong and Dominoes. GamesManagementMenu.Import supports additional games |
+| Play just like you would at a real table. | MainMenu.StartGame, the load prompt, HandDealer.Confirm, CardDrawer.ViewMore and a pointer drag |
+| Play together with friends. | Guest drop, flip and host response checked against both network object IDs |
+| Build your own decks. | SearchResults filters for aces, DeckEditor adds cards and DeckSaveMenu saves to the disposable profile |
+| Create and share your own games. | GamesManagementMenu.Show exposes CreateNew with Developer Mode on. The director only points to CreateNew and Share. It sends nothing |
+| Play free at cgs.gg | Logo, player version and browser invitation |
+
+### Music
+
+The [OpenGameArt page](https://opengameart.org/content/5-chiptunes-action) and the composer's INFO.txt in the original ZIP both specify CC0. The source is Juhani Junkala's Level 3 WAV, 81.90 seconds, converted with FFmpeg libvorbis quality 7. No claim was reported on the source page when checked. Content ID can still match reused material. Preserve the source and license links for review.
+
+To replace the music, commit the full `music/track.ogg` via LFS with `music/music.json`. Verify commercial use, synchronization and redistribution rights at the source. Supply the measured BPM and enough music for 55 seconds after tempo adjustment to 120 BPM. The renderer accepts CC0 or CC BY 4.0 and generates credits including edits for both. It fades and normalizes in two passes, then checks decoded AAC loudness.
+
 ## Reviewing the hosted trial
 
 After approval, GameCI builds one Linux desktop player with the temporary `-cgsDemo` option. The recording job uses GLCore with Mesa. It extracts the archive, checks the player version, captures a 30-frame 1080p sample, then starts two 720p players under separate Xvfb displays. The host and guest connect over loopback. They use temporary Linux profiles that are removed on exit.
@@ -49,7 +77,7 @@ Download `trial-glcore` from a successful run. Watch the guest drag a card to th
 
 The recorder saves a diagnostics archive for seven days. Check the role logs, last frames, step names, version, drop and flip events. Check metrics.json for elapsed time, CPU, peak child memory and intermediate storage. Solo FPS excludes startup. Paired FPS counts simultaneous frames, one from each view. Confirm visual quality and projected time and disk use before choosing a renderer. A failed trial should have diagnostics and no published video.
 
-From the repository root, download both artifacts into a new directory and check the encoded frame count, versions, aligned event timing and recording budget.
+For the historical trial runs, download both artifacts into a new directory and check the encoded frame count, versions, aligned event timing and recording budget.
 
 ```sh
 run=YOUR_RUN_ID
@@ -78,6 +106,10 @@ Subsequent trials use GLCore and raycast the dealt cards before the drag. The pl
 | Estimated full capture with handles at those rates | 543 s, 3,802,960,493 PNG bytes |
 
 The next trial caps both players at three wall-clock frames per second and slows a leading player to two until its peer catches up. Playback remains 30 fps. No player waits for a frame acknowledgment. Only an alignment failure retries once with fresh players. Inspect `first-attempt` inside the diagnostics archive when a retry occurs. Check the updated measurements before accepting this renderer.
+
+[Third trial](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50838761270) passed on the first attempt at 1.174.15. GLCore produced 300 consecutive frames per view. The two of diamonds repeated from the second run, both views showed the drop at frame 100 and the guest and host flips appeared at frames 189 and 191. Review confirmed the actual drag, artwork, face change, labels and caption. GLCore is the selected backend.
+
+The 1080p solo sample ran at 3.01 fps. Paired 720p capture ran at 2.99 pairs/s over 110.39 seconds. Capture used 328.74 CPU seconds, a largest child RSS of 686,116 KiB and 775,793,755 intermediate bytes. The projected 620 seconds and 3.80 GB of frames fit the 45-minute capture goal. The full job allows 120 minutes for setup, retries, editing and verification. The guest logged a desktop link relay port collision. Demo builds now skip that optional desktop integration.
 
 ## Local verification
 
