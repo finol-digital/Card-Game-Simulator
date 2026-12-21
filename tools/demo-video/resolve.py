@@ -8,7 +8,8 @@ import sys
 
 MANIFEST = "tools/demo-video/manifest.json"
 COMMON = {"Assets/Scripts/Cgs/Demo/CgsDemo.asmdef", "Assets/Scripts/Cgs/Demo/DemoBootstrap.cs",
-          "Assets/Scripts/Cgs/Demo/DemoTrial.cs", "tools/demo-video/record.py"}
+          "Assets/Scripts/Cgs/Demo/DemoTrial.cs", "tools/demo-video/record.py",
+          "tools/demo-video/profiles.py", "tools/demo-video/review_trial.py"}
 PRODUCTION = {"Assets/Scripts/Cgs/Demo/DemoDirector.cs", "tools/demo-video/storyboard.json",
               "tools/demo-video/compose.py", "tools/demo-video/music/music.json",
               "tools/demo-video/music/track.ogg"}
@@ -24,7 +25,7 @@ def git(*args):
 def snapshot():
     refs = git("for-each-ref", "--format=%(refname) %(objectname)",
                "refs/remotes/origin", "refs/tags")
-    return {ref: sha for ref, sha in (line.split() for line in refs.splitlines())}
+    return dict(map(str.split, refs.splitlines()))
 
 
 def capability(sha):

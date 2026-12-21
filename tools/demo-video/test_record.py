@@ -1,6 +1,7 @@
 """Check player isolation without launching Unity."""
 
 from contextlib import ExitStack
+import json
 import os
 import shutil
 import subprocess
@@ -9,10 +10,46 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from record import Capture, alignment, compose, player_profile, save_diagnostics, wait_for
+from profiles import check_installed
+from review_trial import project, review
+from record import (Capture, ReplicationDrift, alignment, compose, player_profile, record_trial,
+                    save_diagnostics, wait_for)
 
 
 class ProfileTests(unittest.TestCase):
+    def test_profiles_exclude_existing_settings_and_downloads(self):
+        with tempfile.TemporaryDirectory() as output:
+            relative = Path("unity3d/Finol Digital LLC/Card Game Simulator")
+            personal = Path(output) / relative
+            settings = personal / "prefs"
+            deck = personal / "games/other/decks/saved.txt"
+            deck.parent.mkdir(parents=True)
+            deck.write_text("private")
+            settings.write_text("old settings")
+            with patch.dict(os.environ, HOME=output, XDG_CONFIG_HOME=output):
+                with player_profile("guest", output, ":11") as (env, _):
+                    config = Path(env["XDG_CONFIG_HOME"])
+                    app = config / relative
+                    self.assertFalse(app.exists())
+                    games = app / "games"
+                    for name in ("Standard Playing Cards", "Dominoes", "Mahjong"):
+                        folder = games / (name + "@www.cardgamesimulator.com")
+                        folder.mkdir(parents=True)
+                        (folder / "cgs.json").touch()
+                    check_installed(config, "guest")
+                    extra = games / "other"
+                    extra.mkdir()
+                    (extra / "cgs.json").touch()
+                    with self.assertRaisesRegex(ValueError, "guest profile"):
+                        check_installed(config, "guest")
+                    (extra / "cgs.json").unlink()
+                    (games / "Mahjong@www.cardgamesimulator.com/cgs.json").unlink()
+                    with self.assertRaisesRegex(ValueError, "guest profile"):
+                        check_installed(config, "guest")
+            self.assertFalse(config.exists())
+            self.assertEqual(deck.read_text(), "private")
+            self.assertEqual(settings.read_text(), "old settings")
+
     def test_concurrent_players_and_failure_cleanup(self):
         with tempfile.TemporaryDirectory() as output:
             sentinel = Path(output) / "deck"
@@ -53,6 +90,52 @@ class TrialTests(unittest.TestCase):
         for role, drop, flip in (("host", 108, 202), ("guest", 100, 194)):
             (self.root / (role + ".drop")).write_text(f"12\nace\n{drop}")
             (self.root / (role + ".flip")).write_text(str(flip))
+
+    def test_capture_budget_accounts_for_handles_and_both_players(self):
+        metrics = {"solo_fps": 15, "paired_fps": 5, "solo_png_bytes": 300, "paired_png_bytes": 6600}
+        result = project(metrics)
+        self.assertEqual(result["capture_seconds"], 192)
+        self.assertEqual(result["estimated_png_bytes"], 23700)
+        self.assertTrue(result["within_45_minute_capture_target"])
+        metrics["paired_fps"] = 0.1
+        self.assertFalse(project(metrics)["within_45_minute_capture_target"])
+        for invalid in (0, -1, float("nan"), float("inf")):
+            metrics["solo_fps"] = invalid
+            with self.assertRaisesRegex(ValueError, "solo_fps"):
+                project(metrics)
+
+    def test_hosted_drift_needs_a_fresh_capture(self):
+        for role, drop, flip in (("host", 101, 197), ("guest", 102, 190)):
+            (self.root / f"{role}.drop").write_text(f"4\n2_of_diamonds\n{drop}")
+            (self.root / f"{role}.flip").write_text(str(flip))
+        with self.assertRaises(ReplicationDrift):
+            alignment(self.root)
+
+    def test_only_drift_retries_and_keeps_diagnostics(self):
+        output = self.root / "output"
+
+        def attempt(player, version, work, backend):
+            logs = work / "diagnostics"
+            logs.mkdir(parents=True)
+            (logs / "guest.step").write_text(work.name)
+            if work.name == "1":
+                raise ReplicationDrift("drift")
+            (work / "trial.mp4").write_bytes(b"second")
+
+        with patch("record.trial", side_effect=attempt):
+            record_trial("player", "version", output, "glcore")
+        self.assertEqual((output / "diagnostics/first-attempt/guest.step").read_text(), "1")
+        self.assertEqual((output / "diagnostics/guest.step").read_text(), "2")
+        self.assertEqual((output / "trial.mp4").read_bytes(), b"second")
+
+    def test_retry_is_bounded_and_never_hides_wrong_identity(self):
+        for error, attempts in ((ReplicationDrift("drift"), 2), (ValueError("wrong card"), 1)):
+            output = self.root / str(attempts)
+            with patch("record.trial", side_effect=error) as run:
+                with self.assertRaises(type(error)):
+                    record_trial("player", "version", output, "glcore")
+                self.assertEqual(run.call_count, attempts)
+                self.assertFalse((output / "trial.mp4").exists())
 
     def test_continuous_alignment(self):
         self.assertEqual(alignment(self.root), (3, 0))
@@ -110,7 +193,14 @@ class TrialTests(unittest.TestCase):
                 capture.finish()
             self.assertEqual(list(directory.iterdir()), [directory / "last.png"])
         compose(self.root, self.root)
-        self.assertTrue((self.root / "trial.mp4").is_file())
+        for role in ("host", "guest", "solo"):
+            (self.root / f"{role}.version").write_text("1.2.3")
+        metrics = {"version": "1.2.3", "backend": "glcore", "solo_fps": 15, "paired_fps": 5,
+                   "solo_png_bytes": 300, "paired_png_bytes": 6600}
+        (self.root / "metrics.json").write_text(json.dumps(metrics))
+        result = review(self.root, self.root / "trial.mp4")
+        self.assertEqual(result["drop"], {"guest": 100, "host": 105, "lag_frames": 5})
+        self.assertEqual(result["flip"], {"guest": 194, "host": 199, "lag_frames": 5})
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs FFmpeg")

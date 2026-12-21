@@ -183,6 +183,9 @@ namespace Cgs.Demo
             CardModel played = null;
             var flipped = false;
             Time.captureFramerate = 30;
+            // Pace wall time below the measured paired throughput. Game time stays at 30 fps.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 3;
             Step("capture", 900);
             _drawing = Guest;
             for (var frame = 0; frame < FrameCount; frame++)
@@ -215,6 +218,7 @@ namespace Cgs.Demo
                 }
                 if (!Capture(frame))
                     yield break;
+                PaceCapture(frame);
             }
             _drawing = false;
             if (!flipped)
@@ -228,6 +232,18 @@ namespace Cgs.Demo
                 yield return null;
             _finished = true;
             Application.Quit();
+        }
+
+        private void PaceCapture(int frame)
+        {
+            // Never wait for the other process. Give a trailing peer more CPU while
+            // still rendering every frame and pumping the network on both clients.
+            Signal($"{_role}/{frame:D4}.ready", "");
+            var peer = Guest ? "host" : "guest";
+            var ahead = frame > 0 && !File.Exists(Marker($"{peer}/{frame - 1:D4}.ready"));
+            var rate = ahead ? 2 : 3;
+            if (Application.targetFrameRate != rate)
+                Application.targetFrameRate = rate;
         }
 
         private static CardModel FindDealtCard()
@@ -265,6 +281,8 @@ namespace Cgs.Demo
                 : Vector2.Lerp(from, to, Mathf.SmoothStep(0, 1, (frame - 48) / 46f));
             if (frame >= 125 && played != null)
                 next = Vector2.Lerp(to, Center(played), Mathf.SmoothStep(0, 1, (frame - 125) / 20f));
+            if (frame >= 190)
+                next = Vector2.Lerp(next, start, Mathf.SmoothStep(0, 1, (frame - 190) / 24f));
             _pressed = frame is >= 45 and < DropFrame or >= 152 and < 156;
             var state = new MouseState { position = next, delta = next - _pointer };
             InputSystem.QueueStateEvent(_mouse, state.WithButton(MouseButton.Left, _pressed));

@@ -12,6 +12,8 @@ import subprocess
 import tempfile
 import time
 
+from profiles import check_installed
+
 
 @contextmanager
 def player_profile(role, output, display):
@@ -67,6 +69,10 @@ def wait_for(root, markers, players, seconds, captures=()):
         time.sleep(0.05)
 
 
+class ReplicationDrift(ValueError):
+    """Both actions replicated but no single continuous trim fits them."""
+
+
 def alignment(root):
     events = {}
     for role in ("guest", "host"):
@@ -84,7 +90,7 @@ def alignment(root):
     lower = max(-30, drop_delta - 5, flip_delta - 5)
     upper = min(30, drop_delta, flip_delta)
     if lower > upper:
-        raise ValueError("Replication drift exceeds available handles or five output frames")
+        raise ReplicationDrift("Replication drift exceeds available handles or five output frames")
     host_trim, guest_trim = max(0, lower), max(0, -upper)
     if host[3] - host_trim >= 300 or guest[3] - guest_trim >= 300:
         raise ValueError("Flip falls outside the final ten-second cut")
@@ -109,6 +115,10 @@ def compose(root, output):
     subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", *inputs, "-filter_complex", filters,
                     "-frames:v", "300", "-r", "30", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p",
                     "-movflags", "+faststart", str(video)], check=True, timeout=300)
+    verify_video(video)
+
+
+def verify_video(video):
     probe = subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
                                      "-show_streams", "-of", "json", str(video)], timeout=90)
     stream = json.loads(probe)["streams"][0]
@@ -131,7 +141,8 @@ def launch(stack, player, role, root, output, backend):
     if not number.isdigit():
         raise RuntimeError("Xvfb failed to allocate a display")
     env["DISPLAY"] = ":" + number.decode("ascii")
-    return stack.enter_context(running([str(player), "-force-" + backend, *args], env=env, cwd=env["HOME"]))
+    process = stack.enter_context(running([str(player), "-force-" + backend, *args], env=env, cwd=env["HOME"]))
+    return process, env["XDG_CONFIG_HOME"]
 
 
 class Capture:
@@ -213,7 +224,7 @@ def trial(player, version, output, backend):
                 raise RuntimeError("Trial requires 4 GiB of free temporary space")
             start = time.monotonic()
             with ExitStack() as stack:
-                solo = launch(stack, player, "solo", root, output, backend)
+                solo, _ = launch(stack, player, "solo", root, output, backend)
                 if solo.wait(timeout=300):
                     raise RuntimeError("Solo sample failed")
             verify_version(root, "solo", version)
@@ -222,7 +233,8 @@ def trial(player, version, output, backend):
                 sample.finish()
             solo_time = time.monotonic() - start
             with ExitStack() as stack:
-                players = {role: launch(stack, player, role, root, output, backend) for role in ("host", "guest")}
+                sessions = {role: launch(stack, player, role, root, output, backend) for role in ("host", "guest")}
+                players = {role: session[0] for role, session in sessions.items()}
                 wait_for(root, ["host.ready", "guest.ready", "card"], players, 360)
                 captures = [Capture(stack, root, role, 1280, 720) for role in players]
                 start = time.monotonic()
@@ -234,6 +246,7 @@ def trial(player, version, output, backend):
                     if process.wait(timeout=30):
                         raise RuntimeError(f"{role} failed at shutdown")
                     verify_version(root, role, version)
+                    check_installed(sessions[role][1], role)
                 for capture in captures:
                     capture.finish()
             solo_seconds = float((root / "solo.seconds").read_text())
@@ -261,6 +274,30 @@ def trial(player, version, output, backend):
             save_diagnostics(root, diagnostics)
 
 
+def record_trial(player, version, output, backend):
+    """Retry only timing drift once, with fresh processes, profiles and frame streams."""
+    output.mkdir(parents=True, exist_ok=False)
+    diagnostics = output / "diagnostics"
+    diagnostics.mkdir()
+    with tempfile.TemporaryDirectory(dir=output) as scratch:
+        for attempt in (1, 2):
+            work = Path(scratch) / str(attempt)
+            destination = diagnostics
+            try:
+                trial(player, version, work, backend)
+            except ReplicationDrift:
+                if attempt == 2:
+                    raise
+                destination = diagnostics / "first-attempt"
+                print("Replication drift. Retrying with fresh players.", flush=True)
+                continue
+            finally:
+                if (work / "diagnostics").exists():
+                    shutil.copytree(work / "diagnostics", destination, dirs_exist_ok=True)
+            (work / "trial.mp4").replace(output / "trial.mp4")
+            return
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("player", type=Path)
@@ -268,4 +305,4 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--backend", choices=["glcore", "vulkan"], required=True)
     arguments = parser.parse_args()
-    trial(arguments.player.resolve(), arguments.version, arguments.output.resolve(), arguments.backend)
+    record_trial(arguments.player.resolve(), arguments.version, arguments.output.resolve(), arguments.backend)

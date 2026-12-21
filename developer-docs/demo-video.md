@@ -49,11 +49,35 @@ Download `trial-glcore` from a successful run. Watch the guest drag a card to th
 
 The recorder saves a diagnostics archive for seven days. Check the role logs, last frames, step names, version, drop and flip events. Check metrics.json for elapsed time, CPU, peak child memory and intermediate storage. Solo FPS excludes startup. Paired FPS counts simultaneous frames, one from each view. Confirm visual quality and projected time and disk use before choosing a renderer. A failed trial should have diagnostics and no published video.
 
+From the repository root, download both artifacts into a new directory and check the encoded frame count, versions, aligned event timing and recording budget.
+
+```sh
+run=YOUR_RUN_ID
+out="Temp/demo-validation/$run"
+gh run download "$run" -p 'trial-*' -D "$out"
+python3 tools/demo-video/review_trial.py "$out/trial-diagnostics-glcore" "$out/trial-glcore/trial.mp4"
+```
+
+The estimate uses 40 seconds of solo shots and 15 seconds of paired shots, plus one extra second per shot for trimming. Paired FPS and bytes already include both players. Compare projected PNG payload with available temporary space. Allow additional time and space for setup, scene changes, container overhead, encoding, retries and verification. The 45-minute target applies to recording. The full job must fit in 120 minutes.
+
 ### Hosted observations
 
 [First trial](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50753182751) ran on Ubuntu 26.04 with four cores and 15,983 MB RAM. Unity detected Mesa llvmpipe on Vulkan but rejected the forced renderer before loading the menu. GLCore completed the 1080p sample and connected two 720p players at version 1.174.12. The capture step took 72 seconds including setup and shutdown. Both final screenshots show the two of hearts on the table. The guest had targeted the seven of diamonds underneath it, so the identity check correctly withheld the video. This run does not establish flip timing or full recording throughput.
 
 Subsequent trials use GLCore and raycast the dealt cards before the drag. The player starts in its temporary profile so the checkout's development Steam app ID cannot activate Steam.
+
+[Second trial](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50833516002) ran version 1.174.14. Both views recorded 330 frames and confirmed the same two of diamonds, network object 4. Guest drop and flip appeared at frames 102 and 190, host at 101 and 197. No continuous trim could keep both host events zero to five frames after the guest. The recorder rejected the edit.
+
+| GLCore measurement | Result |
+| --- | --- |
+| 30 solo frames at 1080p | 3.12 fps, 14.10 s including startup |
+| 330 paired frames at 720p per player | 4.60 pairs/s, 71.69 s |
+| CPU time through capture | 303.61 CPU seconds |
+| Largest child peak RSS | 685,520 KiB |
+| Lossless intermediates | 775,995,295 bytes |
+| Estimated full capture with handles at those rates | 543 s, 3,802,960,493 PNG bytes |
+
+The next trial caps both players at three wall-clock frames per second and slows a leading player to two until its peer catches up. Playback remains 30 fps. No player waits for a frame acknowledgment. Only an alignment failure retries once with fresh players. Inspect `first-attempt` inside the diagnostics archive when a retry occurs. Check the updated measurements before accepting this renderer.
 
 ## Local verification
 
