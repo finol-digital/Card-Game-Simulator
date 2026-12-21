@@ -42,3 +42,123 @@ jobs:
         env:
           DEMO_REF: ${{ inputs.ref }}
         run: python3 tools/demo-video/resolve.py < "$RUNNER_TEMP/releases.json"
+
+  build:
+    name: Build ${{ needs.validate.outputs.mode }} player at ${{ needs.validate.outputs.sha }}
+    needs: validate
+    environment: demo-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      version: ${{ steps.player.outputs.buildVersion }}
+    steps:
+      - name: Check out approved source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          fetch-depth: 0
+          lfs: true
+          persist-credentials: false
+      - name: Verify approved revision
+        env:
+          APPROVED_SHA: ${{ needs.validate.outputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+      - name: Free disk space for Unity
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          preinstalled-runtimes: true
+      - name: Cache demo Library
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: Library
+          key: Library-demo-linux-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ needs.validate.outputs.sha }}
+          restore-keys: Library-demo-linux-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-
+      - name: Build Linux demo player
+        id: player
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL_PERSONAL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildMethod: Cgs.Editor.BuildCgs.BuildWithOptions
+          customParameters: -cgsDemo
+          versioning: Semantic
+          containerRegistryImageVersion: 4
+      - name: Preserve Linux player permissions
+        env:
+          BUILD_VERSION: ${{ steps.player.outputs.buildVersion }}
+        run: |
+          test -n "$BUILD_VERSION"
+          cd build/StandaloneLinux64
+          for data in *_Data; do
+            test -d "$data"
+            player="${data%_Data}"
+            if [[ ! -f "$player" ]]; then player="$player.x86_64"; fi
+            sudo chmod +x -- "$player"
+          done
+          tar -cf "$RUNNER_TEMP/demo-player.tar" .
+      - name: Save player for capture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: demo-player
+          path: ${{ runner.temp }}/demo-player.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  trial:
+    name: Record multiplayer trial (${{ matrix.backend }})
+    needs: [validate, build]
+    if: needs.validate.outputs.mode == 'trial'
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [glcore, vulkan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out matching capture tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          lfs: true
+          persist-credentials: false
+      - name: Download demo player
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: demo-player
+          path: ${{ runner.temp }}
+      - name: Prepare software rendering and media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 ffmpeg fonts-dejavu-core
+          mkdir "$RUNNER_TEMP/player"
+          tar -xf "$RUNNER_TEMP/demo-player.tar" -C "$RUNNER_TEMP/player"
+      - name: Verify capture tools
+        run: python3 -B -m unittest discover -s tools/demo-video -p 'test_*.py'
+      - name: Capture shared table
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          set -- "$RUNNER_TEMP"/player/*_Data
+          test "$#" = 1
+          player="${1%_Data}"
+          if [[ ! -f "$player" ]]; then player="$player.x86_64"; fi
+          test -x "$player"
+          python3 tools/demo-video/record.py "$player" "$VERSION" trial --backend "$BACKEND"
+      - name: Save recording diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: trial-diagnostics-${{ matrix.backend }}
+          path: trial/diagnostics
+          retention-days: 7
+      - name: Save ten-second trial
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: trial-${{ matrix.backend }}
+          path: trial/trial.mp4
+          if-no-files-found: error
+          retention-days: 7

@@ -4,10 +4,10 @@
 
 - [x] 1.1 Add the approved demo_video.yml with manual dispatch only, one optional ref, read-only permissions and independent concurrency. Run actionlint and verify there are no push, PR, release or scheduled triggers.
 - [x] 1.2 Implement trusted resolution and capability checks from design section 1. Test main fallback, newest compatible stable release, explicit develop trial, old tags, ambiguous names, arbitrary commits, foreign refs and missing files with fixtures. Confirm rejection precedes any candidate execution or Unity credentials.
-- [ ] 1.3 Document registration, workflow branch versus source input and protected environment setup in developer-docs/demo-video.md. Verify the registration-only workflow contains no Unity credentials and the documented dispatch appears once registered.
-- [ ] 1.4 After normal registration on main, verify manual validation from reviewed develop, an incompatible release rejection and a moving-branch fixture that preserves one SHA. Confirm environment restrictions exclude unreviewed workflow branches before enabling builds.
+- [x] 1.3 Document registration, workflow branch versus source input and protected environment setup in developer-docs/demo-video.md. Verify the registration-only workflow contains no Unity credentials and the documented dispatch appears once registered.
+- [x] 1.4 After normal registration on main, verify manual validation from reviewed develop, an incompatible release rejection and a moving-branch fixture that preserves one SHA. Confirm environment restrictions exclude unreviewed workflow branches before enabling builds.
 
-Registration status — The guide and credential-free workflow are ready. Local fixtures verify commit pinning and release rejection. Tasks 1.3 and 1.4 still require the workflow on main, hosted dispatch checks and verification of a dedicated build environment.
+Registration verified after PR #678. Hosted runs [develop](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50746978247) and [v1.174](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50746982269) both rejected unsupported sources as expected. The moving-branch fixture passed. Verified the demo-build environment through the GitHub API. Only main and develop branches are allowed, davidmfinol must approve and administrators cannot bypass review. No environment secrets were created.
 
 ## 2. Prove ten seconds of real multiplayer on a hosted runner
 
@@ -18,6 +18,8 @@ Registration status — The guide and credential-free workflow are ready. Local 
 - [ ] 2.5 Implement two LAN players, asynchronous checkpoints and per-role event logs. Test delayed loading, join timeout, lost peer and mismatched card identity. Verify network updates continue during waits and both players terminate on failure.
 - [ ] 2.6 Produce a labeled side-by-side ten-second trial on develop under Xvfb with Mesa. Compare GLCore and Vulkan. Check 300 frames per view, actual replication within five aligned frames, responsive input, artwork and MP4 playback. If Linux fails, build and test a native Windows player with software rendering.
 - [ ] 2.7 Record CPU, memory, disk, throughput, solo 1080p sample and projected full-run cost in the developer guide. Verify a backend meets the quality, storage and time targets in design section 2 before proceeding. Scan Unity logs and resolve new warnings.
+
+Local trial progress — The desktop build switch, persistent define guards and Linux profile bootstrap are in place. Six EditMode tests passed. macOS player script compilation included CgsDemo only in the demo variant. Full player builds and launch verification are still pending. Linux profile isolation has a process environment fixture. In-game isolation, preload and concurrent player checks remain open.
 
 ## 3. Complete the director and storyboard
 

@@ -38,6 +38,22 @@ namespace Cgs.CardGameView.Multiplayer
             _local = null;
         }
 
+#if CGS_DEMO || UNITY_EDITOR
+        public static IDisposable UseShuffleSeed(int seed) => new ShuffleScope(seed);
+
+        private sealed class ShuffleScope : IDisposable
+        {
+            private readonly Random _previous = _local;
+
+            public ShuffleScope(int seed)
+            {
+                _local = new Random(seed);
+            }
+
+            public void Dispose() => _local = _previous;
+        }
+#endif
+
         private static Random ThisThreadsRandom => _local ??= new Random(
             unchecked(Environment.TickCount * 31 + Thread
                 .CurrentThread.ManagedThreadId));

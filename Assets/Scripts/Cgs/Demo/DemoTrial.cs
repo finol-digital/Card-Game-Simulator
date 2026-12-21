@@ -1,0 +1,284 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using Cgs.CardGameView.Multiplayer;
+using Cgs.Menu;
+using Cgs.Play;
+using Cgs.Play.Drawer;
+using Cgs.Play.Multiplayer;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace Cgs.Demo
+{
+    public sealed class DemoTrial : MonoBehaviour
+    {
+        private const int FrameCount = 330;
+        private const int DropFrame = 98;
+        private readonly WaitForEndOfFrame _end = new();
+        private string _role;
+        private string _root;
+        private string _step;
+        private double _deadline;
+        private Mouse _mouse;
+        private Keyboard _keyboard;
+        private Vector2 _pointer;
+        private bool _drawing;
+        private bool _pressed;
+        private bool _finished;
+
+        private bool Guest => _role == "guest";
+        private static PlayController Table => PlayController.Instance;
+
+        public void Begin(string role)
+        {
+            _role = role;
+            _root = Environment.GetEnvironmentVariable("CGS_DEMO_RUN");
+            if (string.IsNullOrEmpty(_root) || !Directory.Exists(_root))
+            {
+                Debug.LogError("CGS_DEMO_FAILED: Missing trial directory.");
+                Application.Quit(1);
+                return;
+            }
+            StartCoroutine(Run());
+        }
+
+        private void Step(string step, int seconds = 120)
+        {
+            _step = step;
+            File.WriteAllText(Marker(_role + ".step"), step);
+            _deadline = Time.realtimeSinceStartupAsDouble + seconds;
+            Debug.Log($"CGS_DEMO {_role} {step}");
+        }
+
+        private void Update()
+        {
+            if (!_finished && Time.realtimeSinceStartupAsDouble > _deadline)
+                Fail("Timeout");
+        }
+
+        private void Fail(string reason)
+        {
+            if (_finished)
+                return;
+            _finished = true;
+            Debug.LogError($"CGS_DEMO_FAILED {_role} {_step}: {reason}");
+            StartCoroutine(QuitAfterScreenshot());
+        }
+
+        private IEnumerator QuitAfterScreenshot()
+        {
+            yield return _end;
+            Capture(FrameCount);
+            Application.Quit(1);
+        }
+
+        private string Marker(string name) => Path.Combine(_root, name);
+
+        private void Signal(string name, string value)
+        {
+            var path = Marker(name);
+            File.WriteAllText(path + ".tmp", value);
+            File.Move(path + ".tmp", path);
+        }
+
+        private IEnumerator Run()
+        {
+            Step("menu");
+            Signal(_role + ".version", Application.version);
+            if (_role == "solo")
+            {
+                while (!CardGameManager.IsCurrentContentReady)
+                    yield return null;
+                for (var frame = 0; frame < 30; frame++)
+                {
+                    yield return _end;
+                    if (!Capture(frame))
+                        yield break;
+                }
+                _finished = true;
+                Application.Quit();
+                yield break;
+            }
+            while (!CardGameManager.IsCurrentContentReady || FindAnyObjectByType<MainMenu>() == null)
+                yield return null;
+
+            PlaySettings.SetAlwaysLoadStartDecks(CardGameManager.Current.Id, true);
+            FindAnyObjectByType<MainMenu>().JoinGame();
+            Step("lobby");
+            while (Table == null || FindAnyObjectByType<LobbyMenu>() == null)
+                yield return null;
+            var lobby = Table.Lobby;
+            lobby.IsLanConnectionSource = true;
+            if (Guest)
+            {
+                while (!File.Exists(Marker("listening")))
+                    yield return null;
+                lobby.SetTargetIpAddress("127.0.0.1");
+                lobby.Join();
+            }
+            else
+                lobby.Host();
+
+            Step("deal");
+            var net = CgsNetManager.Instance;
+            while (net.LocalPlayer == null || !Table.Drawer.HasCards || CardGameManager.Instance.ModalCanvas != null)
+            {
+                var dialog = CardGameManager.Instance.Messenger;
+                if (dialog.CurrentMessageKey == "network.share.deck")
+                    dialog.ChooseNo();
+                var dealer = FindAnyObjectByType<HandDealer>();
+                if (dealer != null)
+                    dealer.Confirm();
+                yield return null;
+            }
+
+            Table.Drawer.SemiShow();
+            Table.Drawer.ViewMore();
+            if (!Guest)
+                Signal("listening", "ready");
+            Step("hand");
+            CardModel hand;
+            do
+            {
+                yield return null;
+                hand = Table.Drawer.GetCardZoneTransform(0).GetComponentsInChildren<CardModel>()
+                    .FirstOrDefault(card => card.Value.ImageSprite != null);
+            } while (hand == null);
+
+            if (Guest)
+                Signal("card", hand.Id);
+            Signal(_role + ".ready", "ready");
+            Step("start");
+            while (!File.Exists(Marker("start")))
+                yield return null;
+
+            if (Guest)
+            {
+                _mouse = InputSystem.AddDevice<Mouse>();
+                _keyboard = InputSystem.AddDevice<Keyboard>();
+            }
+            var from = Center(hand);
+            var viewport = Table.PlayArea.viewport != null
+                ? Table.PlayArea.viewport
+                : (RectTransform)Table.PlayArea.transform;
+            var to = Center(viewport);
+            if (Guest && (from.x <= 0 || from.y <= 0 || from.x >= Screen.width || from.y >= Screen.height))
+            {
+                Fail("Hand card is outside the viewport");
+                yield break;
+            }
+            var id = File.ReadAllText(Marker("card"));
+            CardModel played = null;
+            var flipped = false;
+            Time.captureFramerate = 30;
+            Step("capture", 900);
+            _drawing = Guest;
+            for (var frame = 0; frame < FrameCount; frame++)
+            {
+                if (!net.IsOnline || net.LocalPlayer == null)
+                {
+                    Fail("Disconnected");
+                    yield break;
+                }
+                if (Guest)
+                    Drive(frame, from, to, played);
+                yield return null;
+                yield return _end;
+                if (played == null)
+                {
+                    played = Table.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
+                        .FirstOrDefault(card => card.IsSpawned && card.Id == id && card.Value.ImageSprite != null);
+                    if (played != null)
+                        Signal(_role + ".drop", $"{played.NetworkObjectId}\n{id}\n{frame}");
+                }
+                if (played != null && played.IsFacedown && !flipped)
+                {
+                    Signal(_role + ".flip", frame.ToString());
+                    flipped = true;
+                }
+                if (!Capture(frame))
+                    yield break;
+            }
+            _drawing = false;
+            if (!flipped)
+            {
+                Fail("Missing replicated drop or flip");
+                yield break;
+            }
+            Signal(_role + ".done", "done");
+            Step("finish");
+            while (!File.Exists(Marker("finish")))
+                yield return null;
+            _finished = true;
+            Application.Quit();
+        }
+
+        private static Vector2 Center(CardModel card) => Center((RectTransform)card.transform);
+
+        private static Vector2 Center(RectTransform rect)
+        {
+            var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            return RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
+        }
+
+        private void Drive(int frame, Vector2 from, Vector2 to, CardModel played)
+        {
+            var start = new Vector2(Screen.width * 0.7f, Screen.height * 0.5f);
+            var next = frame < 43
+                ? Vector2.Lerp(start, from, Mathf.SmoothStep(0, 1, frame / 40f))
+                : Vector2.Lerp(from, to, Mathf.SmoothStep(0, 1, (frame - 48) / 46f));
+            if (frame >= 125 && played != null)
+                next = Vector2.Lerp(to, Center(played), Mathf.SmoothStep(0, 1, (frame - 125) / 20f));
+            _pressed = frame is >= 45 and < DropFrame or >= 152 and < 156;
+            var state = new MouseState { position = next, delta = next - _pointer };
+            InputSystem.QueueStateEvent(_mouse, state.WithButton(MouseButton.Left, _pressed));
+            _pointer = next;
+            if (frame == 190 || frame == 193)
+                InputSystem.QueueStateEvent(_keyboard, frame == 190 ? new KeyboardState(Key.F) : new KeyboardState());
+        }
+
+        private void OnGUI()
+        {
+            if (!_drawing || Event.current.type != EventType.Repaint)
+                return;
+            var size = _pressed ? 14 : 20;
+            var rect = new Rect(_pointer.x - size / 2f, Screen.height - _pointer.y - size / 2f, size, size);
+            GUI.color = Color.black;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Color.white, 0, size);
+            GUI.color = _pressed ? Color.yellow : Color.white;
+            GUI.DrawTexture(new Rect(rect.x + 2, rect.y + 2, size - 4, size - 4), Texture2D.whiteTexture,
+                ScaleMode.StretchToFill, true, 0, Color.white, 0, size);
+            GUI.color = Color.white;
+        }
+
+        private bool Capture(int frame)
+        {
+            Texture2D texture = null;
+            try
+            {
+                texture = ScreenCapture.CaptureScreenshotAsTexture();
+                var file = Marker($"{_role}/{frame:D4}.png");
+                File.WriteAllBytes(file + ".tmp", texture.EncodeToPNG());
+                File.Move(file + ".tmp", file);
+                return true;
+            }
+            catch (Exception error)
+            {
+                Fail(error.Message);
+                return false;
+            }
+            finally
+            {
+                Destroy(texture);
+            }
+        }
+    }
+}

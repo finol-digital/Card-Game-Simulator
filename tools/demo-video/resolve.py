@@ -8,7 +8,7 @@ import sys
 
 MANIFEST = "tools/demo-video/manifest.json"
 COMMON = {"Assets/Scripts/Cgs/Demo/CgsDemo.asmdef", "Assets/Scripts/Cgs/Demo/DemoBootstrap.cs",
-          "tools/demo-video/record.py"}
+          "Assets/Scripts/Cgs/Demo/DemoTrial.cs", "tools/demo-video/record.py"}
 PRODUCTION = {"Assets/Scripts/Cgs/Demo/DemoDirector.cs", "tools/demo-video/storyboard.json",
               "tools/demo-video/compose.py", "tools/demo-video/music/music.json",
               "tools/demo-video/music/track.ogg"}
@@ -81,11 +81,12 @@ def main():
         name, sha, mode = resolve(os.environ.get("DEMO_REF", ""), json.load(sys.stdin))
     except (ValueError, KeyError, subprocess.CalledProcessError) as error:
         sys.exit(f"Demo validation failed: {error}")
-    summary = f"Validated {mode} source {name} at {sha}. Validation only. No video was generated."
+    summary = f"Validated {mode} source {name} at {sha}. Review this commit and the workflow revision before approving the build."
     print(summary)
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             print(f"sha={sha}\nmode={mode}", file=output)
+    if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as report:
             print(summary, file=report)
 
