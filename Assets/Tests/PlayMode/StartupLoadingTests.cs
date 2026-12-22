@@ -5,6 +5,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -334,6 +335,44 @@ namespace Tests.PlayMode
                 Assert.AreEqual(5 / 3.5f, rect.width / rect.height, 0.01f, "Cards keep their proportions");
             }
         }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator EditingAGameShowsItsSavedValues()
+        {
+            yield return ColdStart();
+            CreateFixture("StartupLoadingEdit", 1, 1, cardSize: new Vector2(5, 3.25f));
+            yield return ColdStart();
+            yield return WaitUntil(() => CardGameManager.IsCurrentPropertiesReady);
+            CardGameManager.Current.CardPrimaryProperty = "art";
+
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/Menus/Card Game Editor Menu.prefab");
+            var editor = Object.Instantiate(prefab).GetComponent<CardGameEditorMenu>();
+            string TextOf(string field) => editor.GetComponentsInChildren<InputField>(true)
+                .Single(input => input.name == field + " InputField").text;
+            try
+            {
+                editor.ShowCurrent();
+                Assert.AreEqual(CardGameManager.Current.Name, TextOf("Name"));
+                Assert.AreEqual(5f.ToString(CultureInfo.CurrentCulture), TextOf("Width"));
+                Assert.AreEqual(3.25f.ToString(CultureInfo.CurrentCulture), TextOf("Height"));
+                Assert.AreEqual("art", TextOf("CardProperty"));
+                Assert.AreEqual("art", editor.CardProperty, "Saving keeps the game's primary property");
+
+                editor.ShowNew();
+                Assert.AreEqual(2.5f.ToString(CultureInfo.CurrentCulture), TextOf("Width"));
+                Assert.AreEqual(3.5f.ToString(CultureInfo.CurrentCulture), TextOf("Height"));
+                Assert.AreEqual("description", TextOf("CardProperty"));
+            }
+            finally
+            {
+                Object.Destroy(editor.gameObject);
+            }
+
+            yield return null;
+        }
+#endif
 
         [UnityTest]
         public IEnumerator DeckEditorOffersSavedDecksOnlyOnceCardsHaveLoaded()

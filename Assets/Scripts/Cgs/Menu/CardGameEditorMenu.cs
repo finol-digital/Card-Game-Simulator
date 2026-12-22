@@ -187,8 +187,18 @@ namespace Cgs.Menu
             Copyright = string.Empty;
             RulesUrl = string.Empty;
             CardProperty = "description";
+            ShowValuesInInputFields();
             _game = new UnityCardGame(CardGameManager.Instance);
             _isEdit = false;
+        }
+
+        // The fields only report what the user types, so they must be told the game's own values
+        private void ShowValuesInInputFields()
+        {
+            // Same order as the serialized inputFields, after the name, which keeps itself up to date
+            var values = new[] { Width, Height, Copyright, RulesUrl, CardProperty };
+            for (var i = 0; i < values.Length; i++)
+                inputFields[i + 1].text = values[i] ?? string.Empty;
         }
 
         public void ShowCurrent()
@@ -220,7 +230,8 @@ namespace Cgs.Menu
             PlayMatImageFileType = CardGameManager.Current.PlayMatImageFilePath.EndsWith("png") ? 0 : 1;
             Copyright = CardGameManager.Current.Copyright;
             RulesUrl = CardGameManager.Current.RulesUrl?.ToString();
-            CardProperty = "description";
+            CardProperty = CardGameManager.Current.CardPrimaryProperty;
+            ShowValuesInInputFields();
             _game = new UnityCardGame(CardGameManager.Instance, GameName)
             {
                 AutoUpdate = CardGameManager.Current.AutoUpdate,
