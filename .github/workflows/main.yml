@@ -1061,7 +1061,7 @@ jobs:
             const { verifyCurrentPreview } = require('./tools/ci/preview-routing.cjs');
             await verifyCurrentPreview({ github, context, core });
       - name: Firebase Deploy
-        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0
         with:
           repoToken: "${{ secrets.GITHUB_TOKEN }}"
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CARD_GAME_SIMULATOR }}
@@ -1108,7 +1108,7 @@ jobs:
           cp "$source/settings.json" "$source/catalog.bin" "$source/catalog.hash" "$destination/"
           cp "$source/WebGL/"*.bundle "$destination/WebGL/"
       - name: Firebase Deploy
-        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CARD_GAME_SIMULATOR }}
@@ -1652,7 +1652,7 @@ jobs:
           msstore package "C:\Card-Game-Simulator.git\build\WSAPlayer\WSAPlayer\Card Game Simulator\Package.appxmanifest"
           dir "C:\Card-Game-Simulator.git\build\WSAPlayer\WSAPlayer"
           dir "C:\Card-Game-Simulator.git\build\WSAPlayer\WSAPlayer\Card Game Simulator"
-      - name: Update Microsoft Store Submission and Publish App Package
+      - name: Publish App Package and Update Microsoft Store Submission
         if: github.event.action == 'published'
         shell: pwsh
         env:
@@ -1660,7 +1660,9 @@ jobs:
           MSIX_PATH: ${{ format('{0}\Card Game Simulator_{1}.0_x64_bundle_Master.msixupload', 'C:\Card-Game-Simulator.git', needs.buildWSAPlayer.outputs.buildVersion) }}
         run: |
           . C:\Card-Game-Simulator.git\msstore\Invoke-MsStoreWithRetry.ps1
-          Write-Host "Retrieving current submission metadata for AppId 9N96N5S4W3J0..."
+          Write-Host "Uploading app package to a new draft submission: $env:MSIX_PATH"
+          Invoke-MsStoreWithRetry -Name "msstore publish" -Action { msstore publish $env:MSIX_PATH -id 9N96N5S4W3J0 --noCommit --verbose } | Write-Host
+          Write-Host "Retrieving draft submission metadata for AppId 9N96N5S4W3J0..."
           $rawSubmission = Invoke-MsStoreWithRetry -Name "msstore submission get" -Action { msstore submission get 9N96N5S4W3J0 --verbose }
           $json = $rawSubmission | ConvertFrom-Json -AsHashtable
           if ($null -eq $json -or $null -eq $json.Listings) {
@@ -1675,10 +1677,10 @@ jobs:
           Write-Host $updatedMetadata
           Write-Host "Updating submission metadata..."
           Invoke-MsStoreWithRetry -Name "msstore submission updateMetadata" -Action { $updatedMetadata | msstore submission updateMetadata 9N96N5S4W3J0 --verbose } | Write-Host
-          Write-Host "Publishing submission..."
+          Write-Host "Committing submission..."
           Invoke-MsStoreWithRetry -Name "msstore submission publish" -Action { msstore submission publish 9N96N5S4W3J0 --verbose } | Write-Host
-          Write-Host "Publishing app package: $env:MSIX_PATH"
-          Invoke-MsStoreWithRetry -Name "msstore publish" -Action { msstore publish $env:MSIX_PATH -id 9N96N5S4W3J0 --verbose } | Write-Host
+          Write-Host "Waiting for the submission commit to finish..."
+          Invoke-MsStoreWithRetry -Name "msstore submission poll" -Action { msstore submission poll 9N96N5S4W3J0 --verbose } | Write-Host
       - name: Verify preview is still current
         if: needs.tests.outputs.isPr == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9

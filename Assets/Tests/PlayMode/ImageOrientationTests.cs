@@ -4,6 +4,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using Cgs.Menu;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using NUnit.Framework;
@@ -26,6 +28,47 @@ namespace Tests.PlayMode
             texture.Apply();
             card.ImageSprite = Sprite.Create(texture, new Rect(0, 0, imageWidth, imageHeight), new Vector2(0.5f, 0.5f));
             return card;
+        }
+
+        [TestCase("es-ES")]
+        [TestCase("en-US")]
+        public void EditorKeepsLandscapeDimensionsWithEitherDecimalSeparator(string locale)
+        {
+            var previous = CultureInfo.CurrentCulture;
+            var owner = new GameObject("Card size test");
+            owner.SetActive(false);
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(locale);
+                var editor = owner.AddComponent<CardGameEditorMenu>();
+                editor.Width = "3.5";
+                editor.Height = "2.5";
+                Assert.AreEqual(3.5f.ToString(CultureInfo.CurrentCulture), editor.Width);
+                Assert.AreEqual(2.5f.ToString(CultureInfo.CurrentCulture), editor.Height);
+                editor.Width = "4,5";
+                Assert.AreEqual(4.5f.ToString(CultureInfo.CurrentCulture), editor.Width);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previous;
+                UnityEngine.Object.Destroy(owner);
+            }
+        }
+
+        [Test]
+        public void EditingKeepsPropertiesThatCardImagesDependOn()
+        {
+            var art = new PropertyDef("art", PropertyType.String, "Art", string.Empty, false, "image_url");
+            var existing = new List<PropertyDef> { art };
+
+            var edited = CardGameEditorMenu.AddProperty(existing, "description");
+            CollectionAssert.AreEqual(new[] { "art", "description" }, edited.ConvertAll(def => def.Name));
+            Assert.AreSame(art, edited[0]);
+            Assert.AreEqual(1, existing.Count, "The loaded game keeps its own list");
+
+            Assert.AreEqual(2, CardGameEditorMenu.AddProperty(edited, "description").Count);
+            Assert.AreEqual(1, CardGameEditorMenu.AddProperty(existing, " ").Count);
+            Assert.IsEmpty(CardGameEditorMenu.AddProperty(null, string.Empty));
         }
 
         [Test]

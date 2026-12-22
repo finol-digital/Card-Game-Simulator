@@ -89,8 +89,7 @@ namespace Cgs.Menu
             get => _width.ToString(CultureInfo.CurrentCulture);
             set
             {
-                if (float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var width)
-                    && width is > 0 and < 10)
+                if (TryParseDimension(value, out var width))
                     _width = width;
                 else
                     Debug.LogWarning("Attempted to set invalid card width: " + value);
@@ -105,8 +104,7 @@ namespace Cgs.Menu
             get => _height.ToString(CultureInfo.CurrentCulture);
             set
             {
-                if (float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var height)
-                    && height is > 0 and < 10)
+                if (TryParseDimension(value, out var height))
                     _height = height;
                 else
                     Debug.LogWarning("Attempted to set invalid card height: " + value);
@@ -114,6 +112,15 @@ namespace Cgs.Menu
         }
 
         private float _height = 3.5f;
+
+        private static bool TryParseDimension(string value, out float dimension)
+        {
+            // The editor supplies invariant defaults and saved sizes, while users enter local decimals.
+            return (float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out dimension) ||
+                    float.TryParse(value?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture,
+                        out dimension)) &&
+                   dimension is > 0 and < 10;
+        }
 
         [UsedImplicitly] public int BannerImageFileType { get; set; }
 
@@ -180,8 +187,18 @@ namespace Cgs.Menu
             Copyright = string.Empty;
             RulesUrl = string.Empty;
             CardProperty = "description";
+            ShowValuesInInputFields();
             _game = new UnityCardGame(CardGameManager.Instance);
             _isEdit = false;
+        }
+
+        // The fields only report what the user types, so they must be told the game's own values
+        private void ShowValuesInInputFields()
+        {
+            // Same order as the serialized inputFields, after the name, which keeps itself up to date
+            var values = new[] { Width, Height, Copyright, RulesUrl, CardProperty };
+            for (var i = 0; i < values.Length; i++)
+                inputFields[i + 1].text = values[i] ?? string.Empty;
         }
 
         public void ShowCurrent()
@@ -213,7 +230,8 @@ namespace Cgs.Menu
             PlayMatImageFileType = CardGameManager.Current.PlayMatImageFilePath.EndsWith("png") ? 0 : 1;
             Copyright = CardGameManager.Current.Copyright;
             RulesUrl = CardGameManager.Current.RulesUrl?.ToString();
-            CardProperty = "description";
+            CardProperty = CardGameManager.Current.CardPrimaryProperty;
+            ShowValuesInInputFields();
             _game = new UnityCardGame(CardGameManager.Instance, GameName)
             {
                 AutoUpdate = CardGameManager.Current.AutoUpdate,
@@ -221,6 +239,13 @@ namespace Cgs.Menu
                 Localization = CardGameManager.Current.Localization,
                 LocalizationSpecified = CardGameManager.Current.LocalizationSpecified,
                 CardSize = CardGameManager.Current.CardSize,
+                CardImageFileType = CardGameManager.Current.CardImageFileType,
+                CardImageFileTypeIdentifier = CardGameManager.Current.CardImageFileTypeIdentifier,
+                CardImageProperty = CardGameManager.Current.CardImageProperty,
+                CardImageUrl = CardGameManager.Current.CardImageUrl,
+                CardImageUrlOverrides = CardGameManager.Current.CardImageUrlOverrides,
+                CardRotationDefault = CardGameManager.Current.CardRotationDefault,
+                CardRotationIdentifier = CardGameManager.Current.CardRotationIdentifier,
                 BannerImageFileType = CardGameManager.Current.BannerImageFileType,
                 BannerImageUrl = CardGameManager.Current.BannerImageUrl,
                 CardBackImageFileType = CardGameManager.Current.CardBackImageFileType,
@@ -545,6 +570,15 @@ namespace Cgs.Menu
             return propertyDefs;
         }
 
+        // Card images and their urls can depend on any existing property, so editing a game must not drop them
+        internal static List<PropertyDef> AddProperty(List<PropertyDef> existing, string property)
+        {
+            var propertyDefs = existing != null ? new List<PropertyDef>(existing) : new List<PropertyDef>();
+            if (!string.IsNullOrWhiteSpace(property) && !propertyDefs.Exists(def => def.Name == property))
+                propertyDefs.AddRange(Of(property));
+            return propertyDefs;
+        }
+
         private IEnumerator CreateGame()
         {
             ValidateCreateButton();
@@ -565,9 +599,7 @@ namespace Cgs.Menu
                 unityCardGame.RulesUrl =
                     Uri.IsWellFormedUriString(RulesUrl, UriKind.Absolute) ? new Uri(RulesUrl) : null;
                 unityCardGame.CardPrimaryProperty = string.IsNullOrWhiteSpace(CardProperty) ? "" : CardProperty;
-                unityCardGame.CardProperties = string.IsNullOrWhiteSpace(CardProperty)
-                    ? new List<PropertyDef>()
-                    : Of(CardProperty);
+                unityCardGame.CardProperties = AddProperty(unityCardGame.CardProperties, CardProperty);
             }
             else
             {

@@ -99,6 +99,58 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RecoversLocalPngAfterGameExtensionChanged()
+        {
+            var game = new UnityCardGame(null, "LocalPng-" + Guid.NewGuid().ToString("N"))
+                { CardImageFileType = "jpg" };
+            var card = new UnityCard(game, "First_Card", "First Card", "Set", null, false);
+            var png = Path.ChangeExtension(card.ImageFilePath, "PNG");
+            Directory.CreateDirectory(Path.GetDirectoryName(png));
+            var texture = new Texture2D(2, 3);
+            File.WriteAllBytes(png, texture.EncodeToPNG());
+            UnityEngine.Object.Destroy(texture);
+            try
+            {
+                var loader = typeof(ImageQueueService).GetMethod("LoadImageSprite",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                yield return (IEnumerator)loader.Invoke(new FileOnlyQueue(), new object[] { card });
+                Assert.IsNotNull(card.ImageSprite);
+                Assert.AreEqual(2, card.ImageSprite.texture.width);
+                Assert.AreEqual(3, card.ImageSprite.texture.height);
+                Assert.IsTrue(File.Exists(png));
+                Assert.IsFalse(File.Exists(card.ImageFilePath));
+            }
+            finally
+            {
+                card.ImageSprite = null;
+                Directory.Delete(game.GameDirectoryPath, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FailedDecodePreservesOnlyLocalCopy()
+        {
+            var game = new UnityCardGame(null, "LocalDecode-" + Guid.NewGuid().ToString("N"));
+            var card = new UnityCard(game, "Card", "Card", "Set", null, false);
+            Directory.CreateDirectory(Path.GetDirectoryName(card.ImageFilePath));
+            var bytes = new byte[] { 137, 80, 78, 71 };
+            File.WriteAllBytes(card.ImageFilePath, bytes);
+            try
+            {
+                var loader = typeof(ImageQueueService).GetMethod("LoadImageSprite",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                yield return (IEnumerator)loader.Invoke(new FileOnlyQueue(), new object[] { card });
+                Assert.IsNull(card.ImageSprite);
+                CollectionAssert.AreEqual(bytes, File.ReadAllBytes(card.ImageFilePath));
+            }
+            finally
+            {
+                card.ImageSprite = null;
+                Directory.Delete(game.GameDirectoryPath, true);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator InvalidCachedCardImageFallsBackToItsUrl()
         {
             var game = new UnityCardGame(null, "DamagedCard-" + Guid.NewGuid().ToString("N"));

@@ -56,7 +56,9 @@ namespace Cgs.Cards
                     }
                 }
 
-                return Mathf.FloorToInt((layoutArea.rect.width - padding + spacing) / (cardWidth + spacing));
+                // Even a card wider than the panel needs a place, or the results would look empty
+                return Mathf.Max(1,
+                    Mathf.FloorToInt((layoutArea.rect.width - padding + spacing) / (cardWidth + spacing)));
             }
         }
 
@@ -64,8 +66,8 @@ namespace Cgs.Cards
         {
             get
             {
-                if (layoutArea.rect.height < CardGameManager.PixelsPerInch * CardGameManager.Current.CardSize.Y * 2
-                    || layoutGroup is not GridLayoutGroup gridLayoutGroup)
+                if (layoutGroup is not GridLayoutGroup gridLayoutGroup
+                    || layoutArea.rect.height < gridLayoutGroup.cellSize.y * 2)
                     return CardsPerRow;
 
                 var gridPadding = gridLayoutGroup.padding;
@@ -73,13 +75,11 @@ namespace Cgs.Cards
                 var rowsPerPage = Mathf.FloorToInt((layoutArea.rect.height - padding + gridLayoutGroup.spacing.y)
                                                    / (gridLayoutGroup.cellSize.y + gridLayoutGroup.spacing.y));
 
-                return CardsPerRow * rowsPerPage;
+                return CardsPerRow * Mathf.Max(1, rowsPerPage);
             }
         }
 
-        private int TotalPageCount => CardsPerPage == 0
-            ? 0
-            : AllResults.Count / CardsPerPage + TotalPageCountOffset;
+        private int TotalPageCount => AllResults.Count / CardsPerPage + TotalPageCountOffset;
 
         private int TotalPageCountOffset => AllResults.Count % CardsPerPage == 0 ? -1 : 0;
 
@@ -118,7 +118,12 @@ namespace Cgs.Cards
                 return;
 
             var cardSize = new Vector2(CardGameManager.Current.CardSize.X, CardGameManager.Current.CardSize.Y);
-            gridLayoutGroup.cellSize = cardSize * CardGameManager.PixelsPerInch;
+            var cellSize = cardSize * CardGameManager.PixelsPerInch;
+            // Shrink cards that are wider than the panel, such as landscape cards beside the deck editor
+            var availableWidth = layoutArea.rect.width - gridLayoutGroup.padding.horizontal;
+            if (availableWidth > 0 && cellSize.x > availableWidth)
+                cellSize *= availableWidth / cellSize.x;
+            gridLayoutGroup.cellSize = cellSize;
         }
 
         protected void Start()
