@@ -39,6 +39,9 @@ namespace Tests.PlayMode
                 Assert.IsTrue(messages.Exists(line => line.Contains($"Detected id={joystick.deviceId} layout=Joystick")));
                 InputSystem.RemoveDevice(joystick);
                 Assert.IsTrue(messages.Exists(line => line.Contains($"Removed id={joystick.deviceId}")));
+
+                joystick = InputSystem.AddDevice<Joystick>();
+                Assert.IsTrue(messages.Exists(line => line.Contains($"Added id={joystick.deviceId} layout=Joystick")));
             }
             finally
             {
