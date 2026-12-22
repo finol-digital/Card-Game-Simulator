@@ -38,8 +38,8 @@ another field is focused or the player activates the field again.
 
 ## Native Steam Input fallback
 
-On a native Linux player, after Steam confirms Deck hardware, CGS starts Steam
-Input if no enabled Unity gamepad is present. Only the built-in Steam Deck
+On native Linux and Windows under Proton, CGS starts Steam Input after Steam
+confirms Deck hardware and only if Unity has no enabled gamepad. Only the built-in Steam Deck
 controller supplies the Tabletop actions. Active actions feed a virtual Unity
 gamepad so existing bindings and prompts keep working. Connecting any enabled
 Unity gamepad suspends the fallback, including when the external controller is
@@ -63,15 +63,19 @@ Confirm the public builds also contain them before changing the live default.
 During the Steam deployment job, after each artifact identity check,
 `tools/ci/steam_depot.py` copies both files from the verified player's
 StreamingAssets into the depot's top-level `SteamInput` directory. This leaves
-the signed Mac app intact. The native Linux fallback looks at the install root
+the signed Mac app intact. The fallback looks at the install root
 first and uses StreamingAssets for local Unity builds. Restart Steam between
 tests because the runtime manifest override can persist for the Steam session.
 See [Valve's action manifest guide](https://partner.steamgames.com/doc/features/steam_controller/action_manifest_file).
 
 The manifest only defines a Deck configuration. Keep existing gamepad defaults
-for other controllers and platforms. Check Proton and Unity-native controller
-support before publishing any partner-site changes. Do not force a reset of
-players' custom layouts.
+for other controllers and platforms. Before publishing, test both the bundled
+layout and the legacy Gamepad layout under Proton. Verify menu navigation and
+tabletop actions, including one press per action. When Unity already reports
+a gamepad, CGS gives it priority. If that device is idle with the bundled
+layout, switch back to Gamepad in Steam and hold publication until resolved.
+When rolling back to a build without the Tabletop reader, restore the compatible
+Steam default too. Do not force a reset of players' custom layouts.
 
 On Deck, check that **CGS Steam Deck** is selected. An existing custom or legacy
 Gamepad layout may need manual switching for native actions to work. The layout
@@ -100,6 +104,12 @@ XInput and mouse/keyboard replacement flags are off. Keep these settings
 unless a deliberate breaking migration has been approved. See
 [Valve's binding revision guidance](https://partner.steamgames.com/doc/api/isteaminput#GetDeviceBindingRevision).
 
+Quit and restart CGS for each independent case below. The migration check
+stops for the session after a prompt or a mapped layout. If you previously
+chose **No**, launch once with `-cgsResetSteamDeckLayoutPrompt` to clear only
+`SteamDeckLayoutDeclinedV1`. Remove the option after that launch. Leave the
+probe and fallback-disable options off.
+
 Test with a saved legacy Gamepad layout on native Linux. After five seconds
 with a Deck controller, CGS checks for physical bindings to the Tabletop actions.
 Two unbound readings two seconds apart trigger a touchscreen-friendly prompt.
@@ -109,8 +119,17 @@ open the panel, use **Steam → Controller Settings** manually. Choosing **No**
 remembers the decision locally (`SteamDeckLayoutDeclinedV1`). The layout
 remains available through Steam at any time.
 
-Repeat with a working layout, a custom layout with only one Tabletop action
-bound, and a connected Unity gamepad. None should trigger the prompt.
+Use a fresh launch for each negative case with the decline preference clear.
+Wait at least ten seconds after the controller connects without pressing a
+button. None of these cases should show the prompt:
+
+- The working CGS Steam Deck layout.
+- A custom layout with only one Tabletop action bound.
+- A connected, enabled Unity gamepad.
+
+Test **No** last. Relaunch with the same unbound layout and no reset option
+to confirm the decline persists. Then clear the preference as described above.
+
 CGS does not overwrite layouts or infer missing bindings from player inactivity.
 
 ## Diagnosing missing controller input

@@ -25,7 +25,7 @@ namespace Cgs.Steam
         private bool _started;
         private bool _inputInitialized;
         private bool _probe;
-#if UNITY_STANDALONE_LINUX
+#if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
         private const string LayoutDeclined = "SteamDeckLayoutDeclinedV1";
         private const string LayoutPrompt =
             "No CGS controls are mapped. Open Steam controller settings to select the “CGS Steam Deck” layout?";
@@ -61,7 +61,7 @@ namespace Cgs.Steam
             {
                 if (_initialized)
                     SteamAPI.RunCallbacks();
-#if UNITY_STANDALONE_LINUX
+#if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
                 if (_gamepad != null)
                     UpdateDeckGamepad();
 #endif
@@ -104,9 +104,13 @@ namespace Cgs.Steam
                     _inputInitialized = SteamInput.Init(false);
                     Debug.Log($"[DeckInput] Steam Input probe initialized={_inputInitialized}");
                 }
-#if UNITY_STANDALONE_LINUX
+#if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
                 else if (Array.IndexOf(arguments, "-cgsDisableSteamInputFallback") < 0)
+                {
+                    if (Array.IndexOf(arguments, "-cgsResetSteamDeckLayoutPrompt") >= 0)
+                        PlayerPrefs.DeleteKey(LayoutDeclined);
                     _gamepad = new DeckGamepad();
+                }
 #endif
             }
             catch (Exception exception) when (exception is DllNotFoundException
@@ -117,7 +121,7 @@ namespace Cgs.Steam
             }
         }
 
-#if UNITY_STANDALONE_LINUX
+#if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
         private void UpdateDeckGamepad()
         {
             if (_gamepad.HasOtherGamepad || !Application.isFocused)
@@ -199,7 +203,7 @@ namespace Cgs.Steam
             if (keyboard != null)
                 keyboard.Configure(null);
             _dismissed?.Dispose();
-#if UNITY_STANDALONE_LINUX
+#if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
             _gamepad?.Disconnect();
 #endif
             if (_inputInitialized)

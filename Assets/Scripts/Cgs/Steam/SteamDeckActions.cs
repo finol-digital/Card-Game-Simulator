@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#if UNITY_STANDALONE_LINUX
+#if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
 using System.IO;
 using Steamworks;
 using UnityEngine;
@@ -49,7 +49,7 @@ namespace Cgs.Steam
         {
             _digital = new InputDigitalActionHandle_t[_buttons.Length];
             _migration = new DeckLayoutMigration(HasBindings);
-            // The Linux data folder is beside the executable. Local Unity builds have only StreamingAssets.
+            // The player data folder is beside the executable. Local Unity builds have only StreamingAssets.
             var root = Path.GetDirectoryName(Application.dataPath);
             var path = Path.Combine(root, "SteamInput", "actions.vdf");
             if (!File.Exists(path))
