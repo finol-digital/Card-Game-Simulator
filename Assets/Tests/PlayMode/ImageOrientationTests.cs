@@ -56,6 +56,22 @@ namespace Tests.PlayMode
         }
 
         [Test]
+        public void EditingKeepsPropertiesThatCardImagesDependOn()
+        {
+            var art = new PropertyDef("art", PropertyType.String, "Art", string.Empty, false, "image_url");
+            var existing = new List<PropertyDef> { art };
+
+            var edited = CardGameEditorMenu.AddProperty(existing, "description");
+            CollectionAssert.AreEqual(new[] { "art", "description" }, edited.ConvertAll(def => def.Name));
+            Assert.AreSame(art, edited[0]);
+            Assert.AreEqual(1, existing.Count, "The loaded game keeps its own list");
+
+            Assert.AreEqual(2, CardGameEditorMenu.AddProperty(edited, "description").Count);
+            Assert.AreEqual(1, CardGameEditorMenu.AddProperty(existing, " ").Count);
+            Assert.IsEmpty(CardGameEditorMenu.AddProperty(null, string.Empty));
+        }
+
+        [Test]
         public void OrientedImageSprite_RotatesLandscapeImageForPortraitCard()
         {
             var card = CreateCardWithImage(new Float2(2.5f, 3.5f), 4, 2);

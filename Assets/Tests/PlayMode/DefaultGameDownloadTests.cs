@@ -70,6 +70,9 @@ namespace Tests.PlayMode
             foreach (var scene in Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
                          .Where(scene => scene != empty).ToList())
                 yield return SceneManager.UnloadSceneAsync(scene);
+            // A play screen that was still opening adds its menus to the active scene, which stays loaded
+            foreach (var root in empty.GetRootGameObjects())
+                Object.Destroy(root);
             foreach (var manager in Object.FindObjectsByType<CardGameManager>())
                 Object.Destroy(manager.gameObject);
             yield return null;

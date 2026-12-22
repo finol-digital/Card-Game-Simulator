@@ -559,6 +559,15 @@ namespace Cgs.Menu
             return propertyDefs;
         }
 
+        // Card images and their urls can depend on any existing property, so editing a game must not drop them
+        internal static List<PropertyDef> AddProperty(List<PropertyDef> existing, string property)
+        {
+            var propertyDefs = existing != null ? new List<PropertyDef>(existing) : new List<PropertyDef>();
+            if (!string.IsNullOrWhiteSpace(property) && !propertyDefs.Exists(def => def.Name == property))
+                propertyDefs.AddRange(Of(property));
+            return propertyDefs;
+        }
+
         private IEnumerator CreateGame()
         {
             ValidateCreateButton();
@@ -579,9 +588,7 @@ namespace Cgs.Menu
                 unityCardGame.RulesUrl =
                     Uri.IsWellFormedUriString(RulesUrl, UriKind.Absolute) ? new Uri(RulesUrl) : null;
                 unityCardGame.CardPrimaryProperty = string.IsNullOrWhiteSpace(CardProperty) ? "" : CardProperty;
-                unityCardGame.CardProperties = string.IsNullOrWhiteSpace(CardProperty)
-                    ? new List<PropertyDef>()
-                    : Of(CardProperty);
+                unityCardGame.CardProperties = AddProperty(unityCardGame.CardProperties, CardProperty);
             }
             else
             {
