@@ -145,20 +145,27 @@ namespace FinolDigital.Cgs.Json.Unity
             Sprite sprite = null;
             try
             {
-                if (File.Exists(card.ImageFilePath))
+                var hasSource = Uri.TryCreate(card.ImageWebUrl, UriKind.Absolute, out var uri);
+                var path = card.ImageFilePath;
+                if (File.Exists(path))
                 {
-                    var invalidImage = false;
-                    yield return UnityFileMethods.CreateSpriteFromFileAsync(card.ImageFilePath,
-                        value => sprite = value, () => invalidImage = true);
+                    // A local import may be the only copy. CacheImage replaces it only after a successful decode.
+                    yield return UnityFileMethods.CreateSpriteFromFileAsync(path, value => sprite = value);
                     if (sprite != null)
                         yield break;
-                    // Never retain a previous HTML error page or incomplete image as a cache hit.
-                    // A failed read alone does not mean a locally imported file is corrupt.
-                    if (invalidImage)
-                        TryDeleteCacheFile(card.ImageFilePath);
+                }
+                else if (!hasSource || (uri.IsFile && !File.Exists(uri.LocalPath)))
+                {
+                    // Older game edits could reset the configured extension without renaming imported PNGs.
+                    var png = Path.ChangeExtension(path, "png");
+                    if (!File.Exists(png))
+                        png = Path.ChangeExtension(path, "PNG");
+                    if (File.Exists(png))
+                        yield return UnityFileMethods.CreateSpriteFromFileAsync(png, value => sprite = value);
+                    yield break;
                 }
 
-                if (!Uri.TryCreate(card.ImageWebUrl, UriKind.Absolute, out var uri))
+                if (!hasSource)
                     yield break;
 
                 if (uri.IsFile)

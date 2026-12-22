@@ -89,8 +89,7 @@ namespace Cgs.Menu
             get => _width.ToString(CultureInfo.CurrentCulture);
             set
             {
-                if (float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var width)
-                    && width is > 0 and < 10)
+                if (TryParseDimension(value, out var width))
                     _width = width;
                 else
                     Debug.LogWarning("Attempted to set invalid card width: " + value);
@@ -105,8 +104,7 @@ namespace Cgs.Menu
             get => _height.ToString(CultureInfo.CurrentCulture);
             set
             {
-                if (float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var height)
-                    && height is > 0 and < 10)
+                if (TryParseDimension(value, out var height))
                     _height = height;
                 else
                     Debug.LogWarning("Attempted to set invalid card height: " + value);
@@ -114,6 +112,15 @@ namespace Cgs.Menu
         }
 
         private float _height = 3.5f;
+
+        private static bool TryParseDimension(string value, out float dimension)
+        {
+            // The editor supplies invariant defaults and saved sizes, while users enter local decimals.
+            return (float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out dimension) ||
+                    float.TryParse(value?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture,
+                        out dimension)) &&
+                   dimension is > 0 and < 10;
+        }
 
         [UsedImplicitly] public int BannerImageFileType { get; set; }
 
@@ -221,6 +228,13 @@ namespace Cgs.Menu
                 Localization = CardGameManager.Current.Localization,
                 LocalizationSpecified = CardGameManager.Current.LocalizationSpecified,
                 CardSize = CardGameManager.Current.CardSize,
+                CardImageFileType = CardGameManager.Current.CardImageFileType,
+                CardImageFileTypeIdentifier = CardGameManager.Current.CardImageFileTypeIdentifier,
+                CardImageProperty = CardGameManager.Current.CardImageProperty,
+                CardImageUrl = CardGameManager.Current.CardImageUrl,
+                CardImageUrlOverrides = CardGameManager.Current.CardImageUrlOverrides,
+                CardRotationDefault = CardGameManager.Current.CardRotationDefault,
+                CardRotationIdentifier = CardGameManager.Current.CardRotationIdentifier,
                 BannerImageFileType = CardGameManager.Current.BannerImageFileType,
                 BannerImageUrl = CardGameManager.Current.BannerImageUrl,
                 CardBackImageFileType = CardGameManager.Current.CardBackImageFileType,

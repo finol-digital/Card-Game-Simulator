@@ -304,6 +304,38 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DeckEditorShowsCardsWiderThanItsSearchPanel()
+        {
+            const int cardCount = 5;
+            yield return ColdStart();
+            CreateFixture("StartupLoadingWide", 1, cardCount, cardSize: new Vector2(5, 3.5f));
+            yield return ColdStart();
+            CardGameManager.Instance.OnDeepLinkActivated("cardgamesim://link/decks");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().buildIndex == Tags.DeckEditorSceneIndex);
+            yield return WaitUntil(() => CardGameManager.IsCurrentContentReady);
+            yield return CardGameManager.WaitForCurrentContent();
+            yield return null;
+
+            var searchResults = Object.FindObjectsByType<SearchResults>().Single();
+            Assert.AreEqual(cardCount, SearchResultCount(searchResults));
+            // The landscape search panel has this width on every screen; the test window may be portrait
+            var layoutArea = searchResults.LayoutArea;
+            layoutArea.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 475);
+            searchResults.UpdateSearchResultsPanel();
+            yield return null;
+            yield return null;
+
+            var padding = layoutArea.GetComponent<GridLayoutGroup>().padding;
+            var cards = layoutArea.GetComponentsInChildren<CardModel>();
+            Assert.IsNotEmpty(cards, "Wide cards must not leave the search panel empty");
+            foreach (var rect in cards.Select(card => ((RectTransform)card.transform).rect))
+            {
+                Assert.LessOrEqual(rect.width, layoutArea.rect.width - padding.horizontal + 0.1f);
+                Assert.AreEqual(5 / 3.5f, rect.width / rect.height, 0.01f, "Cards keep their proportions");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator DeckEditorOffersSavedDecksOnlyOnceCardsHaveLoaded()
         {
             const int pages = 40;
@@ -467,7 +499,8 @@ namespace Tests.PlayMode
         /// one card file per frame, so a game with many pages keeps loading for many frames.
         /// </summary>
         private string CreateFixture(string name, int pages, int cardsPerPage, int autoUpdate = -1,
-            string autoUpdateUrl = null, string startDeck = null, bool previewImages = false)
+            string autoUpdateUrl = null, string startDeck = null, bool previewImages = false,
+            Vector2? cardSize = null)
         {
             var directory = Path.Combine(UnityCardGame.GamesDirectoryPath, name);
             if (Directory.Exists(directory))
@@ -490,6 +523,8 @@ namespace Tests.PlayMode
                 ["allCardsUrlPageCount"] = pages,
                 ["allCardsUrlPageCountStartIndex"] = 1
             };
+            if (cardSize is { } size)
+                definition["cardSize"] = new Dictionary<string, float> { ["x"] = size.x, ["y"] = size.y };
             if (autoUpdateUrl != null)
                 definition["autoUpdateUrl"] = autoUpdateUrl;
             if (startDeck != null)

@@ -597,8 +597,7 @@ namespace UnityExtensionMethods
             return null;
         }
 
-        public static IEnumerator CreateSpriteFromFileAsync(string textureFilePath, Action<Sprite> output,
-            Action onInvalidImage = null)
+        public static IEnumerator CreateSpriteFromFileAsync(string textureFilePath, Action<Sprite> output)
         {
             if (output == null)
             {
@@ -624,15 +623,11 @@ namespace UnityExtensionMethods
                 if (bytes.Length == 0)
                 {
                     Debug.LogWarning("CreateSpriteFromFileAsync::TextureFileEmpty:" + textureFilePath);
-                    onInvalidImage?.Invoke();
                     output(null);
                     return;
                 }
 
-                var sprite = CreateSprite(bytes);
-                if (sprite == null)
-                    onInvalidImage?.Invoke();
-                output(sprite);
+                output(CreateSprite(bytes));
             });
         }
 
