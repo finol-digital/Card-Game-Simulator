@@ -2029,6 +2029,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 4921527936870252555
+  - m_Id: 28240152229826560
+    m_Localized: "CGS \u306E\u64CD\u4F5C\u304C\u5272\u308A\u5F53\u3066\u3089\u308C\u3066\u3044\u307E\u305B\u3093\u3002Steam \u306E\u30B3\u30F3\u30C8\u30ED\u30FC\u30E9\u8A2D\u5B9A\u3092\u958B\u3044\u3066\u300CCGS Steam Deck\u300D\u30EC\u30A4\u30A2\u30A6\u30C8\u3092\u9078\u629E\u3057\u307E\u3059\u304B\uFF1F"
+    m_Metadata:
+      m_Items:
+      - rid: 7021820424872263682
   references:
     version: 2
     RefIds:
@@ -2080,6 +2085,10 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"\u30D6\u30E9\u30A6\u30B6\u30FC\u3067\u30AF\u30EA\u30C3\u30D7\u30DC\u30FC\u30C9\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u30AF\u30EA\u30C3\u30D7\u30DC\u30FC\u30C9\u3078\u306E\u30A2\u30AF\u30BB\u30B9\u3092\u8A31\u53EF\u3059\u308B\u304B\u3001\u30C6\u30AD\u30B9\u30C8\u30D5\u30A3\u30FC\u30EB\u30C9\u3092\u30AF\u30EA\u30C3\u30AF\u3057\u3066Ctrl+V\uFF08Mac\u3067\u306FCommand+V\uFF09\u3067\u8CBC\u308A\u4ED8\u3051\u3066\u304F\u3060\u3055\u3044\u3002\",\"status\":\"machine\",\"sourceHash\":\"18950706c771c3844c35e1fdd8b352586967220bce46f40bc8d3217a7c8af744\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-11-26\"}}"
+    - rid: 7021820424872263682
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"CGS \u306E\u64CD\u4F5C\u304C\u5272\u308A\u5F53\u3066\u3089\u308C\u3066\u3044\u307E\u305B\u3093\u3002Steam \u306E\u30B3\u30F3\u30C8\u30ED\u30FC\u30E9\u8A2D\u5B9A\u3092\u958B\u3044\u3066\u300CCGS Steam Deck\u300D\u30EC\u30A4\u30A2\u30A6\u30C8\u3092\u9078\u629E\u3057\u307E\u3059\u304B\uFF1F\",\"status\":\"machine\",\"sourceHash\":\"26a185075a5e8d086cf2a0b0a9bd8a7a8822bd51eb9a5e76d4ee51e2fddd4145\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-22\"}}"
     - rid: 7133309421012649066
       type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

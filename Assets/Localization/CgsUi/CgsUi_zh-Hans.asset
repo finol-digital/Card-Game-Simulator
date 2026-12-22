@@ -2029,6 +2029,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 4921527936870252575
+  - m_Id: 28240152229826560
+    m_Localized: "\u5C1A\u672A\u6620\u5C04 CGS \u64CD\u4F5C\u3002\u8981\u6253\u5F00 Steam \u63A7\u5236\u5668\u8BBE\u7F6E\u5E76\u9009\u62E9\u201CCGS Steam Deck\u201D\u5E03\u5C40\u5417\uFF1F"
+    m_Metadata:
+      m_Items:
+      - rid: 7021820424872263687
   references:
     version: 2
     RefIds:
@@ -2080,6 +2085,10 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"\u6D4F\u89C8\u5668\u65E0\u6CD5\u8BFB\u53D6\u526A\u8D34\u677F\u3002\u8BF7\u5141\u8BB8\u8BBF\u95EE\u526A\u8D34\u677F\uFF0C\u6216\u70B9\u51FB\u6587\u672C\u6846\u540E\u6309 Ctrl+V\uFF08Mac \u4E0A\u6309 Command+V\uFF09\u7C98\u8D34\u3002\",\"status\":\"machine\",\"sourceHash\":\"18950706c771c3844c35e1fdd8b352586967220bce46f40bc8d3217a7c8af744\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-11-26\"}}"
+    - rid: 7021820424872263687
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u5C1A\u672A\u6620\u5C04 CGS \u64CD\u4F5C\u3002\u8981\u6253\u5F00 Steam \u63A7\u5236\u5668\u8BBE\u7F6E\u5E76\u9009\u62E9\u201CCGS Steam Deck\u201D\u5E03\u5C40\u5417\uFF1F\",\"status\":\"machine\",\"sourceHash\":\"26a185075a5e8d086cf2a0b0a9bd8a7a8822bd51eb9a5e76d4ee51e2fddd4145\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-22\"}}"
     - rid: 7133309421012648150
       type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

@@ -3477,6 +3477,15 @@
         "date": "2026-10-05"
       }
     },
+    "steam.deck.layout": {
+      "text": "尚未映射 CGS 操作。要打开 Steam 控制器设置并选择“CGS Steam Deck”布局吗？",
+      "status": "machine",
+      "sourceHash": "26a185075a5e8d086cf2a0b0a9bd8a7a8822bd51eb9a5e76d4ee51e2fddd4145",
+      "provenance": {
+        "method": "Codex contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-22"
+      }
+    },
     "title.version": {
       "text": "版本 {version}",
       "status": "machine",

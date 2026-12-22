@@ -4,6 +4,7 @@
 
 #if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
 using System;
+using Cgs.Localization;
 using Cgs.Performance;
 using Cgs.UI;
 using Steamworks;
@@ -25,6 +26,10 @@ namespace Cgs.Steam
         private bool _inputInitialized;
         private bool _probe;
 #if UNITY_STANDALONE_LINUX
+        private const string LayoutDeclined = "SteamDeckLayoutDeclinedV1";
+        private const string LayoutPrompt =
+            "No CGS controls are mapped. Open Steam controller settings to select the “CGS Steam Deck” layout?";
+        private bool _checkLayout;
         private DeckGamepad _gamepad;
         private SteamDeckActions _actions;
 #endif
@@ -133,6 +138,7 @@ namespace Cgs.Steam
                         return;
                     }
                     _actions = new SteamDeckActions();
+                    _checkLayout = PlayerPrefs.GetInt(LayoutDeclined) == 0;
                 }
 
                 var state = _actions.Read();
@@ -140,6 +146,13 @@ namespace Cgs.Steam
                     _gamepad.Apply(state.Value);
                 else
                     _gamepad.Disconnect();
+
+                if (_checkLayout && _actions.ShouldOfferLayout())
+                {
+                    _checkLayout = false;
+                    CardGameManager.Instance.Messenger.Ask(new UiMessage("steam.deck.layout", LayoutPrompt),
+                        () => PlayerPrefs.SetInt(LayoutDeclined, 1), _actions.OpenLayoutPicker);
+                }
             }
             catch (Exception exception) when (exception is DllNotFoundException
                                               || exception is EntryPointNotFoundException

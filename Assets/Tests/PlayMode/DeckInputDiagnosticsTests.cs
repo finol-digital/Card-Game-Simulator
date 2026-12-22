@@ -15,6 +15,37 @@ namespace Tests.PlayMode
     public class DeckInputDiagnosticsTests
     {
         [Test]
+        public void LayoutMigrationWaitsForStableUnboundControllerAndOffersOnce()
+        {
+            var samples = new Queue<bool?>(new bool?[] { null, false, false, false });
+            var migration = new DeckLayoutMigration(() => samples.Dequeue());
+            Assert.IsFalse(migration.ShouldOffer(0, 0));
+            Assert.IsFalse(migration.ShouldOffer(1, 1));
+            Assert.IsFalse(migration.ShouldOffer(1, 5));
+            Assert.IsFalse(migration.ShouldOffer(1, 6));
+            Assert.IsFalse(migration.ShouldOffer(1, 8));
+            Assert.IsFalse(migration.ShouldOffer(0, 9));
+            Assert.IsFalse(migration.ShouldOffer(2, 10));
+            Assert.IsFalse(migration.ShouldOffer(2, 15));
+            Assert.IsFalse(migration.ShouldOffer(2, 16));
+            Assert.IsTrue(migration.ShouldOffer(2, 17));
+            Assert.IsFalse(migration.ShouldOffer(2, 30));
+            Assert.IsEmpty(samples);
+        }
+
+        [Test]
+        public void LayoutMigrationLeavesMappedControlsAloneEvenWhenInitiallyUnbound()
+        {
+            var samples = new Queue<bool?>(new bool?[] { false, true });
+            var migration = new DeckLayoutMigration(() => samples.Dequeue());
+            Assert.IsFalse(migration.ShouldOffer(1, 0));
+            Assert.IsFalse(migration.ShouldOffer(1, 5));
+            Assert.IsFalse(migration.ShouldOffer(1, 7));
+            Assert.IsFalse(migration.ShouldOffer(1, 30));
+            Assert.IsEmpty(samples);
+        }
+
+        [Test]
         public void DeckLogsOneInitialSnapshotAndTracksNonGamepadConnections()
         {
             ResetInputState();

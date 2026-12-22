@@ -48,13 +48,26 @@ losing the Steam controller removes the virtual device.
 
 ## Steam release setup
 
-CGS ships `SteamInput/actions.vdf` and `SteamInput/deck.vdf` in StreamingAssets.
-The Linux fallback requests the absolute manifest path at runtime. Valve documents
-this as a development override that can persist until Steam restarts. For
-distribution, verify the Linux depot path (normally
-`StandaloneLinux64_Data/StreamingAssets/SteamInput/actions.vdf`) and test
-**Custom Configuration (Bundled with game)** for App ID 1742850 following
-[Valve's action manifest guide](https://partner.steamgames.com/doc/features/steam_controller/action_manifest_file).
+In Steamworks for App ID 1742850, go to **Application → Steam Input**. Under
+**Steam Input Template**, select **Custom Configuration (Bundled with Game)**.
+Enter the same install-relative path on all platforms:
+
+```text
+SteamInput/actions.vdf
+```
+
+The manifest references `deck.vdf` in the same directory. Check both files
+in the install root on the prerelease branch before publishing the setting.
+Confirm the public builds also contain them before changing the live default.
+
+During the Steam deployment job, after each artifact identity check,
+`tools/ci/steam_depot.py` copies both files from the verified player's
+StreamingAssets into the depot's top-level `SteamInput` directory. This leaves
+the signed Mac app intact. The native Linux fallback looks at the install root
+first and uses StreamingAssets for local Unity builds. Restart Steam between
+tests because the runtime manifest override can persist for the Steam session.
+See [Valve's action manifest guide](https://partner.steamgames.com/doc/features/steam_controller/action_manifest_file).
+
 The manifest only defines a Deck configuration. Keep existing gamepad defaults
 for other controllers and platforms. Check Proton and Unity-native controller
 support before publishing any partner-site changes. Do not force a reset of
@@ -79,6 +92,26 @@ keyboard navigation. Do not map the grips to Tab: it also triggers commands in
 other contexts. The reserved bindings reuse the existing menu focus handlers and
 are grouped separately so desktop tooltips do not advertise F9/F10. They do not
 add focus navigation to screens that lack it already.
+
+## Existing layouts
+
+Both files declare revision 0.1. The major revision stays at zero and the
+XInput and mouse/keyboard replacement flags are off. Keep these settings
+unless a deliberate breaking migration has been approved. See
+[Valve's binding revision guidance](https://partner.steamgames.com/doc/api/isteaminput#GetDeviceBindingRevision).
+
+Test with a saved legacy Gamepad layout on native Linux. After five seconds
+with a Deck controller, CGS checks for physical bindings to the Tabletop actions.
+Two unbound readings two seconds apart trigger a touchscreen-friendly prompt.
+Choose **Yes** to open Steam's controller settings, then select **CGS Steam Deck**
+and apply it. Confirm that input works without relaunching. If Steam cannot
+open the panel, use **Steam → Controller Settings** manually. Choosing **No**
+remembers the decision locally (`SteamDeckLayoutDeclinedV1`). The layout
+remains available through Steam at any time.
+
+Repeat with a working layout, a custom layout with only one Tabletop action
+bound, and a connected Unity gamepad. None should trigger the prompt.
+CGS does not overwrite layouts or infer missing bindings from player inactivity.
 
 ## Diagnosing missing controller input
 

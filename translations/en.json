@@ -2443,6 +2443,12 @@
       "arguments": {},
       "smart": false
     },
+    "steam.deck.layout": {
+      "text": "No CGS controls are mapped. Open Steam controller settings to select the “CGS Steam Deck” layout?",
+      "context": "Steam Deck yes/no prompt when Steam has no native CGS action bindings. Keep the layout name CGS Steam Deck unchanged.",
+      "arguments": {},
+      "smart": false
+    },
     "title.version": {
       "text": "VERSION {version}",
       "context": "Application version in title/main-menu footer; version is an unchanged product version.",

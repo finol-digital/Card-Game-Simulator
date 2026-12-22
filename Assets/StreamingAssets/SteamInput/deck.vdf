@@ -1,5 +1,7 @@
 "controller_mappings"
 {
+    "major_revision" "0"
+    "minor_revision" "1"
     "version" "3"
     "revision" "1"
     "title" "CGS Steam Deck"

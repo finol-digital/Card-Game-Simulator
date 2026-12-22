@@ -2047,6 +2047,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 4921527936870252579
+  - m_Id: 28240152229826560
+    m_Localized: "Nenhum controle do CGS foi mapeado. Abrir as configura\xE7\xF5es de controle do Steam para escolher o layout \u201CCGS Steam Deck\u201D?"
+    m_Metadata:
+      m_Items:
+      - rid: 7021820424872263688
   references:
     version: 2
     RefIds:
@@ -2098,6 +2103,10 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"O navegador n\xE3o conseguiu ler a \xE1rea de transfer\xEAncia. Permita o acesso \xE0 \xE1rea de transfer\xEAncia ou clique no campo de texto e cole com Ctrl+V (Command+V no Mac).\",\"status\":\"machine\",\"sourceHash\":\"18950706c771c3844c35e1fdd8b352586967220bce46f40bc8d3217a7c8af744\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-11-26\"}}"
+    - rid: 7021820424872263688
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Nenhum controle do CGS foi mapeado. Abrir as configura\xE7\xF5es de controle do Steam para escolher o layout \u201CCGS Steam Deck\u201D?\",\"status\":\"machine\",\"sourceHash\":\"26a185075a5e8d086cf2a0b0a9bd8a7a8822bd51eb9a5e76d4ee51e2fddd4145\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-22\"}}"
     - rid: 7133309421012648379
       type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

@@ -1,5 +1,9 @@
 "Action Manifest"
 {
+    "major_revision" "0"
+    "minor_revision" "1"
+    "major_revision_affects_xinput" "0"
+    "major_revision_affects_mousekb" "0"
     "configurations"
     {
         "controller_neptune"

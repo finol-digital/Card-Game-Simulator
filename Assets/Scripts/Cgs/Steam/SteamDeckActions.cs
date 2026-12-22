@@ -41,11 +41,19 @@ namespace Cgs.Steam
         private float _nextLookup;
         private bool _waiting;
         private bool _receivedInput;
+        private readonly EInputActionOrigin[] _origins = new EInputActionOrigin[Constants.STEAM_INPUT_MAX_ORIGINS];
+        private readonly DeckLayoutMigration _migration;
+        private InputHandle_t _controller;
 
         public SteamDeckActions()
         {
             _digital = new InputDigitalActionHandle_t[_buttons.Length];
-            var path = Path.Combine(Application.streamingAssetsPath, "SteamInput", "actions.vdf");
+            _migration = new DeckLayoutMigration(HasBindings);
+            // The Linux data folder is beside the executable. Local Unity builds have only StreamingAssets.
+            var root = Path.GetDirectoryName(Application.dataPath);
+            var path = Path.Combine(root, "SteamInput", "actions.vdf");
+            if (!File.Exists(path))
+                path = Path.Combine(Application.streamingAssetsPath, "SteamInput", "actions.vdf");
             if (!File.Exists(path) || !SteamInput.SetInputActionManifestFilePath(path))
                 Debug.Log("[DeckInput] Local manifest unavailable, checking Steam's configured actions");
         }
@@ -90,6 +98,7 @@ namespace Cgs.Steam
                 Debug.Log("[DeckInput] Tabletop Steam Input actions loaded");
             }
 
+            _controller = default;
             var count = SteamInput.GetConnectedControllers(_controllers);
             for (var i = 0; i < count; i++)
             {
@@ -97,6 +106,7 @@ namespace Cgs.Steam
                 if (SteamInput.GetInputTypeForHandle(controller) != ESteamInputType.k_ESteamInputType_SteamDeckController)
                     continue;
 
+                _controller = controller;
                 SteamInput.ActivateActionSet(controller, _set);
                 var state = ReadState(controller);
                 if (!_receivedInput && state.HasValue && HasInput(state.Value))
@@ -107,6 +117,33 @@ namespace Cgs.Steam
                 return state;
             }
             return null;
+        }
+
+        public bool ShouldOfferLayout() =>
+            !_receivedInput && _migration.ShouldOffer(_controller.m_InputHandle, Time.unscaledTime);
+
+        private bool? HasBindings()
+        {
+            if (!SteamInput.GetDeviceBindingRevision(_controller, out _, out _)
+                && SteamInput.GetGamepadIndexForController(_controller) < 0)
+                return null;
+
+            foreach (var action in _digital)
+            {
+                if (SteamInput.GetDigitalActionOrigins(_controller, _set, action, _origins) > 0)
+                    return true;
+            }
+            return HasOrigin(_move) || HasOrigin(_look) || HasOrigin(_leftTrigger) || HasOrigin(_rightTrigger);
+        }
+
+        private bool HasOrigin(InputAnalogActionHandle_t action) =>
+            SteamInput.GetAnalogActionOrigins(_controller, _set, action, _origins) > 0;
+
+        public void OpenLayoutPicker()
+        {
+            if (_controller.m_InputHandle != 0 && SteamInput.ShowBindingPanel(_controller))
+                return;
+            Debug.Log("[DeckInput] Steam binding panel unavailable. Select CGS Steam Deck in Controller Settings.");
         }
 
         // Ignore small stick drift when reporting the first input. Forward the full values to Unity.

@@ -2039,6 +2039,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 4921527936870252583
+  - m_Id: 28240152229826560
+    m_Localized: "No hay controles asignados a CGS. \xBFAbrir los ajustes del mando de Steam para elegir la plantilla \xABCGS Steam Deck\xBB?"
+    m_Metadata:
+      m_Items:
+      - rid: 7021820424872263689
   references:
     version: 2
     RefIds:
@@ -2090,6 +2095,10 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"El navegador no pudo leer el portapapeles. Permite el acceso al portapapeles, o haz clic en el campo de texto y pega con Ctrl+V (Comando+V en un Mac).","status":"machine","sourceHash":"18950706c771c3844c35e1fdd8b352586967220bce46f40bc8d3217a7c8af744","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-11-26"}}'
+    - rid: 7021820424872263689
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"No hay controles asignados a CGS. \xBFAbrir los ajustes del mando de Steam para elegir la plantilla \xABCGS Steam Deck\xBB?\",\"status\":\"machine\",\"sourceHash\":\"26a185075a5e8d086cf2a0b0a9bd8a7a8822bd51eb9a5e76d4ee51e2fddd4145\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-22\"}}"
     - rid: 7133309421012648608
       type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
