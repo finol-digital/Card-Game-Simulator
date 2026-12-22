@@ -22,7 +22,12 @@ namespace Cgs.Steam
         private Callback<FloatingGamepadTextInputDismissed_t> _dismissed;
         private static bool _isDeckDisplaySet;
         private bool _started;
-        private bool _probeInitialized;
+        private bool _inputInitialized;
+        private bool _probe;
+#if UNITY_STANDALONE_LINUX
+        private DeckGamepad _gamepad;
+        private SteamDeckActions _actions;
+#endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
@@ -51,6 +56,10 @@ namespace Cgs.Steam
             {
                 if (_initialized)
                     SteamAPI.RunCallbacks();
+#if UNITY_STANDALONE_LINUX
+                if (_gamepad != null)
+                    UpdateDeckGamepad();
+#endif
                 return;
             }
 
@@ -83,12 +92,17 @@ namespace Cgs.Steam
                 gameObject.AddComponent<FloatingTextKeyboard>().Configure(this);
 
                 Invoke(nameof(LogInputDevices), 2f);
-                // Native Steam Input can affect controller routing. Keep baseline launches passive.
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-cgsSteamInputProbe") >= 0)
+                var arguments = Environment.GetCommandLineArgs();
+                _probe = Array.IndexOf(arguments, "-cgsSteamInputProbe") >= 0;
+                if (_probe)
                 {
-                    _probeInitialized = SteamInput.Init(false);
-                    Debug.Log($"[DeckInput] Steam Input probe initialized={_probeInitialized}");
+                    _inputInitialized = SteamInput.Init(false);
+                    Debug.Log($"[DeckInput] Steam Input probe initialized={_inputInitialized}");
                 }
+#if UNITY_STANDALONE_LINUX
+                else if (Array.IndexOf(arguments, "-cgsDisableSteamInputFallback") < 0)
+                    _gamepad = new DeckGamepad();
+#endif
             }
             catch (Exception exception) when (exception is DllNotFoundException
                                               || exception is EntryPointNotFoundException
@@ -98,10 +112,50 @@ namespace Cgs.Steam
             }
         }
 
+#if UNITY_STANDALONE_LINUX
+        private void UpdateDeckGamepad()
+        {
+            if (_gamepad.HasOtherGamepad || !Application.isFocused)
+            {
+                _gamepad.Disconnect();
+                return;
+            }
+
+            try
+            {
+                if (_actions == null)
+                {
+                    _inputInitialized = SteamInput.Init(false);
+                    if (!_inputInitialized)
+                    {
+                        Debug.Log("[DeckInput] Steam Input fallback initialization failed");
+                        _gamepad = null;
+                        return;
+                    }
+                    _actions = new SteamDeckActions();
+                }
+
+                var state = _actions.Read();
+                if (state.HasValue)
+                    _gamepad.Apply(state.Value);
+                else
+                    _gamepad.Disconnect();
+            }
+            catch (Exception exception) when (exception is DllNotFoundException
+                                              || exception is EntryPointNotFoundException
+                                              || exception is BadImageFormatException)
+            {
+                _gamepad.Disconnect();
+                _gamepad = null;
+                Debug.LogWarning(SteamUnavailableMessage + exception.Message);
+            }
+        }
+#endif
+
         private void LogInputDevices()
         {
             DeckInputDiagnostics.LogSnapshot("After Steam startup");
-            if (!_probeInitialized)
+            if (!_probe || !_inputInitialized)
                 return;
 
             // SteamAPI.RunCallbacks has updated the controller list since Init(false).
@@ -132,7 +186,10 @@ namespace Cgs.Steam
             if (keyboard != null)
                 keyboard.Configure(null);
             _dismissed?.Dispose();
-            if (_probeInitialized)
+#if UNITY_STANDALONE_LINUX
+            _gamepad?.Disconnect();
+#endif
+            if (_inputInitialized)
                 SteamInput.Shutdown();
             if (_initialized)
                 SteamAPI.Shutdown();

@@ -1,0 +1,393 @@
+"controller_mappings"
+{
+    "version" "3"
+    "revision" "1"
+    "title" "CGS Steam Deck"
+    "description" "Tabletop controls with right trackpad mouse and L4/R4 focus navigation"
+    "controller_type" "controller_neptune"
+    "actions"
+    {
+        "Tabletop"
+        {
+            "title" "#Tabletop"
+            "legacy_set" "0"
+            "StickPadGyro"
+            {
+                "Move"
+                {
+                    "title" "#Move"
+                    "input_mode" "joystick_move"
+                }
+                "Look"
+                {
+                    "title" "#Look"
+                    "input_mode" "joystick_move"
+                }
+            }
+            "AnalogTrigger"
+            {
+                "LeftTrigger" "#LeftTrigger"
+                "RightTrigger" "#RightTrigger"
+            }
+            "Button"
+            {
+                "South" "#South"
+                "East" "#East"
+                "West" "#West"
+                "North" "#North"
+                "DpadUp" "#DpadUp"
+                "DpadDown" "#DpadDown"
+                "DpadLeft" "#DpadLeft"
+                "DpadRight" "#DpadRight"
+                "LeftShoulder" "#LeftShoulder"
+                "RightShoulder" "#RightShoulder"
+                "LeftStick" "#LeftStick"
+                "RightStick" "#RightStick"
+                "Select" "#Select"
+                "Start" "#Start"
+            }
+        }
+    }
+    "localization"
+    {
+        "english"
+        {
+            "Tabletop" "Tabletop"
+            "Move" "Left stick"
+            "Look" "Right stick"
+            "LeftTrigger" "L2"
+            "RightTrigger" "R2"
+            "South" "A"
+            "East" "B"
+            "West" "X"
+            "North" "Y"
+            "DpadUp" "D-pad up"
+            "DpadDown" "D-pad down"
+            "DpadLeft" "D-pad left"
+            "DpadRight" "D-pad right"
+            "LeftShoulder" "L1"
+            "RightShoulder" "R1"
+            "LeftStick" "Left stick click"
+            "RightStick" "Right stick click"
+            "Select" "View"
+            "Start" "Menu"
+        }
+    }
+    "group"
+    {
+        "id" "0"
+        "mode" "four_buttons"
+        "inputs"
+        {
+            "button_a"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop South"
+                        }
+                    }
+                }
+            }
+            "button_b"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop East"
+                        }
+                    }
+                }
+            }
+            "button_x"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop West"
+                        }
+                    }
+                }
+            }
+            "button_y"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop North"
+                        }
+                    }
+                }
+            }
+        }
+    }
+    "group"
+    {
+        "id" "1"
+        "mode" "dpad"
+        "inputs"
+        {
+            "dpad_north"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop DpadUp"
+                        }
+                    }
+                }
+            }
+            "dpad_south"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop DpadDown"
+                        }
+                    }
+                }
+            }
+            "dpad_west"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop DpadLeft"
+                        }
+                    }
+                }
+            }
+            "dpad_east"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop DpadRight"
+                        }
+                    }
+                }
+            }
+        }
+    }
+    "group"
+    {
+        "id" "2"
+        "mode" "switches"
+        "inputs"
+        {
+            "left_bumper"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop LeftShoulder"
+                        }
+                    }
+                }
+            }
+            "right_bumper"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop RightShoulder"
+                        }
+                    }
+                }
+            }
+            "button_menu"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop Select"
+                        }
+                    }
+                }
+            }
+            "button_escape"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop Start"
+                        }
+                    }
+                }
+            }
+            "button_back_left_upper"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "key_press F10"
+                        }
+                    }
+                }
+            }
+            "button_back_right_upper"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "key_press F9"
+                        }
+                    }
+                }
+            }
+        }
+    }
+    "group"
+    {
+        "id" "3"
+        "mode" "joystick_move"
+        "inputs"
+        {
+            "click"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop LeftStick"
+                        }
+                    }
+                }
+            }
+        }
+        "gameactions"
+        {
+            "Tabletop" "Move"
+        }
+    }
+    "group"
+    {
+        "id" "4"
+        "mode" "joystick_move"
+        "inputs"
+        {
+            "click"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "game_action Tabletop RightStick"
+                        }
+                    }
+                }
+            }
+        }
+        "gameactions"
+        {
+            "Tabletop" "Look"
+        }
+    }
+    "group"
+    {
+        "id" "5"
+        "mode" "trigger"
+        "inputs"
+        {
+        }
+        "gameactions"
+        {
+            "Tabletop" "LeftTrigger"
+        }
+    }
+    "group"
+    {
+        "id" "6"
+        "mode" "trigger"
+        "inputs"
+        {
+        }
+        "gameactions"
+        {
+            "Tabletop" "RightTrigger"
+        }
+    }
+    "group"
+    {
+        "id" "7"
+        "mode" "absolute_mouse"
+        "inputs"
+        {
+            "click"
+            {
+                "activators"
+                {
+                    "Full_Press"
+                    {
+                        "bindings"
+                        {
+                            "binding" "mouse_button LEFT"
+                        }
+                    }
+                }
+            }
+        }
+    }
+    "preset"
+    {
+        "id" "0"
+        "name" "Tabletop"
+        "group_source_bindings"
+        {
+            "0" "button_diamond active"
+            "1" "dpad active"
+            "2" "switch active"
+            "3" "joystick active"
+            "4" "right_joystick active"
+            "5" "left_trigger active"
+            "6" "right_trigger active"
+            "7" "right_trackpad active"
+        }
+    }
+}

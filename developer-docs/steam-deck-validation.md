@@ -36,16 +36,34 @@ Single-line and multiline editing use their corresponding Steam modes. Dismissal
 is handled through the Steam callback; a dismissed keyboard stays closed until
 another field is focused or the player activates the field again.
 
+## Native Steam Input fallback
+
+On a native Linux player, after Steam confirms Deck hardware, CGS starts Steam
+Input if no enabled Unity gamepad is present. Only the built-in Steam Deck
+controller supplies the Tabletop actions. Active actions feed a virtual Unity
+gamepad so existing bindings and prompts keep working. Connecting any enabled
+Unity gamepad suspends the fallback, including when the external controller is
+unrelated to the built-in controls. Disconnect it to resume. Losing focus or
+losing the Steam controller removes the virtual device.
+
 ## Steam release setup
 
-In Steamworks for App ID 1742850, publish a default Steam Input configuration
-based on the **Gamepad** template. CGS uses Unity's gamepad bindings; a legacy
-configuration that emulates only keyboard/mouse events cannot supply controller
-identity to Unity. Keep trackpad mouse movement if desired. This partner-site
-configuration is separate from the repository and must be checked before release.
+CGS ships `SteamInput/actions.vdf` and `SteamInput/deck.vdf` in StreamingAssets.
+The Linux fallback requests the absolute manifest path at runtime. Valve documents
+this as a development override that can persist until Steam restarts. For
+distribution, verify the Linux depot path (normally
+`StandaloneLinux64_Data/StreamingAssets/SteamInput/actions.vdf`) and test
+**Custom Configuration (Bundled with game)** for App ID 1742850 following
+[Valve's action manifest guide](https://partner.steamgames.com/doc/features/steam_controller/action_manifest_file).
+The manifest only defines a Deck configuration. Keep existing gamepad defaults
+for other controllers and platforms. Check Proton and Unity-native controller
+support before publishing any partner-site changes. Do not force a reset of
+players' custom layouts.
 
-Enable the back grip buttons in that layout and configure **Regular Press**, with
-no repeat/turbo or modifiers:
+On Deck, check that **CGS Steam Deck** is selected. An existing custom or legacy
+Gamepad layout may need manual switching for native actions to work. The layout
+maps both sticks, stick clicks, triggers, bumpers, face buttons, D-pad, View,
+Menu, right trackpad mouse and click, and the upper back grips:
 
 | Deck button | Keyboard output | Existing CGS action |
 | --- | --- | --- |
@@ -55,9 +73,8 @@ no repeat/turbo or modifiers:
 Use these standard function keys rather than F13/F14: Unity supports extended
 function keys, but Steam Input has an [open extended-key binding issue](https://github.com/ValveSoftware/steam-for-linux/issues/11542).
 
-Export the tested layout and publish it as the official default configuration in
-Steamworks. These bindings must be applied in Steam Input; changing the Unity
-asset does not configure the physical rear buttons. Keep Tab/Shift+Tab for normal
+These bindings must be applied in Steam Input. Changing the Unity asset does
+not configure the physical rear buttons. Keep Tab/Shift+Tab for normal
 keyboard navigation. Do not map the grips to Tab: it also triggers commands in
 other contexts. The reserved bindings reuse the existing menu focus handlers and
 are grouped separately so desktop tooltips do not advertise F9/F10. They do not
@@ -65,7 +82,17 @@ add focus navigation to screens that lack it already.
 
 ## Diagnosing missing controller input
 
-Launch a native Linux build through Steam with no extra launch options. Wait at least
+First launch with no arguments. When Unity starts with zero gamepads, look for
+`Tabletop Steam Input actions loaded` and `Steam Input virtual gamepad connected`.
+After pressing a button, check for `Received Steam Deck action input`. This
+one-time message confirms Steam supplied a non-neutral value without logging
+which control was used. Check that one button press moves focus once, that both sticks and triggers
+release, and that the controls resume after a touchscreen tap, sleep/wake and
+an external gamepad connection cycle. The log messages establish availability.
+Verify actual button input in the game.
+
+For a baseline, restart Steam and launch the native Linux build with
+`-cgsDisableSteamInputFallback`. Wait at least
 five seconds at the main menu, try the sticks and buttons, then touch the screen and
 try the buttons again. If available, connect and disconnect an external gamepad.
 Quit and save the diagnostic lines before restarting CGS.
@@ -74,7 +101,7 @@ Quit and save the diagnostic lines before restarting CGS.
 grep -F '[DeckInput]' "$HOME/.config/unity3d/Finol Digital LLC/Card Game Simulator/Player.log" > ~/deck-baseline.txt
 ```
 
-Repeat with `-cgsSteamInputProbe` in Steam launch options and save the output as
+Replace the baseline option with `-cgsSteamInputProbe` (probe only, no virtual device) and save the output as
 `~/deck-probe.txt`. Remove the option afterward. The probe initializes Steam Input,
 which can change controller routing. It reports only Steam Input-enabled controllers.
 A zero count alone cannot establish that SteamOS failed to detect the hardware.
@@ -88,8 +115,8 @@ serial fields and button or key events.
 
 ## Validation
 
-Run `unity command run_tests --mode playmode --filter SteamDeckTests --async_tests`
-and poll `unity command test_status`. These tests mock the floating keyboard and
+Run `unity command "test run" --mode playmode --filter SteamDeckTests --async-tests`
+and poll `unity command "test status"`. These tests mock the floating keyboard and
 exercise real Unity input events and both input field implementations. They do
 not verify the Steam overlay or actual Deck hardware.
 
