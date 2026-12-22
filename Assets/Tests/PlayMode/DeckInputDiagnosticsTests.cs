@@ -17,6 +17,7 @@ namespace Tests.PlayMode
         [Test]
         public void DeckLogsOneInitialSnapshotAndTracksNonGamepadConnections()
         {
+            ResetInputState();
             var messages = new List<string>();
             void Capture(string message, string trace, LogType type)
             {
@@ -44,10 +45,15 @@ namespace Tests.PlayMode
                 Application.logMessageReceived -= Capture;
                 if (joystick != null && joystick.added)
                     InputSystem.RemoveDevice(joystick);
-                const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-                typeof(ActiveInputDevice).GetMethod("Reset", flags).Invoke(null, null);
-                typeof(ActiveInputDevice).GetMethod("Initialize", flags).Invoke(null, null);
+                ResetInputState();
             }
+        }
+
+        private static void ResetInputState()
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            typeof(ActiveInputDevice).GetMethod("Reset", flags).Invoke(null, null);
+            typeof(ActiveInputDevice).GetMethod("Initialize", flags).Invoke(null, null);
         }
 
         [TestCase("{\"vendorId\":10462,\"serialNumber\":\"private\"}", "{\"vendorId\":10462}")]
