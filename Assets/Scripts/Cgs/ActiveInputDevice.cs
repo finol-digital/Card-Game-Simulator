@@ -45,6 +45,8 @@ namespace Cgs
 
         public static void EnableSteamDeck()
         {
+            if (!IsSteamDeck)
+                DeckInputDiagnostics.LogSnapshot("Deck detected");
             IsSteamDeck = true;
             SetGamepad(true);
         }
@@ -71,6 +73,11 @@ namespace Cgs
 
         private static void OnDeviceChange(InputDevice device, InputDeviceChange change)
         {
+            if (IsSteamDeck && change is InputDeviceChange.Added or InputDeviceChange.Removed
+                or InputDeviceChange.Reconnected or InputDeviceChange.Disconnected
+                or InputDeviceChange.Enabled or InputDeviceChange.Disabled)
+                DeckInputDiagnostics.LogDevice(device, change.ToString());
+
             if (device is not Gamepad)
                 return;
             if (change == InputDeviceChange.Added || change == InputDeviceChange.Reconnected

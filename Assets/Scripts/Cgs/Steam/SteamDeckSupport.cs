@@ -22,6 +22,7 @@ namespace Cgs.Steam
         private Callback<FloatingGamepadTextInputDismissed_t> _dismissed;
         private static bool _isDeckDisplaySet;
         private bool _started;
+        private bool _probeInitialized;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
@@ -80,6 +81,14 @@ namespace Cgs.Steam
                 ActiveInputDevice.EnableSteamDeck();
                 _dismissed = Callback<FloatingGamepadTextInputDismissed_t>.Create(_ => Dismissed?.Invoke());
                 gameObject.AddComponent<FloatingTextKeyboard>().Configure(this);
+
+                Invoke(nameof(LogInputDevices), 2f);
+                // Native Steam Input can affect controller routing. Keep baseline launches passive.
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-cgsSteamInputProbe") >= 0)
+                {
+                    _probeInitialized = SteamInput.Init(false);
+                    Debug.Log($"[DeckInput] Steam Input probe initialized={_probeInitialized}");
+                }
             }
             catch (Exception exception) when (exception is DllNotFoundException
                                               || exception is EntryPointNotFoundException
@@ -87,6 +96,20 @@ namespace Cgs.Steam
             {
                 Debug.LogWarning(SteamUnavailableMessage + exception.Message);
             }
+        }
+
+        private void LogInputDevices()
+        {
+            DeckInputDiagnostics.LogSnapshot("After Steam startup");
+            if (!_probeInitialized)
+                return;
+
+            // SteamAPI.RunCallbacks has updated the controller list since Init(false).
+            var handles = new InputHandle_t[Constants.STEAM_INPUT_MAX_COUNT];
+            var count = SteamInput.GetConnectedControllers(handles);
+            Debug.Log($"[DeckInput] Steam Input controllers={count}");
+            for (var i = 0; i < count; i++)
+                Debug.Log($"[DeckInput] Steam controller {i} type={SteamInput.GetInputTypeForHandle(handles[i])}");
         }
 
         public bool Show(bool multiline, RectInt fieldBounds)
@@ -109,6 +132,8 @@ namespace Cgs.Steam
             if (keyboard != null)
                 keyboard.Configure(null);
             _dismissed?.Dispose();
+            if (_probeInitialized)
+                SteamInput.Shutdown();
             if (_initialized)
                 SteamAPI.Shutdown();
             _initialized = false;

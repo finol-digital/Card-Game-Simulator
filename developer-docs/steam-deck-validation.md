@@ -63,6 +63,29 @@ other contexts. The reserved bindings reuse the existing menu focus handlers and
 are grouped separately so desktop tooltips do not advertise F9/F10. They do not
 add focus navigation to screens that lack it already.
 
+## Diagnosing missing controller input
+
+Launch a native Linux build through Steam with no extra launch options. Wait at least
+five seconds at the main menu, try the sticks and buttons, then touch the screen and
+try the buttons again. If available, connect and disconnect an external gamepad.
+Quit and save the diagnostic lines before restarting CGS.
+
+```bash
+grep -F '[DeckInput]' "$HOME/.config/unity3d/Finol Digital LLC/Card Game Simulator/Player.log" > ~/deck-baseline.txt
+```
+
+Repeat with `-cgsSteamInputProbe` in Steam launch options and save the output as
+`~/deck-probe.txt`. Remove the option afterward. The probe initializes Steam Input,
+which can change controller routing. It reports only Steam Input-enabled controllers.
+A zero count alone cannot establish that SteamOS failed to detect the hardware.
+
+Compare the initial Unity device list with the one after Steam startup. Look for
+a joystick or unsupported device with matching vendor and product IDs when
+`gamepads=0`. A Steam Deck controller in the probe with no matching Unity device
+suggests investigating how Steam exposes the controller to the Linux player.
+The logs include device descriptions and selected numeric capabilities, omitting
+serial fields and button or key events.
+
 ## Validation
 
 Run `unity command run_tests --mode playmode --filter SteamDeckTests --async_tests`
