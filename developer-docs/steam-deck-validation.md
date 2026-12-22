@@ -44,7 +44,11 @@ controller supplies the Tabletop actions. Active actions feed a virtual Unity
 gamepad so existing bindings and prompts keep working. Connecting any enabled
 Unity gamepad suspends the fallback, including when the external controller is
 unrelated to the built-in controls. Disconnect it to resume. Losing focus or
-losing the Steam controller removes the virtual device.
+losing the Steam controller removes the virtual device. If Steam Input initialization
+fails or a native library call becomes unavailable, CGS disconnects the virtual
+device and retries every five seconds while focused and without another gamepad.
+The first failure in each outage is logged. A missing or incompatible library
+may still require a corrected installation.
 
 ## Steam release setup
 
@@ -127,8 +131,19 @@ button. None of these cases should show the prompt:
 - A custom layout with only one Tabletop action bound.
 - A connected, enabled Unity gamepad.
 
-Test **No** last. Relaunch with the same unbound layout and no reset option
-to confirm the decline persists. Then clear the preference as described above.
+Test **No** last on native Linux:
+
+1. Quit CGS, disconnect external gamepads, and restore the legacy Gamepad
+   layout with no Tabletop bindings.
+2. Launch with `-cgsResetSteamDeckLayoutPrompt`. Wait for the prompt and
+   choose **No**. If it never appears, check the initial log for `gamepads=0`
+   and the selected layout before continuing. A missing prompt at this step
+   invalidates the test.
+3. Quit normally, remove the reset option, and relaunch with the same unbound
+   layout and no external gamepad. Wait at least ten seconds after the Deck
+   controller connects and confirm the prompt stays closed.
+4. Launch once more with the reset option to confirm the prompt returns.
+   Remove the option and restore the working **CGS Steam Deck** layout.
 
 CGS does not overwrite layouts or infer missing bindings from player inactivity.
 

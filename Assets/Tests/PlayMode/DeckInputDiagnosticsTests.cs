@@ -15,6 +15,33 @@ namespace Tests.PlayMode
     public class DeckInputDiagnosticsTests
     {
         [Test]
+        public void SessionRetriesInitializationAndKeepsOwnershipAcrossReadFailures()
+        {
+            var starts = 0;
+            var reads = 0;
+            var session = new DeckInputSession(() => ++starts > 1, () =>
+            {
+                if (++reads == 1)
+                    throw new System.EntryPointNotFoundException("Simulated unavailable Steam Input");
+            });
+
+            Assert.IsFalse(session.TryPoll(0));
+            Assert.IsFalse(session.Initialized);
+            Assert.IsFalse(session.TryPoll(4));
+            Assert.AreEqual(1, starts);
+            Assert.AreEqual(0, reads);
+
+            Assert.IsFalse(session.TryPoll(5));
+            Assert.IsTrue(session.Initialized);
+            Assert.IsFalse(session.TryPoll(9));
+            Assert.AreEqual(1, reads);
+            Assert.IsTrue(session.TryPoll(10));
+            Assert.IsTrue(session.TryPoll(10.1f));
+            Assert.AreEqual(2, starts);
+            Assert.AreEqual(3, reads);
+        }
+
+        [Test]
         public void LayoutMigrationWaitsForStableUnboundControllerAndOffersOnce()
         {
             var samples = new Queue<bool?>(new bool?[] { null, false, false, false });

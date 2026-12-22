@@ -23,8 +23,7 @@ namespace Cgs.Steam
         private Callback<FloatingGamepadTextInputDismissed_t> _dismissed;
         private static bool _isDeckDisplaySet;
         private bool _started;
-        private bool _inputInitialized;
-        private bool _probe;
+        private bool _probeInitialized;
 #if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
         private const string LayoutDeclined = "SteamDeckLayoutDeclinedV1";
         private const string LayoutPrompt =
@@ -32,6 +31,7 @@ namespace Cgs.Steam
         private bool _checkLayout;
         private DeckGamepad _gamepad;
         private SteamDeckActions _actions;
+        private DeckInputSession _session;
 #endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -98,11 +98,10 @@ namespace Cgs.Steam
 
                 Invoke(nameof(LogInputDevices), 2f);
                 var arguments = Environment.GetCommandLineArgs();
-                _probe = Array.IndexOf(arguments, "-cgsSteamInputProbe") >= 0;
-                if (_probe)
+                if (Array.IndexOf(arguments, "-cgsSteamInputProbe") >= 0)
                 {
-                    _inputInitialized = SteamInput.Init(false);
-                    Debug.Log($"[DeckInput] Steam Input probe initialized={_inputInitialized}");
+                    _probeInitialized = SteamInput.Init(false);
+                    Debug.Log($"[DeckInput] Steam Input probe initialized={_probeInitialized}");
                 }
 #if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
                 else if (Array.IndexOf(arguments, "-cgsDisableSteamInputFallback") < 0)
@@ -110,6 +109,7 @@ namespace Cgs.Steam
                     if (Array.IndexOf(arguments, "-cgsResetSteamDeckLayoutPrompt") >= 0)
                         PlayerPrefs.DeleteKey(LayoutDeclined);
                     _gamepad = new DeckGamepad();
+                    _session = new DeckInputSession(() => SteamInput.Init(false), PollDeckActions);
                 }
 #endif
             }
@@ -124,47 +124,29 @@ namespace Cgs.Steam
 #if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
         private void UpdateDeckGamepad()
         {
-            if (_gamepad.HasOtherGamepad || !Application.isFocused)
-            {
+            if (_gamepad.HasOtherGamepad || !Application.isFocused || !_session.TryPoll(Time.unscaledTime))
                 _gamepad.Disconnect();
-                return;
+        }
+
+        private void PollDeckActions()
+        {
+            if (_actions == null)
+            {
+                _actions = new SteamDeckActions();
+                _checkLayout = PlayerPrefs.GetInt(LayoutDeclined) == 0;
             }
 
-            try
-            {
-                if (_actions == null)
-                {
-                    _inputInitialized = SteamInput.Init(false);
-                    if (!_inputInitialized)
-                    {
-                        Debug.Log("[DeckInput] Steam Input fallback initialization failed");
-                        _gamepad = null;
-                        return;
-                    }
-                    _actions = new SteamDeckActions();
-                    _checkLayout = PlayerPrefs.GetInt(LayoutDeclined) == 0;
-                }
-
-                var state = _actions.Read();
-                if (state.HasValue)
-                    _gamepad.Apply(state.Value);
-                else
-                    _gamepad.Disconnect();
-
-                if (_checkLayout && _actions.ShouldOfferLayout())
-                {
-                    _checkLayout = false;
-                    CardGameManager.Instance.Messenger.Ask(new UiMessage("steam.deck.layout", LayoutPrompt),
-                        () => PlayerPrefs.SetInt(LayoutDeclined, 1), _actions.OpenLayoutPicker);
-                }
-            }
-            catch (Exception exception) when (exception is DllNotFoundException
-                                              || exception is EntryPointNotFoundException
-                                              || exception is BadImageFormatException)
-            {
+            var state = _actions.Read();
+            if (state.HasValue)
+                _gamepad.Apply(state.Value);
+            else
                 _gamepad.Disconnect();
-                _gamepad = null;
-                Debug.LogWarning(SteamUnavailableMessage + exception.Message);
+
+            if (_checkLayout && _actions.ShouldOfferLayout())
+            {
+                _checkLayout = false;
+                CardGameManager.Instance.Messenger.Ask(new UiMessage("steam.deck.layout", LayoutPrompt),
+                    () => PlayerPrefs.SetInt(LayoutDeclined, 1), _actions.OpenLayoutPicker);
             }
         }
 #endif
@@ -172,7 +154,7 @@ namespace Cgs.Steam
         private void LogInputDevices()
         {
             DeckInputDiagnostics.LogSnapshot("After Steam startup");
-            if (!_probe || !_inputInitialized)
+            if (!_probeInitialized)
                 return;
 
             // SteamAPI.RunCallbacks has updated the controller list since Init(false).
@@ -205,8 +187,10 @@ namespace Cgs.Steam
             _dismissed?.Dispose();
 #if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
             _gamepad?.Disconnect();
+            if (_session is { Initialized: true })
+                SteamInput.Shutdown();
 #endif
-            if (_inputInitialized)
+            if (_probeInitialized)
                 SteamInput.Shutdown();
             if (_initialized)
                 SteamAPI.Shutdown();
