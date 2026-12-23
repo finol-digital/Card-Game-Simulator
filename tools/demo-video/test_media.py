@@ -26,6 +26,7 @@ class MediaTests(unittest.TestCase):
         self.assertIn("Edited", text)
         self.assertIn("Arcmage", text)
         self.assertIn("licenses/by-sa/4.0", text)
+        self.assertIn("licenses/by-nd/4.0", text)
 
     def test_short_or_unlicensed_track(self):
         with self.assertRaisesRegex(ValueError, "short"):

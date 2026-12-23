@@ -17,7 +17,9 @@ def description(version, info):
             f"{info['license']} {info['license_url']}\n"
             "Edited for duration, tempo, fades and loudness.\n\n"
             "Arcmage cards: art by Santiago Iborra, from WTactics and https://arcmage.org\n"
-            "CC-BY-SA-4.0 https://creativecommons.org/licenses/by-sa/4.0/\n")
+            "CC-BY-SA-4.0 https://creativecommons.org/licenses/by-sa/4.0/\n"
+            "Arcmage logo: https://arcmage.org\n"
+            "CC-BY-ND-4.0 https://creativecommons.org/licenses/by-nd/4.0/\n")
 
 
 def images(root, frame, poster):
