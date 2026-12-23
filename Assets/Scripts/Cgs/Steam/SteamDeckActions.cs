@@ -39,6 +39,7 @@ namespace Cgs.Steam
         private InputAnalogActionHandle_t _rightTrigger;
         private InputActionSetHandle_t _set;
         private float _nextLookup;
+        private bool _manifestRegistered;
         private bool _waiting;
         private bool _receivedInput;
         private readonly EInputActionOrigin[] _origins = new EInputActionOrigin[Constants.STEAM_INPUT_MAX_ORIGINS];
@@ -49,18 +50,28 @@ namespace Cgs.Steam
         {
             _digital = new InputDigitalActionHandle_t[_buttons.Length];
             _migration = new DeckLayoutMigration(HasBindings);
+        }
+
+        private static bool TryRegisterManifest()
+        {
             // The player data folder is beside the executable. Local Unity builds have only StreamingAssets.
             var root = Path.GetDirectoryName(Application.dataPath);
             var path = Path.Combine(root, "SteamInput", "actions.vdf");
             if (!File.Exists(path))
                 path = Path.Combine(Application.streamingAssetsPath, "SteamInput", "actions.vdf");
-            if (!File.Exists(path) || !SteamInput.SetInputActionManifestFilePath(path))
-                Debug.Log("[DeckInput] Local manifest unavailable, checking Steam's configured actions");
+            return File.Exists(path) && SteamInput.SetInputActionManifestFilePath(path);
         }
 
         // Steam can deliver the configuration asynchronously after initialization.
         private bool ResolveHandles()
         {
+            if (!_manifestRegistered)
+            {
+                _manifestRegistered = TryRegisterManifest();
+                if (!_manifestRegistered && !_waiting)
+                    Debug.Log("[DeckInput] Local manifest unavailable, checking Steam's configured actions");
+            }
+
             var set = SteamInput.GetActionSetHandle(ActionSet);
             if (set.m_InputActionSetHandle == 0)
                 return false;

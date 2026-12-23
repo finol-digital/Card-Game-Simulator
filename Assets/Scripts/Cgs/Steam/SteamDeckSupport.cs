@@ -107,7 +107,10 @@ namespace Cgs.Steam
                 else if (Array.IndexOf(arguments, "-cgsDisableSteamInputFallback") < 0)
                 {
                     if (Array.IndexOf(arguments, "-cgsResetSteamDeckLayoutPrompt") >= 0)
+                    {
                         PlayerPrefs.DeleteKey(LayoutDeclined);
+                        PlayerPrefs.Save();
+                    }
                     _gamepad = new DeckGamepad();
                     _session = new DeckInputSession(() => SteamInput.Init(false), PollDeckActions);
                 }
@@ -146,7 +149,11 @@ namespace Cgs.Steam
             {
                 _checkLayout = false;
                 CardGameManager.Instance.Messenger.Ask(new UiMessage("steam.deck.layout", LayoutPrompt),
-                    () => PlayerPrefs.SetInt(LayoutDeclined, 1), _actions.OpenLayoutPicker);
+                    () =>
+                    {
+                        PlayerPrefs.SetInt(LayoutDeclined, 1);
+                        PlayerPrefs.Save();
+                    }, _actions.OpenLayoutPicker);
             }
         }
 #endif
