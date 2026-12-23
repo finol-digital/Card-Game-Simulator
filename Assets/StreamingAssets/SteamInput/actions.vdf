@@ -1,0 +1,85 @@
+"Action Manifest"
+{
+    "major_revision" "0"
+    "minor_revision" "1"
+    "major_revision_affects_xinput" "0"
+    "major_revision_affects_mousekb" "0"
+    "configurations"
+    {
+        "controller_neptune"
+        {
+            "0"
+            {
+                "path" "deck.vdf"
+            }
+        }
+    }
+    "actions"
+    {
+        "Tabletop"
+        {
+            "title" "#Tabletop"
+            "legacy_set" "0"
+            "StickPadGyro"
+            {
+                "Move"
+                {
+                    "title" "#Move"
+                    "input_mode" "joystick_move"
+                }
+                "Look"
+                {
+                    "title" "#Look"
+                    "input_mode" "joystick_move"
+                }
+            }
+            "AnalogTrigger"
+            {
+                "LeftTrigger" "#LeftTrigger"
+                "RightTrigger" "#RightTrigger"
+            }
+            "Button"
+            {
+                "South" "#South"
+                "East" "#East"
+                "West" "#West"
+                "North" "#North"
+                "DpadUp" "#DpadUp"
+                "DpadDown" "#DpadDown"
+                "DpadLeft" "#DpadLeft"
+                "DpadRight" "#DpadRight"
+                "LeftShoulder" "#LeftShoulder"
+                "RightShoulder" "#RightShoulder"
+                "LeftStick" "#LeftStick"
+                "RightStick" "#RightStick"
+                "Select" "#Select"
+                "Start" "#Start"
+            }
+        }
+    }
+    "localization"
+    {
+        "english"
+        {
+            "Tabletop" "Tabletop"
+            "Move" "Left stick"
+            "Look" "Right stick"
+            "LeftTrigger" "L2"
+            "RightTrigger" "R2"
+            "South" "A"
+            "East" "B"
+            "West" "X"
+            "North" "Y"
+            "DpadUp" "D-pad up"
+            "DpadDown" "D-pad down"
+            "DpadLeft" "D-pad left"
+            "DpadRight" "D-pad right"
+            "LeftShoulder" "L1"
+            "RightShoulder" "R1"
+            "LeftStick" "Left stick click"
+            "RightStick" "Right stick click"
+            "Select" "View"
+            "Start" "Menu"
+        }
+    }
+}

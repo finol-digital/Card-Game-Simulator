@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import subprocess
 
+from steam_depot import stage_steam_input
+
 
 def expected_identity(env):
     return {key: env[name] for key, name in {
@@ -40,6 +42,9 @@ def main():
         if not env.get('CGS_VERSION', '').strip():
             raise ValueError('Expected producer build version is missing')
         verify(json.loads(path.read_text()), expected, env.get('CGS_VERSION', ''))
+        # Steam downloads each platform into its own depot. Stage only after verifying that player.
+        if env.get('GITHUB_JOB') == 'deployToSteam':
+            stage_steam_input(Path('build') / expected['target'])
     else:
         raise ValueError('Expected provenance mode write or verify')
     print(f"Artifact identity verified: {expected['artifact']} at {expected['source_sha']}")

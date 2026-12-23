@@ -1970,6 +1970,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 4921527936870252571
+  - m_Id: 28240152229826560
+    m_Key: steam.deck.layout
+    m_Metadata:
+      m_Items:
+      - rid: 7021820424872263686
+  - m_Id: 28272955197739008
+    m_Key: steam.deck.settings
+    m_Metadata:
+      m_Items:
+      - rid: 7021820426922491910
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
@@ -2025,6 +2035,14 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"The browser couldn''t read the clipboard. Allow clipboard access, or click the text field and paste with Ctrl+V (Command+V on a Mac).","context":"Message in the Web version after a Paste button could not read the browser clipboard; it explains the keyboard alternative. Keep key names Ctrl+V and Command+V recognizable.","arguments":{},"smart":false}'
+    - rid: 7021820424872263686
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"No CGS controls are mapped. Open Steam controller settings to select the \u201CCGS Steam Deck\u201D layout?\",\"context\":\"Steam Deck yes/no prompt when Steam has no native CGS action bindings. Keep the layout name CGS Steam Deck unchanged.\",\"arguments\":{},\"smart\":false}"
+    - rid: 7021820426922491910
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Could not open Steam settings. Open Controller Settings in Steam and select the \u201CCGS Steam Deck\u201D layout.\",\"context\":\"Manual steps if Steam cannot open the controller settings panel. Keep the layout name CGS Steam Deck unchanged.\",\"arguments\":{},\"smart\":false}"
     - rid: 7133309420632277078
       type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
       data:

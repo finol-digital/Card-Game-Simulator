@@ -3477,6 +3477,24 @@
         "date": "2026-10-05"
       }
     },
+    "steam.deck.layout": {
+      "text": "CGS 조작이 지정되지 않았습니다. Steam 컨트롤러 설정을 열어 “CGS Steam Deck” 레이아웃을 선택하시겠습니까?",
+      "status": "machine",
+      "sourceHash": "26a185075a5e8d086cf2a0b0a9bd8a7a8822bd51eb9a5e76d4ee51e2fddd4145",
+      "provenance": {
+        "method": "Codex contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-22"
+      }
+    },
+    "steam.deck.settings": {
+      "text": "Steam 설정을 열 수 없습니다. Steam에서 컨트롤러 설정을 열고 “CGS Steam Deck” 레이아웃을 선택하세요.",
+      "status": "machine",
+      "sourceHash": "4a234034222417a3849ead1a55abd78d2cfedfd57a29ce6afacd76a5afb2a3e4",
+      "provenance": {
+        "method": "Codex contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-22"
+      }
+    },
     "title.version": {
       "text": "버전 {version}",
       "status": "machine",

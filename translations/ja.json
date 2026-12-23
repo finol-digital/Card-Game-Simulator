@@ -3477,6 +3477,24 @@
         "date": "2026-10-05"
       }
     },
+    "steam.deck.layout": {
+      "text": "CGS の操作が割り当てられていません。Steam のコントローラ設定を開いて「CGS Steam Deck」レイアウトを選択しますか？",
+      "status": "machine",
+      "sourceHash": "26a185075a5e8d086cf2a0b0a9bd8a7a8822bd51eb9a5e76d4ee51e2fddd4145",
+      "provenance": {
+        "method": "Codex contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-22"
+      }
+    },
+    "steam.deck.settings": {
+      "text": "Steam の設定を開けませんでした。Steam のコントローラ設定を開き、「CGS Steam Deck」レイアウトを選択してください。",
+      "status": "machine",
+      "sourceHash": "4a234034222417a3849ead1a55abd78d2cfedfd57a29ce6afacd76a5afb2a3e4",
+      "provenance": {
+        "method": "Codex contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-22"
+      }
+    },
     "title.version": {
       "text": "バージョン {version}",
       "status": "machine",

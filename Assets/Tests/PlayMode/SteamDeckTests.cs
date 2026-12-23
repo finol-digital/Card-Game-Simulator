@@ -98,6 +98,64 @@ namespace Tests.PlayMode
             .GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
 
         [Test]
+        public void DeckGamepadYieldsToNativeInputAndRestoresStateAfterReconnect()
+        {
+            var bridge = new DeckGamepad();
+            var state = new GamepadState(GamepadButton.South, GamepadButton.DpadRight, GamepadButton.LeftStick)
+            {
+                leftStick = Vector2.up, rightStick = Vector2.left, leftTrigger = 0.7f, rightTrigger = 1f
+            };
+            var others = new List<Gamepad>();
+            try
+            {
+                foreach (var pad in Gamepad.all)
+                {
+                    if (pad.enabled)
+                        others.Add(pad);
+                }
+                bridge.Apply(state);
+                Assert.AreSame(_gamepad, Gamepad.current);
+                foreach (var pad in others)
+                    InputSystem.DisableDevice(pad);
+                bridge.Apply(state);
+                InputSystem.Update();
+                var virtualPad = Gamepad.current;
+                Assert.AreNotSame(_gamepad, virtualPad);
+                Assert.IsTrue(virtualPad.buttonSouth.isPressed);
+                Assert.IsTrue(virtualPad.dpad.right.isPressed);
+                Assert.IsTrue(virtualPad.leftStickButton.isPressed);
+                Assert.AreEqual(Vector2.up, virtualPad.leftStick.ReadValue());
+                Assert.AreEqual(Vector2.left, virtualPad.rightStick.ReadValue());
+                Assert.AreEqual(0.7f, virtualPad.leftTrigger.ReadValue(), 0.001f);
+                Assert.IsTrue(virtualPad.rightTrigger.isPressed);
+
+                bridge.Apply(default);
+                InputSystem.Update();
+                Assert.IsFalse(virtualPad.buttonSouth.isPressed);
+                Assert.AreEqual(Vector2.zero, virtualPad.leftStick.ReadValue());
+                Assert.IsFalse(virtualPad.rightTrigger.isPressed);
+
+                bridge.Apply(state);
+                InputSystem.Update();
+                InputSystem.EnableDevice(_gamepad);
+                bridge.Apply(state);
+                Assert.IsFalse(virtualPad.added);
+                Assert.IsTrue(_gamepad.added);
+                InputSystem.DisableDevice(_gamepad);
+                bridge.Apply(state);
+                InputSystem.Update();
+                Assert.IsTrue(Gamepad.current.buttonSouth.isPressed);
+                Assert.AreNotSame(virtualPad, Gamepad.current);
+            }
+            finally
+            {
+                bridge.Disconnect();
+                foreach (var pad in others)
+                    InputSystem.EnableDevice(pad);
+            }
+        }
+
+        [Test]
         public void MouseMotionKeepsControllerPromptsButClicksAndKeysSwitch()
         {
             Assert.IsTrue(ActiveInputDevice.UseGamepad);

@@ -1,3 +1,7 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,7 +20,15 @@ namespace Tests.EditMode
             foreach (var directory in Directory.EnumerateDirectories(streamingAssetsPath))
             {
                 var fileName = Path.GetFileName(directory);
-                var name = fileName[..fileName.IndexOf('@')];
+                var separator = fileName.IndexOf('@');
+                var hasGameDefinition = File.Exists(Path.Combine(directory, "cgs.json"));
+                // StreamingAssets also contains non-game data such as Steam Input layouts.
+                if (separator < 0 && !hasGameDefinition)
+                    continue;
+
+                Assert.IsTrue(hasGameDefinition, $"Missing cgs.json in {fileName}");
+                Assert.Greater(separator, 0, $"Expected a bundled game ID in {fileName}");
+                var name = fileName[..separator];
                 if ("Standard Playing Cards".Equals(name))
                     name = "Standard";
 
