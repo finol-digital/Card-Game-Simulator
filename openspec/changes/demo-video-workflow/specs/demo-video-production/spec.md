@@ -40,7 +40,7 @@ The composed video SHALL be an MP4 file using H.264 video, at 1920×1080 and 30 
 - **THEN** the MP4 file is 1920×1080 at 30 fps with H.264 video and AAC audio
 
 ### Requirement: Video is short and paced for new viewers
-The composed video SHALL run between 50 and 80 seconds. It SHALL open with tabletop play in the first 4 seconds and end with a card telling viewers to play free in the browser at `cgs.gg`, including the app version.
+The composed video SHALL run between 50 and 80 seconds. It SHALL open with tabletop play in the first 4 seconds and end with a card telling viewers to play free in the browser at `cgs.gg`. The closing card MUST NOT show the app version, which stays in the package.
 
 #### Scenario: Length check
 - **WHEN** composition would produce a video outside 50–80 seconds
@@ -48,7 +48,7 @@ The composed video SHALL run between 50 and 80 seconds. It SHALL open with table
 
 #### Scenario: End card
 - **WHEN** the video reaches its final seconds
-- **THEN** it shows the CGS logo, `cgs.gg`, and the app version that was recorded
+- **THEN** it shows the CGS logo and `cgs.gg` without a version number
 
 ### Requirement: Two-player segment is shown side by side
 The video SHALL include a segment that shows the host's and the joining player's screens side by side, each labeled by player.
@@ -69,7 +69,7 @@ The video SHALL use only music under an open license that allows commercial use 
 - **THEN** composition fails before producing a video
 
 ### Requirement: Artifact contains everything needed to publish
-The workflow artifact SHALL contain the MP4 video, a 1280×720 thumbnail, a contact sheet of stills for quick review, a WebP poster, a website metadata template with placeholders for the YouTube ID and upload date, and a text file with a suggested title, description, version, and music attribution.
+The workflow artifact SHALL contain the MP4 video, a 1280×720 thumbnail, a contact sheet of stills for quick review, a WebP poster, a website metadata template with placeholders for the YouTube ID and upload date, and a text file with a suggested title, description, version, and music and Arcmage attribution.
 
 #### Scenario: Maintainer downloads the artifact
 - **WHEN** a maintainer downloads the artifact from a successful run
@@ -87,7 +87,7 @@ The demo SHALL show two people playing in the opening four seconds, all three bu
 
 #### Scenario: Muted phone playback
 - **WHEN** the video is reviewed muted at phone size
-- **THEN** both players can be distinguished, the guest drop and host appearance are visible within five output frames of each other, and the final invitation and version are legible
+- **THEN** both players can be distinguished, the guest drop and host appearance are visible within five output frames of each other, and the final invitation is legible
 
 ### Requirement: Publication checks reject defective output
 The workflow SHALL verify the finished media, music coverage and recording evidence before publishing the package.

@@ -11,20 +11,28 @@ using Cgs.CardGameView.Viewer;
 using Cgs.Cards;
 using Cgs.Decks;
 using Cgs.Menu;
+using Cgs.Play;
 using Cgs.Play.Drawer;
+using FinolDigital.Cgs.Json.Unity;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
+using UnityExtensionMethods;
 
 namespace Cgs.Demo
 {
     public sealed partial class DemoTrial
     {
+        private const string DeckSearch = "2 of";
+        private const string DeckName = "Deuces";
+        private const string CustomGameId = "Arcmage@www.cardgamesimulator.com";
+
         [Serializable]
         private sealed class Shot
         {
             public string id = "";
+            public string game = "";
             public Gesture[] steps = Array.Empty<Gesture>();
         }
 
@@ -39,13 +47,23 @@ namespace Cgs.Demo
 
         private int _frame;
         private string _draggedId;
-        private int _initialDeckCount;
+        private int _gameCount = 3;
         private static SearchResults Results => FindAnyObjectByType<SearchResults>();
+
+        private static InputField DeckNameField
+        {
+            get
+            {
+                var menu = FindAnyObjectByType<DeckSaveMenu>();
+                return menu == null ? null : menu.GetComponentInChildren<InputField>();
+            }
+        }
 
         private IEnumerator RunShot(string json)
         {
             var shot = JsonUtility.FromJson<Shot>(json);
-            if (shot.steps.Length == 0 || shot.steps.Any(step => !Valid(step)))
+            if (shot.steps.Length == 0 || shot.steps.Any(step => !Valid(step)) ||
+                !string.IsNullOrEmpty(shot.game) && shot.game != CustomGameId)
             {
                 Fail("Invalid or unsafe storyboard step");
                 yield break;
@@ -54,8 +72,17 @@ namespace Cgs.Demo
             Step(shot.id + " preload");
             while (!MenuReady())
                 yield return null;
+            if (!string.IsNullOrEmpty(shot.game))
+            {
+                Step(shot.id + " install " + shot.game);
+                if (!InstallGame(shot.game))
+                    yield break;
+                while (!MenuReady())
+                    yield return null;
+            }
+            // Go straight from the menu to the table, without the prompt to load the default deck.
+            PlaySettings.SetAlwaysLoadStartDecks(CardGameManager.Current.Id, true);
             yield return _end;
-            _initialDeckCount = DeckCount();
             _mouse = InputSystem.AddDevice<Mouse>();
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _pointer = new Vector2(Screen.width * 0.72f, Screen.height * 0.55f);
@@ -97,25 +124,51 @@ namespace Cgs.Demo
             {
                 "click" => step.target is "SelectPrevious" or "StartGame" or "Confirm" or "ViewMore" or
                     "EditDeck" or "Hide" or "query" or "result" or "ShowDeckSaveMenu" or "AttemptSaveAndHide" or
-                    "ExploreCards" or "ShowGamesManagementMenu",
+                    "ExploreCards" or "ShowGamesManagementMenu" or "name",
                 "move" or "hold" => true,
                 "long" or "double" => step.target is "result" or "second",
                 "key" => step.target == "Enter",
                 "drag" => step.target == "hand",
-                "type" => step.target == "Ace",
+                "type" => step.target is DeckSearch or DeckName,
                 _ => false
             };
         }
 
-        private static int DeckCount()
+        /// <summary>Adds a game saved with the recording tools, so that the recording never waits for a download.</summary>
+        private bool InstallGame(string id)
         {
-            var path = CardGameManager.Current.DecksDirectoryPath;
-            return Directory.Exists(path) ? Directory.GetFiles(path).Length : 0;
+#if UNITY_EDITOR
+            var games = Path.Combine(Application.dataPath, "../tools/demo-video/games");
+#else
+            var games = Environment.GetEnvironmentVariable("CGS_DEMO_GAMES") ?? "";
+#endif
+            var source = Path.Combine(games, id);
+            if (!File.Exists(Path.Combine(source, "cgs.json")))
+            {
+                Fail("Missing game " + id);
+                return false;
+            }
+            UnityFileMethods.CopyDirectory(source, Path.Combine(UnityCardGame.GamesDirectoryPath, id));
+            var game = new UnityCardGame(CardGameManager.Instance, id);
+            game.ReadProperties();
+            if (!string.IsNullOrEmpty(game.Error) || game.Id != id)
+            {
+                Fail($"Invalid game {id}: {game.Error}");
+                return false;
+            }
+            CardGameManager.Instance.AllCardGames[id] = game;
+            _gameCount++;
+            CardGameManager.Instance.Select(id);
+            return true;
         }
 
-        private static bool MenuReady() =>
+        private static bool DeckSaved() =>
+            Directory.Exists(CardGameManager.Current.DecksDirectoryPath) &&
+            Directory.GetFiles(CardGameManager.Current.DecksDirectoryPath, DeckName + ".*").Length == 1;
+
+        private bool MenuReady() =>
             CardGameManager.IsCurrentContentReady && FindAnyObjectByType<MainMenu>() != null &&
-            CardGameManager.Instance.AllCardGames.Count == 3 &&
+            CardGameManager.Instance.AllCardGames.Count == _gameCount &&
             CardGameManager.Instance.AllCardGames.Values.All(game => game.HasDecodedPreviewArtwork);
 
         private bool Matches(string condition) => condition switch
@@ -123,25 +176,36 @@ namespace Cgs.Demo
             "menu" => MenuReady(),
             "mahjong" => CardGameManager.Current.Id.StartsWith("Mahjong@", StringComparison.Ordinal),
             "dominoes" => CardGameManager.Current.Id.StartsWith("Dominoes@", StringComparison.Ordinal),
-            "load" => CardGameManager.Instance.Messenger.CurrentMessageKey == "play.load.decks",
             "dealer" => FindAnyObjectByType<HandDealer>() != null,
             "dealt" => Table != null && Table.Drawer.HasCards,
             "hand" => FindDealtCard() != null,
             "played" => Table.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
                 .Any(card => card.Id == _draggedId && card.Value.ImageSprite != null),
             "loader" => FindAnyObjectByType<DeckLoadMenu>() != null,
-            "results" => CardGameManager.Instance.ModalCanvas == null && Result(0) != null,
+            "results" => CardGameManager.Instance.ModalCanvas == null && ResultsReady(),
             "focused" => Results.InputField.isFocused,
-            "typed" => Results.InputField.text == "Ace",
-            "aces" => Result(0) != null && Result(0).Id.StartsWith("ace", StringComparison.OrdinalIgnoreCase),
+            "typed" => Results.InputField.text == DeckSearch,
+            "twos" => ResultsReady() && Result(0).Id.StartsWith("2_of_", StringComparison.Ordinal),
             "added" => FindAnyObjectByType<DeckEditor>().CardModels.Count == 1,
             "two" => FindAnyObjectByType<DeckEditor>().CardModels.Count == 2,
             "save" => FindAnyObjectByType<DeckSaveMenu>() != null,
-            "saved" => DeckCount() > _initialDeckCount && CardGameManager.Instance.ModalCanvas == null,
+            "naming" => DeckNameField != null && DeckNameField.isFocused,
+            "named" => DeckNameField != null && DeckNameField.text == DeckName,
+            "saved" => DeckSaved() && CardGameManager.Instance.ModalCanvas == null,
             "selected" => CardViewer.Instance.SelectedCardModel != null,
             "tools" => ButtonFor("CreateNew") != null && ButtonFor("Share") != null,
             _ => throw new ArgumentException("Unknown demo expectation " + condition)
         };
+
+        // Capture is paused while this waits, so that no card is filmed before its artwork loads.
+        private static bool ResultsReady()
+        {
+            var results = Results;
+            if (results == null)
+                return false;
+            var cards = results.LayoutArea.GetComponentsInChildren<CardModel>();
+            return cards.Length > 0 && cards.All(card => card.Value.ImageSprite != null);
+        }
 
         private static CardModel Result(int index)
         {
@@ -170,6 +234,7 @@ namespace Cgs.Demo
         private static Component Target(string name) => name switch
         {
             "query" => Results.InputField,
+            "name" => DeckNameField,
             "result" => Result(0),
             "second" => Result(1),
             "hand" => FindDealtCard(),
@@ -180,6 +245,7 @@ namespace Cgs.Demo
         {
             var origin = _pointer;
             var destination = origin;
+            Component target = null;
             if (gesture.action == "drag")
             {
                 var card = FindDealtCard();
@@ -194,7 +260,6 @@ namespace Cgs.Demo
             }
             else if (gesture.action is not ("hold" or "type" or "key"))
             {
-                Component target;
                 while ((target = Target(gesture.target)) == null)
                     yield return null;
                 destination = Center((RectTransform)target.transform);
@@ -202,6 +267,9 @@ namespace Cgs.Demo
 
             for (var i = 0; i < gesture.frames; i++)
             {
+                // A menu can still be laying out when it opens, so follow the control until the pointer reaches it.
+                if (target != null && i < gesture.frames - Reserve(gesture))
+                    destination = Center((RectTransform)target.transform);
                 QueueGesture(gesture, i, origin, destination);
                 yield return null;
                 yield return _end;
@@ -210,11 +278,14 @@ namespace Cgs.Demo
             }
         }
 
+        // Frames at the end of a gesture when the pointer has arrived and clicks
+        private static int Reserve(Gesture gesture) =>
+            gesture.action switch { "double" => 12, "long" => gesture.frames / 2, _ => 6 };
+
         private void QueueGesture(Gesture gesture, int index, Vector2 origin, Vector2 destination)
         {
             var remaining = gesture.frames - index;
-            var reserve = gesture.action switch { "double" => 12, "long" => gesture.frames / 2, _ => 6 };
-            var progress = Mathf.SmoothStep(0, 1, index / (float)(gesture.frames - reserve));
+            var progress = Mathf.SmoothStep(0, 1, index / (float)(gesture.frames - Reserve(gesture)));
             var next = Vector2.Lerp(origin, destination, progress);
             _pressed = gesture.action switch
             {
@@ -227,14 +298,19 @@ namespace Cgs.Demo
             var state = new MouseState { position = next, delta = next - _pointer };
             InputSystem.QueueStateEvent(_mouse, state.WithButton(MouseButton.Left, _pressed));
             _pointer = next;
-            if (gesture.action == "type" && index % 5 == 0 && index / 5 < gesture.target.Length)
+            if (gesture.action == "type" && index % 4 == 0 && index / 4 < gesture.target.Length)
             {
-                var character = gesture.target[index / 5];
-                Results.InputField.ProcessEvent(new Event { type = EventType.KeyDown, character = character });
-                Results.InputField.ForceLabelUpdate();
+                var character = gesture.target[index / 4];
+                var field = gesture.target == DeckName ? DeckNameField : Results.InputField;
+                field.ProcessEvent(new Event { type = EventType.KeyDown, character = character });
+                field.ForceLabelUpdate();
             }
-            if (gesture.action == "key" && gesture.expect == "aces" && remaining == 5)
+            if (gesture.action == "key" && gesture.expect == "twos" && remaining == 5)
+            {
+                // A queued key does not reach a focused text field, so submit the search as Enter does.
+                Results.InputField.onSubmit.Invoke(Results.InputField.text);
                 Results.InputField.DeactivateInputField();
+            }
             else if (gesture.action == "key" && remaining is 5 or 3)
                 InputSystem.QueueStateEvent(_keyboard, remaining == 5 ? new KeyboardState(Key.Enter) : new KeyboardState());
         }

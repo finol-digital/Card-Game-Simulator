@@ -62,6 +62,30 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SaveNamedDeck()
+        {
+            yield return Run("decks");
+            var path = Directory.GetFiles(CardGameManager.Current.DecksDirectoryPath, "Deuces.*").Single();
+            var deck = File.ReadAllText(path);
+            StringAssert.Contains("2 of Clubs", deck);
+            StringAssert.Contains("2 of Diamonds", deck);
+        }
+
+        [UnityTest]
+        public IEnumerator ExploreCustomGame()
+        {
+            yield return Run("explore");
+            Assert.AreEqual("Arcmage", CardGameManager.Current.Name);
+        }
+
+        [UnityTest]
+        public IEnumerator ShowCustomGameTools()
+        {
+            yield return Run("create");
+            Assert.AreEqual("Arcmage", CardGameManager.Current.Name);
+        }
+
+        [UnityTest]
         public IEnumerator MissingControlNamesStep()
         {
             LogAssert.Expect(LogType.Error, "CGS_DEMO_FAILED solo games move MissingControl: Timeout");

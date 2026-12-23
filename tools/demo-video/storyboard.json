@@ -5,11 +5,11 @@
   "shots": [
     {"id":"hook","frames":120,"caption":"Your games. Your rules.","clips":[["shared",45,75],["shared",175,45]]},
     {"id":"games","frames":150,"caption":"Choose a game or bring your own.","clips":[["games",0,150]]},
-    {"id":"table","frames":300,"caption":"Play just like you would at a real table.","clips":[["table",0,300]]},
+    {"id":"table","frames":270,"caption":"Play just like you would at a real table.","clips":[["table",0,270]]},
     {"id":"friends","frames":330,"caption":"Play together with friends.","clips":[["shared",0,330]]},
-    {"id":"decks","frames":270,"caption":"Build your own decks.","clips":[["decks",0,270]]},
+    {"id":"decks","frames":300,"caption":"Build your own decks.","clips":[["decks",0,300]]},
     {"id":"create","frames":240,"caption":"Create and share your own games.","clips":[["explore",0,120],["create",0,120]]},
-    {"id":"end","frames":240,"caption":"Play free at cgs.gg","clips":[["games",52,60],["table",187,90],["home",0,90]]}
+    {"id":"end","frames":240,"caption":"Play free at cgs.gg","clips":[["games",52,60],["table",150,90],["home",0,90]]}
   ],
   "captures": [
     {"id":"games","steps":[
@@ -17,18 +17,19 @@
       ["hold","menu",27,"menu"],["click","SelectPrevious",26,"dominoes"],["hold","menu",36,"menu"]
     ]},
     {"id":"table","steps":[
-      ["click","StartGame",39,"load"],["key","Enter",42,"dealer"],["click","Confirm",41,"dealt"],
-      ["click","ViewMore",34,"hand"],["move","hand",35,"hand"],["drag","hand",63,"played"],["hold","table",46,"played"]
+      ["click","StartGame",39,"dealer"],["click","Confirm",47,"dealt"],
+      ["click","ViewMore",34,"hand"],["move","hand",35,"hand"],["drag","hand",63,"played"],["hold","table",52,"played"]
     ]},
     {"id":"decks","steps":[
-      ["click","EditDeck",28,"loader"],["click","Hide",24,"results"],["click","query",23,"focused"],
-      ["type","Ace",22,"typed"],["key","Enter",24,"aces"],["double","result",38,"added"],
-      ["double","second",35,"two"],["click","ShowDeckSaveMenu",26,"save"],["click","AttemptSaveAndHide",30,"saved"],["hold","deck",20,"saved"]
+      ["click","EditDeck",26,"loader"],["click","Hide",22,"results"],["click","query",22,"focused"],
+      ["type","2 of",20,"typed"],["key","Enter",22,"twos"],["double","result",36,"added"],
+      ["double","second",34,"two"],["click","ShowDeckSaveMenu",26,"save"],["click","name",20,"naming"],
+      ["type","Deuces",32,"named"],["click","AttemptSaveAndHide",24,"saved"],["hold","deck",16,"saved"]
     ]},
-    {"id":"explore","steps":[
+    {"id":"explore","game":"Arcmage@www.cardgamesimulator.com","steps":[
       ["click","ExploreCards",30,"results"],["click","result",40,"selected"],["hold","cards",50,"selected"]
     ]},
-    {"id":"create","steps":[
+    {"id":"create","game":"Arcmage@www.cardgamesimulator.com","steps":[
       ["click","ShowGamesManagementMenu",32,"tools"],["move","CreateNew",36,"tools"],["move","Share",36,"tools"],["hold","tools",16,"tools"]
     ]},
     {"id":"home","steps":[["hold","menu",90,"menu"]]}

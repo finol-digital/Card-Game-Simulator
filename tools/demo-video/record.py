@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import time
 
-from profiles import check_installed
+from profiles import GAMES, check_installed
 
 TRIAL_VIDEO = "trial.mp4"
 
@@ -147,6 +147,7 @@ def verify_video(video, count=300):
 def launch(stack, player, role, root, output, backend, shot=None):
     env, args = stack.enter_context(player_profile(role, output, ""))
     env["CGS_DEMO_RUN"] = str(root)
+    env["CGS_DEMO_GAMES"] = str(GAMES)
     if shot is not None:
         # The director parses solo gestures as JSON. LAN players compare a literal mode name.
         env["CGS_DEMO_SHOT"] = json.dumps(shot) if role == "solo" else shot
