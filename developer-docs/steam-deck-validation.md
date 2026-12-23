@@ -47,7 +47,8 @@ unrelated to the built-in controls. Disconnect it to resume. Losing focus or
 losing the Steam controller removes the virtual device. If Steam Input initialization
 fails or a native library call becomes unavailable, CGS disconnects the virtual
 device and retries every five seconds while focused and without another gamepad.
-The first failure in each outage is logged. A missing or incompatible library
+If SteamAPI.Init itself returns false, CGS retries startup every five seconds
+without requiring a relaunch. The first failure in each outage is logged. A missing or incompatible library
 may still require a corrected installation.
 
 ## Steam release setup
@@ -119,7 +120,9 @@ with a Deck controller, CGS checks for physical bindings to the Tabletop actions
 Two unbound readings two seconds apart trigger a touchscreen-friendly prompt.
 Choose **Yes** to open Steam's controller settings, then select **CGS Steam Deck**
 and apply it. Confirm that input works without relaunching. If Steam cannot
-open the panel, use **Steam → Controller Settings** manually. Choosing **No**
+open the panel, verify that CGS displays manual instructions. Test this by
+disconnecting the controller while the question is open, then choosing **Yes**.
+Use **Steam → Controller Settings** manually if needed. Choosing **No**
 remembers the decision locally (`SteamDeckLayoutDeclinedV1`). The layout
 remains available through Steam at any time.
 

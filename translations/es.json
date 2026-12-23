@@ -3513,6 +3513,15 @@
         "date": "2026-12-22"
       }
     },
+    "steam.deck.settings": {
+      "text": "No se pudieron abrir los ajustes de Steam. Abre los ajustes del mando en Steam y selecciona la plantilla «CGS Steam Deck».",
+      "status": "machine",
+      "sourceHash": "4a234034222417a3849ead1a55abd78d2cfedfd57a29ce6afacd76a5afb2a3e4",
+      "provenance": {
+        "method": "Codex contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-22"
+      }
+    },
     "title.version": {
       "text": "VERSIÓN {version}",
       "status": "machine",

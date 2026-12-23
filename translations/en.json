@@ -2449,6 +2449,12 @@
       "arguments": {},
       "smart": false
     },
+    "steam.deck.settings": {
+      "text": "Could not open Steam settings. Open Controller Settings in Steam and select the “CGS Steam Deck” layout.",
+      "context": "Manual steps if Steam cannot open the controller settings panel. Keep the layout name CGS Steam Deck unchanged.",
+      "arguments": {},
+      "smart": false
+    },
     "title.version": {
       "text": "VERSION {version}",
       "context": "Application version in title/main-menu footer; version is an unchanged product version.",

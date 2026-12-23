@@ -130,8 +130,11 @@ namespace Cgs.Steam
             return null;
         }
 
-        public bool ShouldOfferLayout() =>
-            !_receivedInput && _migration.ShouldOffer(_controller.m_InputHandle, Time.unscaledTime);
+        public bool ShouldOfferLayout(out InputHandle_t controller)
+        {
+            controller = _controller;
+            return !_receivedInput && _migration.ShouldOffer(controller.m_InputHandle, Time.unscaledTime);
+        }
 
         private bool? HasBindings()
         {
@@ -149,13 +152,6 @@ namespace Cgs.Steam
 
         private bool HasOrigin(InputAnalogActionHandle_t action) =>
             SteamInput.GetAnalogActionOrigins(_controller, _set, action, _origins) > 0;
-
-        public void OpenLayoutPicker()
-        {
-            if (_controller.m_InputHandle != 0 && SteamInput.ShowBindingPanel(_controller))
-                return;
-            Debug.Log("[DeckInput] Steam binding panel unavailable. Select CGS Steam Deck in Controller Settings.");
-        }
 
         // Ignore small stick drift when reporting the first input. Forward the full values to Unity.
         private static bool HasInput(GamepadState state) =>

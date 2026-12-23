@@ -23,6 +23,7 @@ namespace Cgs.Steam
         private Callback<FloatingGamepadTextInputDismissed_t> _dismissed;
         private static bool _isDeckDisplaySet;
         private bool _started;
+        private float _retrySteamAt;
         private bool _probeInitialized;
 #if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
         private const string LayoutDeclined = "SteamDeckLayoutDeclinedV1";
@@ -69,7 +70,10 @@ namespace Cgs.Steam
             }
 
             // Steam is not needed to show or use the first screen, so it starts afterwards
-            if (!SteamLaunch.IsReadyToStart(StartupTimeline.Session, SceneManager.GetActiveScene().buildIndex))
+            if (Time.unscaledTime < _retrySteamAt)
+                return;
+            if (_retrySteamAt == 0f && !SteamLaunch.IsReadyToStart(StartupTimeline.Session,
+                    SceneManager.GetActiveScene().buildIndex))
                 return;
             _started = true;
             StartSteam();
@@ -83,7 +87,10 @@ namespace Cgs.Steam
                 _initialized = SteamAPI.Init();
                 if (!_initialized)
                 {
-                    Debug.LogWarning(SteamUnavailableMessage + "SteamAPI.Init failed");
+                    if (_retrySteamAt == 0f)
+                        Debug.LogWarning(SteamUnavailableMessage + "SteamAPI.Init failed. Retrying in 5 seconds.");
+                    _retrySteamAt = Time.unscaledTime + 5f;
+                    _started = false;
                     return;
                 }
 
@@ -131,6 +138,16 @@ namespace Cgs.Steam
                 _gamepad.Disconnect();
         }
 
+        private static void OpenLayoutPicker(InputHandle_t controller)
+        {
+            if (SteamInput.ShowBindingPanel(controller))
+                return;
+
+            const string instructions = "Could not open Steam settings. Open Controller Settings in Steam and select the “CGS Steam Deck” layout.";
+            Debug.Log("[DeckInput] " + instructions);
+            CardGameManager.Instance.Messenger.Show(new UiMessage("steam.deck.settings", instructions));
+        }
+
         private void PollDeckActions()
         {
             if (_actions == null)
@@ -145,16 +162,19 @@ namespace Cgs.Steam
             else
                 _gamepad.Disconnect();
 
-            if (_checkLayout && _actions.ShouldOfferLayout())
-            {
-                _checkLayout = false;
-                CardGameManager.Instance.Messenger.Ask(new UiMessage("steam.deck.layout", LayoutPrompt),
-                    () =>
-                    {
-                        PlayerPrefs.SetInt(LayoutDeclined, 1);
-                        PlayerPrefs.Save();
-                    }, _actions.OpenLayoutPicker);
-            }
+            if (_checkLayout && _actions.ShouldOfferLayout(out var controller))
+                OfferLayout(controller);
+        }
+
+        private void OfferLayout(InputHandle_t controller)
+        {
+            _checkLayout = false;
+            CardGameManager.Instance.Messenger.Ask(new UiMessage("steam.deck.layout", LayoutPrompt),
+                () =>
+                {
+                    PlayerPrefs.SetInt(LayoutDeclined, 1);
+                    PlayerPrefs.Save();
+                }, () => OpenLayoutPicker(controller));
         }
 #endif
 
