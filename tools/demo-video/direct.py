@@ -27,7 +27,7 @@ def solo(player, version, root, output, shot):
             raise RuntimeError("Solo player failed at shutdown")
         capture.finish()
         verify_version(root, "solo", version)
-        check_installed(config, "solo")
+        check_installed(config, "solo", shot["game"])
         if int((root / "solo.done").read_text()) != shot["frames"]:
             raise ValueError("Unexpected solo frame count")
     (root / "solo.mkv").replace(output.parent / (shot["id"] + ".mkv"))
@@ -88,7 +88,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=output) as directory:
             workspace = Path(directory)
             record(args.player.resolve(), args.version, workspace, diagnostics, board)
-            render(board, workspace, output, args.version)
+            render(board, workspace, output)
             verify_cut(output, board)
             package(output, board, args.version, args.sha)
             bundle = output / "package"

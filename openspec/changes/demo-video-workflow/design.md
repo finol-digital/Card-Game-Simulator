@@ -54,11 +54,11 @@ Keep `tools/demo-video/storyboard.json` outside Assets. Define named shots with 
 |---|---|---|
 | 0–4 s | Two players exchange cards at a populated table | Your games. Your rules. |
 | 4–9 s | Standard Playing Cards, Mahjong, Dominoes | Choose a game or bring your own. |
-| 9–19 s | Load a deck, deal, open a hand and drag | Play just like you would at a real table. |
-| 19–30 s | Guest plays a card, host sees it and responds | Play together with friends. |
-| 30–39 s | Search, add cards and save a deck | Build your own decks. |
-| 39–47 s | Explore cards, show Create New and sharing controls without sending anything | Create and share your own games. |
-| 47–55 s | Gameplay montage, logo and subtle version | Play free at cgs.gg |
+| 9–18 s | Deal, open a hand and drag | Play just like you would at a real table. |
+| 18–29 s | Guest plays a card, host sees it and responds | Play together with friends. |
+| 29–39 s | Search, add 2s and save them as Deuces | Build your own decks. |
+| 39–47 s | Explore Arcmage cards, show Create New and sharing controls without sending anything | Create and share your own games. |
+| 47–55 s | Gameplay montage, logo | Play free at cgs.gg |
 
 Check claims against current controls, including GamesManagementMenu.CreateNew and Share. Aim for a visual change every 3–6 seconds. Cut major actions to the beat. Review muted at phone size for legibility and unobstructed cards. Use the app's logo and fonts for overlays. Omit chapters for this short cut.
 

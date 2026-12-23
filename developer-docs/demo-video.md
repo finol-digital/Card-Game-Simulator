@@ -54,13 +54,13 @@ mkdir "$out" && gh run download "$run" -D "$out" -p 'demo-diagnostics' -p 'cgs-d
   python3 -B tools/demo-video/review_demo.py "$out" "$sha"
 ```
 
-The check compares the SHA, artifact name, description and every recorded player version. It reports the three replication delays after alignment, decodes the MP4 and measures integrated loudness and true peak. At 53 seconds, compare the version beneath the logo with the printed version. Discard a mismatched download and investigate before uploading. The MP4 alone cannot prove which source was approved.
+The check compares the SHA, artifact name, description and every recorded player version. It reports the three replication delays after alignment, decodes the MP4 and measures integrated loudness and true peak. The video itself ends without a version number, so rely on this check. Discard a mismatched download and investigate before uploading. The MP4 alone cannot prove which source was approved.
 
 ### Verify default release selection
 
 After the production workflow reaches main, choose **main** under **Use workflow from** and leave **Source** empty. While all published releases predate demo support, check that the summary says **production source main** and that its SHA matches main at validation. Approve only after reviewing the selected commit. Download the result and perform the comparison above.
 
-Once a compatible stable version is published, repeat with Source empty. Confirm that the summary names the newest compatible stable release by publication date. Compare the validated SHA to the release tag's commit using `git rev-parse 'TAG^{commit}'` after fetching tags. Compare the recorded version with the release and end card. Use the same download check for an explicit version. A trial or unsupported release cannot satisfy a default request.
+Once a compatible stable version is published, repeat with Source empty. Confirm that the summary names the newest compatible stable release by publication date. Compare the validated SHA to the release tag's commit using `git rev-parse 'TAG^{commit}'` after fetching tags. Compare the recorded version with the release. Use the same download check for an explicit version. A trial or unsupported release cannot satisfy a default request.
 
 ## Review and publish
 
@@ -70,7 +70,7 @@ Upload the MP4 manually with `thumbnail.png` and the copy in `youtube-descriptio
 
 If a recording fails, open **Record production (GLCore)** and download `demo-diagnostics` within seven days. Look in `failure.json` and the named segment directory for the failing role's step, event files, log and latest screenshot. A failed shot prevents packaging. Independent shots still run to collect all failures in one review cycle. The multiplayer capture retries timing drift once.
 
-Review the cut muted first. At phone width the labels and captions should carry the story even if small controls are hard to read. Look for a new gesture or visual change every 3–6 seconds. At desktop size check the guest drop and flip and the return play on both tables. Check that the small version matches the package and that the final URL stays readable. Listen again for beat timing, abrupt changes, clipping or silence before the end fade.
+Review the cut muted first. At phone width the labels and captions should carry the story even if small controls are hard to read. Look for a new gesture or visual change every 3–6 seconds. At desktop size check the guest drop and flip and the return play on both tables. Check that the final URL stays readable. Listen again for beat timing, abrupt changes, clipping or silence before the end fade.
 
 [First successful production cut](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50874036635) used develop at a683f0b2 and CGS 1.174.17. Recording began at 19:08 UTC and the job finished before 19:16. The 55-second MP4 had 1,650 frames and measured −14.09 LUFS. The guest's two of diamonds landed in both views on the same edited frame. The flip and the host's ace of clubs arrived two frames later on the other table.
 
@@ -113,11 +113,17 @@ Edit `tools/demo-video/storyboard.json` outside Unity. Each capture step gives t
 | --- | --- |
 | Your games. Your rules. | Two real LAN players move and flip a Standard Playing Card |
 | Choose a game or bring your own. | MainMenu.SelectPrevious cycles through Standard Playing Cards, Mahjong and Dominoes. GamesManagementMenu.Import supports additional games |
-| Play just like you would at a real table. | MainMenu.StartGame, the load prompt, HandDealer.Confirm, CardDrawer.ViewMore and a pointer drag |
+| Play just like you would at a real table. | MainMenu.StartGame, HandDealer.Confirm, CardDrawer.ViewMore and a pointer drag |
 | Play together with friends. | Guest drop, flip and host response checked against both network object IDs |
-| Build your own decks. | SearchResults filters for aces, DeckEditor adds cards and DeckSaveMenu saves to the disposable profile |
-| Create and share your own games. | GamesManagementMenu.Show exposes CreateNew with Developer Mode on. The director only points to CreateNew and Share. It sends nothing |
-| Play free at cgs.gg | Logo, player version and browser invitation |
+| Build your own decks. | SearchResults filters for 2s, DeckEditor adds two and DeckSaveMenu names the deck Deuces and saves it to the disposable profile |
+| Create and share your own games. | CardsExplorer shows Arcmage, a community game. GamesManagementMenu.Show exposes CreateNew with Developer Mode on. The director only points to CreateNew and Share. It sends nothing |
+| Play free at cgs.gg | Logo and browser invitation |
+
+The director turns on "always load" for the default deck before each capture, so the table opens without the load prompt.
+
+### Arcmage
+
+The two captures with a `game` add Arcmage to the disposable profile from `tools/demo-video/games`, so they need no download. It is not in CGS releases. The folder holds 36 cards by one artist, under CC BY-SA 4.0. See its [credits](../tools/demo-video/games/CREDITS.md) before changing the cards, and keep the Arcmage credit in the YouTube description.
 
 ### Music
 

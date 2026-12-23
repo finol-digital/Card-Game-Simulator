@@ -49,7 +49,7 @@ Chrome played both the corrected 1.174.17 cut and the unmodified hosted 1.174.18
 - [x] 5.3 Add watchdogs, cleanup and sanitized diagnostics. Exercise a broken target using a local fixture, then test a controlled failure on trusted develop without relaxing ref restrictions. Verify both processes exit, logs and available screenshots survive and no video package is published.
 - [x] 5.4 Generate the thumbnail, contact sheet, chapter-free description, provenance, WebP poster and Jekyll template. Test dimensions, three-second samples, title, credits, version, SHA, final duration, poster reference and publication placeholders.
 - [x] 5.5 Enable the production manifest and jobs with a 120-minute recording timeout and 30-day package retention. Run actionlint and python3 -m unittest discover -s tools/demo-video -p 'test_*.py'. Dispatch develop, download and inspect all outputs. Verify release jobs are unaffected.
-- [ ] 5.6 Document dispatch, troubleshooting, review, music and storyboard edits, manual upload and release selection. Verify the documented main fallback and, once available, a compatible stable release against the downloaded provenance and displayed version.
+- [ ] 5.6 Document dispatch, troubleshooting, review, music and storyboard edits, manual upload and release selection. Verify the documented main fallback and, once available, a compatible stable release against the downloaded provenance.
 
 [First production attempt](https://github.com/finol-digital/Card-Game-Simulator/actions/runs/50859946426) exercised the failure path on trusted develop. Quoting the shared mode broke the host response checkpoint. Both players exited, the remaining six shots ran, and the downloaded diagnostics preserved role logs, steps and screenshots without publishing a video. The launcher now sends the literal mode and requires the response marker. A local missing-control fixture covers the timeout path.
 
@@ -62,6 +62,11 @@ The guide includes the default and explicit release checks. On December 21 the r
 - [x] 6.3 Run npm --prefix edge-worker test and Chrome Lighthouse mobile and desktop against main under identical settings. Inspect accessibility findings, investigate regressions, preserve scores of at least 90 where the baseline qualifies and keep reports in Temp or Logs. Check the public agent scan date and request a rescan if stale.
 
 Local Jekyll and Chrome checks covered two IDs, placeholders, keyboard activation, links without JavaScript and parsed VideoObject fields. All 29 website tests passed. Mobile performance was 96 and desktop 100 for both main and the change. All other categories were 100 with no failed accessibility audits. The December 21 rescan of the public site scored 94. Chrome played the existing YouTube embed for over eight seconds on the local site. The publication rehearsal used the new WebP with a fixture ID and upload date, then restored the previous poster and metadata. Both VideoObject records parsed and matched the corresponding links and assets.
+
+## 7. Maintainer review changes
+
+- [x] 7.1 Load the default deck without the prompt, name the custom deck Deuces, show Arcmage while mentioning game creation and remove the version from the closing card. Cover the storyboard, saved game and package credits with tests.
+- [ ] 7.2 Record the revised cut on the hosted runner and review it.
 
 ## Workflow follow-up
 

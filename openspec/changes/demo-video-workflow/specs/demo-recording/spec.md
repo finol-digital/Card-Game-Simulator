@@ -22,7 +22,7 @@ In demo mode, CGS SHALL start with a fresh data directory, English interface, fi
 
 #### Scenario: Previous user data does not affect the demo
 - **WHEN** the machine already has CGS settings, decks, or downloaded games
-- **THEN** the demo run does not read or change them and shows only bundled content
+- **THEN** the demo run does not read or change them and shows only bundled content and the saved Arcmage game
 
 #### Scenario: Separate recording profiles
 - **WHEN** the host and guest run concurrently or a developer previews the demo locally
@@ -71,13 +71,30 @@ The demo SHALL show captions on screen according to a storyboard data file. Edit
 - **WHEN** a maintainer changes a caption in the storyboard file and reruns the demo
 - **THEN** the new caption text appears in the captured frames at the same point in the storyboard
 
-### Requirement: Demo features only bundled games
-The storyboard SHALL use only games bundled with CGS and MUST NOT download or show third-party game content.
+### Requirement: Demo features bundled games and one openly licensed community game
+The storyboard SHALL use the games bundled with CGS, except when it mentions creating games, where it SHALL show Arcmage. Arcmage SHALL be recorded from credited files saved with the recording tools. The demo MUST NOT download game content while recording.
 
 #### Scenario: Game showcase
 - **WHEN** the storyboard shows game selection
 - **THEN** only Standard Playing Cards, Mahjong, and Dominoes appear in the captured frames
 
+#### Scenario: Creating a game
+- **WHEN** the caption mentions creating and sharing games
+- **THEN** the captured frames show Arcmage's cards and Arcmage selected beside the creation controls
+
+### Requirement: The table opens without a deck prompt
+The demo SHALL load the default deck automatically when a table opens, so the prompt to load it never appears in the video.
+
+#### Scenario: Starting a table
+- **WHEN** the storyboard starts a single-player table
+- **THEN** the captured frames go from the menu to the hand dealer
+
+### Requirement: The custom deck has a name
+The deck building shot SHALL add 2s to a deck and save it as "Deuces".
+
+#### Scenario: Saved deck
+- **WHEN** the deck is saved
+- **THEN** the deck editor shows the name Deuces
 ### Requirement: Two real players share a table
 The demo SHALL record two full-motion views of one LAN session. Both players MUST remain responsive during synchronization and resume recording together at agreed gameplay checkpoints. Recordings SHALL identify the same card and action in both views.
 

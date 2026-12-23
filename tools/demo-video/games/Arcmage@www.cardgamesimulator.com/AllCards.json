@@ -1,0 +1,966 @@
+[
+  {
+    "guid": "770cdf48-97df-41d8-9d8f-5b6607e99feb",
+    "name": "Majestic Griffin",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "5",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Lion Bird",
+    "ruleText": "Flying - Only creatures with flying and ranged can defend against me. Veteran - I am not marked for attacking.",
+    "flavorText": "\"As the Sierra Angel's pet, the Majestic Griffin is the master of the skies.\"",
+    "loyalty": 3,
+    "attack": "4",
+    "defense": "4",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "65068baa-8332-4ff9-aecc-29e4bf5fd279",
+    "name": "Hydra Hatchling",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "cost": "1",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Hydra",
+    "ruleText": "When I die, put one +1/+1 Hydra Spawn creature token with fatigue and incentive 1 into your army. I die at the end of your next turn.",
+    "loyalty": 1,
+    "attack": "0",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "bb5ff7d0-0e35-42a0-ac8d-1f6e0b9d7d4b",
+    "name": "Mounted Eagle",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 6,
+      "name": "The Empire"
+    },
+    "cost": "4",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Soldier Bird",
+    "ruleText": "Flying - Only creatures with flying and ranged can defend against me. I get +2/+1 when blocking creatures without flying.",
+    "loyalty": 3,
+    "attack": "2",
+    "defense": "3",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "14d7a456-b711-4987-9419-e77f7bd0b9ae",
+    "name": "Merchant Ship",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "3",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Ship",
+    "ruleText": "Flying - Only creatures with flying and ranged can defend against me. When I am moved, you may move target creature along. We are both not marked for moving.",
+    "loyalty": 2,
+    "attack": "2",
+    "defense": "2",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "43ea643f-54a6-4663-84b4-418fa3785966",
+    "name": "Orc Drummer",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "3",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Orc",
+    "ruleText": "Mark: All orcs in your army get a +1/+0 counter. Use this ability only when I am in your army as well.",
+    "flavorText": "\"Move on! Move on! For the banner!\"",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "fe68f069-6e7f-4d66-9db9-c76a4338b53d",
+    "name": "Forgiving Vampire",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "cost": "5",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Vampire",
+    "ruleText": "Flying - Creatures without flying cannot stop me. Lose 1 defense point on a city: either target creature gets -1/-1 and I get +1/+1, or vice versa.",
+    "loyalty": 3,
+    "attack": "2",
+    "defense": "2",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "b5b07238-d7d0-47f2-abe0-a1d45b028d94",
+    "name": "Enchanted Forest",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 2: You may play an enchantment as if it were an X/X creature, where X is the casting cost.That creature has homesick. (At the start of its controller turn, if a creature with homesick is not in a city of the same faction, it loses one loyalty mark; otherwise, it gains one. It cannot gain more than its original number and it dies when it has none left.)",
+    "loyalty": 3,
+    "defense": "8",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "b536e5fd-8ce9-4189-9cd8-bef4af8e11e6",
+    "name": "Devyanna",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "3",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Merfolk",
+    "ruleText": "When I enter play, return target creature from an opponent's army to its owner's hand.",
+    "flavorText": "Ruler of Zennor, Pendour Cove, and the vast seas beyond.",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "77c05acb-abff-4bc3-9189-3d5b77021d8f",
+    "name": "Dragon Bath",
+    "serie": {
+      "id": 8,
+      "name": "Changing Winds"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "𝕾",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 3: Target sand copy permanently loses its sand copy type and becomes an exact copy of the original card instead.\n(Sand copies have the sand copy type next to their other types. When the original card is destroyed, the copy is destroyed as well.)\n",
+    "flavorText": "",
+    "loyalty": 3,
+    "defense": "7",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "ac88c304-fa49-4ba8-987d-04dbf15534de",
+    "name": "Falconer",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "3",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Human",
+    "ruleText": "M, Sacrifice two resource cards: prevent a Bird from dying. Mark the saved card. Birds in your hand, deck and graveyard have sudden.",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "2",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "b3863d07-9ee0-43e7-b60a-f4d39d0c8fe2",
+    "name": "Wight",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "cost": "2",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Shadow",
+    "ruleText": "When I'm in the graveyard and there are three cards on top of me, target player discards a card or sacrifices a resource card, then I am put on top of your graveyard.",
+    "loyalty": 1,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "defca6a3-a304-482c-ba32-b62a703c76e9",
+    "name": "Spearman",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 6,
+      "name": "The Empire"
+    },
+    "cost": "2",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Soldier",
+    "ruleText": "All unmarked Soldiers in your army must attack during your combat phase. Battle Scream 1 - When I attack, all other attacking creatures get +1/+0.",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "33b537bd-7d63-49d0-a3ee-7faac37866a9",
+    "name": "Coral Labyrinth",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 1: When an opponent moves a creature, toss a coin. If it is heads, select a new destination for the creature and have opponent draw a card.  Level 3: When you move a creature, toss a coin. If it is heads, draw a card; otherwise target opponent selects a new destination for the creature.",
+    "loyalty": 3,
+    "defense": "10",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "44d030ea-99d1-41a0-92e8-b62caab5a05c",
+    "name": "Wild Warg",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "4",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Warg",
+    "ruleText": "I deal 2 damage to each creature defending against me.",
+    "flavorText": "\"Prey doesn't escape the wild warg's teeth.\"",
+    "loyalty": 2,
+    "attack": "2",
+    "defense": "3",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "9babf15e-101a-4d52-9c97-c0fb50a8fb88",
+    "name": "Hydra's Lair",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 2:  Search your deck for a Hydra Hatchling and put it in your hand. Shuffle your deck afterwards. Level 4:  Put one +1/+1 Hydra Spawn creature token with fatigue and incentive 1 into your army.",
+    "loyalty": 3,
+    "defense": "7",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "248661ac-2eb2-41f2-9a64-8f294aabc88e",
+    "name": "Flying Fortress",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 2: Creatures without flying cannot attack unless their controller pays two resources for each attacking creature. Level 4: Opponents' creatures cannot become my residents (even when they have infiltrate).",
+    "loyalty": 3,
+    "defense": "9",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "916350c4-7d0a-46c5-86d2-f1e636a2a846",
+    "name": "Ellyanna",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "2",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Merfolk",
+    "ruleText": "When I enter play, return target creature from your army to its owner's hand.",
+    "flavorText": "Ellyanna, first of her name,second daughter of Deasura.",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "e077af2e-97cd-491f-8e41-9f16b324f7bc",
+    "name": "Witchdoctor",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "3",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Orc",
+    "ruleText": "When I mark for devotion, I give a creature in your army a rabies counter. (Creatures with rabies must attack each turn if able. Any creature damaged by a creature with rabies gains rabies. At the end of a player's turn, they must sacrifice all creatures with rabies.)",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "2",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "c0661241-00cc-4d76-b757-5c1ab0452da1",
+    "name": "Elvish Ambush",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "3",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Elf",
+    "ruleText": "Creatures defending against me get -1/-1 until end of turn. M, deal 1 damage to target creature or city.",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "eed4f35c-f588-465a-9c39-0a19cddafe15",
+    "name": "Haunted Graveyard",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "You may sacrifice my residents. Add their loyalty marks to my devotion. Level 2:  When a token creature you control dies or a creature is put into your graveyard, I gain 1 defense point.",
+    "loyalty": 2,
+    "defense": "7",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "37cbf8bd-0bbb-4d04-891d-caf53943468e",
+    "name": "Trebuchet",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 6,
+      "name": "The Empire"
+    },
+    "cost": "3",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Gear",
+    "ruleText": "m, Mark two Soldiers you control, deal 5 damage to target creature. The marked Soldiers and I do not unmark in your next two unmark phases.",
+    "loyalty": 2,
+    "attack": "0",
+    "defense": "2",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "a6dd17d6-9f29-40ff-bf06-46672b0cfa5a",
+    "name": "Kelp Forest",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "You may return one House of Nobles creature from your army to your hand. That creature's loyalty marks are added to my devotion. Level 2: I gain 1 defense point.",
+    "loyalty": 3,
+    "defense": "5",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "ff363cae-02e0-47c0-865a-224991c48e7d",
+    "name": "Magma Crater",
+    "serie": {
+      "id": 8,
+      "name": "Changing Winds"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "𝕾",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 0: Sacrifice a sand copy creature.\nLevel 4: Create a sand copy of target creature and put it in your army marked.\n(Sand copies have the sand copy type next to their other types. When the original card is destroyed, the copy is destroyed as well.)\n",
+    "flavorText": "",
+    "loyalty": 3,
+    "defense": "8",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "23d68aac-807f-4e8e-baf8-695ee79fe600",
+    "name": "Dark Portal",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "cost": "4",
+    "type": {
+      "id": 6,
+      "name": "Enchantment"
+    },
+    "subType": "Enchantment",
+    "ruleText": "M, Each city you control loses 1 defense point. Move target creature without marking it.",
+    "loyalty": 3,
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "a4257262-0eb9-482a-aef3-bd930760378a",
+    "name": "Spirit Tree",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City Tree",
+    "ruleText": "Level 3: You may put a creature from your graveyard in your army. Remove it from the game at the start of your next turn. Level 7: You may put a creature from your graveyard in play as one of my residents.",
+    "flavorText": "",
+    "loyalty": 3,
+    "defense": "6",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "60da8f2f-5368-4c2c-8e4a-a27b241a2cc7",
+    "name": "Whirlwind",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "2",
+    "type": {
+      "id": 3,
+      "name": "Event"
+    },
+    "subType": "Event",
+    "ruleText": "Return target creature to the top of its owner's deck.",
+    "loyalty": 1,
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "d57012b2-2c8f-40df-b6ec-32cb9975752d",
+    "name": "Orc Scout",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "2",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Orc",
+    "ruleText": "Infiltrate - I can  move into opponents' cities. When I enter a city, that city's owner reveals one card at random from their hand.",
+    "flavorText": "",
+    "loyalty": 1,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "629a5adf-f9d5-44ff-b389-f640f529467a",
+    "name": "Kolibri",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "1",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Bird",
+    "ruleText": "Flying - Only creatures with flying and ranged can defend against me. M, Produce 1 Gaian resource or produce 2 Gaian resources if you control at least a flower.",
+    "loyalty": 1,
+    "attack": "0",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "e040f4e6-5826-4ff2-aa37-267d204b254d",
+    "name": "Foul Imps",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "cost": "1",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Imp",
+    "ruleText": "I get +1/+1 for each other Imp in play.",
+    "flavorText": "United we stand.",
+    "loyalty": 1,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "7726c820-f396-4a42-936d-dd86d78ef378",
+    "name": "Alchemist Apprentice",
+    "serie": {
+      "id": 6,
+      "name": "New Horizons"
+    },
+    "faction": {
+      "id": 6,
+      "name": "The Empire"
+    },
+    "cost": "2",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Human",
+    "ruleText": "M,Put a +0/+1 Bottled Potion token in your army. That token cannot move, attack or defend.It has \"M, Sacrifice me to reduce 1 damage, or to put 1 poison counter on target creature.\"",
+    "loyalty": 2,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "f41e6175-2ffc-4bc5-9966-171f0303979a",
+    "name": "Merfolk Joyride",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "3",
+    "type": {
+      "id": 5,
+      "name": "Magic"
+    },
+    "subType": "Magic",
+    "ruleText": "Switch a Merfolk from your army with target creature from an opponent's army. Unmark both creatures. The creature you gained control of dies at the end of your turn.",
+    "loyalty": 2,
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "dd0fa9bf-2786-4308-97bd-a6a5aaf17ab5",
+    "name": "Ghazw",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 0: All your creatures cannot attack unless you reach level 2. Level 2: My residents may attack during combat. Level 4: My residents have veteran and are not marked when attacking.",
+    "loyalty": 3,
+    "defense": "8",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "10e27011-c906-4ce3-b48c-93382cc68606",
+    "name": "Hydra Spawn",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 3,
+      "name": "Dark Legion"
+    },
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Hydra Token",
+    "ruleText": "Fatigue - I come into play marked. Incentive - I cannot attack unless you pay 1 resource. At the end of your turn, if died and one of my siblings survived, put two new Hydra Spawn tokens into your army.",
+    "flavorText": "Cut one head, and two new will regrow.",
+    "loyalty": 0,
+    "attack": "1",
+    "defense": "1",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "b8b6c888-dbde-41e4-ad59-f256425926a9",
+    "name": "Swanport",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 2,
+      "name": "Gaian"
+    },
+    "cost": "S",
+    "type": {
+      "id": 7,
+      "name": "City"
+    },
+    "subType": "City",
+    "ruleText": "Level 0: Unless you reach level 4, if you play an enchantment card each player may draw a card at the start of your play phase. Level 4: When you successfully play an enchantment card, you may draw a card.",
+    "loyalty": 3,
+    "defense": "9",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "4a18c55f-aa04-4457-8431-5376f6353b86",
+    "name": "Ink Cloud",
+    "serie": {
+      "id": 5,
+      "name": "Enchanted Realm"
+    },
+    "faction": {
+      "id": 5,
+      "name": "House of Nobles"
+    },
+    "cost": "1",
+    "type": {
+      "id": 3,
+      "name": "Event"
+    },
+    "subType": "Event",
+    "ruleText": "Non-Merfolk creatures deal no damage during combat this turn. Draw a card.",
+    "loyalty": 1,
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  },
+  {
+    "guid": "d75d0ba9-0fd9-4eef-a1b2-288a0942a853",
+    "name": "Imp Union Leader",
+    "serie": {
+      "id": 2,
+      "name": "Rebirth"
+    },
+    "faction": {
+      "id": 4,
+      "name": "Red Banner"
+    },
+    "cost": "4",
+    "type": {
+      "id": 2,
+      "name": "Creature"
+    },
+    "subType": "Imp Leader",
+    "ruleText": "If you control at least 2 other Imps, all your Imps get +2/+0 during your turn and get +0/+2 during any opponent's turn.",
+    "flavorText": "\"My fellow imps, too long have we been neglected. Rise and be strong.\"",
+    "loyalty": 2,
+    "attack": "2",
+    "defense": "2",
+    "artist": "Santiago Iborra",
+    "status": {
+      "id": 3,
+      "name": "Release Candidate"
+    }
+  }
+]

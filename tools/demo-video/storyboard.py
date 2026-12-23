@@ -3,12 +3,14 @@
 import json
 from pathlib import Path
 
+from profiles import CUSTOM_GAME, GAMES
+
 SOURCE = Path(__file__).with_name("storyboard.json")
 SEGMENTS = ("games", "table", "decks", "explore", "create", "home")
 SHOTS = ("hook", "games", "table", "friends", "decks", "create", "end")
 CLICK = {"SelectPrevious", "StartGame", "Confirm", "ViewMore", "EditDeck", "Hide",
          "query", "result", "ShowDeckSaveMenu", "AttemptSaveAndHide", "ExploreCards",
-         "ShowGamesManagementMenu"}
+         "ShowGamesManagementMenu", "name"}
 TARGETS = {
     "click": CLICK,
     "move": CLICK | {"CreateNew", "Share", "hand"},
@@ -16,12 +18,12 @@ TARGETS = {
     "double": {"result", "second"},
     "drag": {"hand"},
     "key": {"Enter"},
-    "type": {"Ace"},
+    "type": {"2 of", "Deuces"},
     "hold": {"menu", "table", "deck", "cards", "tools"},
 }
-RESULTS = {"menu", "mahjong", "dominoes", "load", "dealer", "dealt", "hand", "played",
-           "loader", "results", "focused", "typed", "aces", "added", "two", "save",
-           "saved", "selected", "tools"}
+RESULTS = {"menu", "mahjong", "dominoes", "dealer", "dealt", "hand", "played",
+           "loader", "results", "focused", "typed", "twos", "added", "two", "save",
+           "naming", "named", "saved", "selected", "tools"}
 
 
 def gesture(step):
@@ -38,7 +40,10 @@ def segment(item):
     count = sum(step["frames"] for step in steps)
     if not 1 <= count <= 900:
         raise ValueError("Invalid capture length")
-    return {"id": item["id"], "steps": steps, "frames": count}
+    game = item.get("game", "")
+    if game and (game != CUSTOM_GAME or not (GAMES / game / "cgs.json").is_file()):
+        raise ValueError(f"Unsupported or missing game: {game}")
+    return {"id": item["id"], "game": game, "steps": steps, "frames": count}
 
 
 def check_shot(shot, lengths):

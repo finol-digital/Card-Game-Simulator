@@ -89,8 +89,8 @@ def validate_streams(streams, loudness, peak):
         raise ValueError(f"Encoded loudness outside target: {loudness}")
 
 
-def caption(y, size=58, filename="caption.txt"):
-    return (f"drawtext=fontfile=font.ttf:textfile={filename}:expansion=none:fontsize={size}:"
+def caption(y, size=58):
+    return (f"drawtext=fontfile=font.ttf:textfile=caption.txt:expansion=none:fontsize={size}:"
             f"fontcolor=white:x=(w-tw)/2:y={y}")
 
 
@@ -101,9 +101,8 @@ def clip(root, source, start, frames, index):
     inputs = ["-i", source + suffix]
     if source == "home":
         inputs += ["-i", ASSETS / "Sprites and Textures/Logo.png"]
-        filters += (",scale=1920:1080,drawbox=color=0x091327@0.86:t=fill[bg];[1:v]scale=1150:-1[logo];"
-                    "[bg][logo]overlay=(W-w)/2:(H-h)/2-100," + caption(710, 78) + "," +
-                    caption(865, 32, "version.txt") + ",fade=t=out:start_frame=78:nb_frames=12")
+        filters += (",scale=1920:1080,boxblur=12,drawbox=color=0x091327@0.86:t=fill[bg];[1:v]scale=1150:-1[logo];"
+                    "[bg][logo]overlay=(W-w)/2:(H-h)/2-100," + caption(740, 78) + ",fade=t=out:start_frame=78:nb_frames=12")
     elif shared:
         filters += "," + caption(900, 66)
     else:
@@ -118,10 +117,9 @@ def clip(root, source, start, frames, index):
     return "file " + name
 
 
-def render(board, root, output, version):
+def render(board, root, output):
     info = music()
     shutil.copyfile(ASSETS / "TextMesh Pro/Fonts/Exo_2/Exo2-Bold.ttf", root / "font.ttf")
-    (root / "version.txt").write_text("CGS v" + version)
     soundtrack(root, info)
     parts = []
     timeline = []

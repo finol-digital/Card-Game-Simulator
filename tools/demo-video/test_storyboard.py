@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from profiles import CUSTOM_GAME, GAMES
 from record import ReplicationDrift, alignment
 from storyboard import SOURCE, gesture, load
 
@@ -35,6 +36,25 @@ class StoryboardTests(unittest.TestCase):
         ]:
             with self.subTest(target=target), self.assertRaises(ValueError):
                 gesture([action, target, frames, expected])
+
+    def test_only_the_saved_custom_game(self):
+        games = {item["id"]: item["game"] for item in load()["captures"]}
+        self.assertEqual({key for key, game in games.items() if game}, {"explore", "create"})
+        for game in ("Arcmage@example.com", "../music"):
+            self.board["captures"][3]["game"] = game
+            with self.assertRaisesRegex(ValueError, "game"):
+                self.read_edit()
+
+    def test_saved_game_is_complete_and_offline(self):
+        root = GAMES / CUSTOM_GAME
+        rules = json.loads((root / "cgs.json").read_text(encoding="utf-8"))
+        self.assertEqual(rules["autoUpdate"], -1)
+        self.assertFalse({"allCardsUrl", "allSetsUrl", "allDecksUrl", "cardImageUrl"} & rules.keys())
+        cards = json.loads((root / "AllCards.json").read_text(encoding="utf-8"))
+        images = {f"{card['serie']['id']}/{card['guid']}.jpg" for card in cards}
+        self.assertEqual(images, {path.relative_to(root / "sets").as_posix() for path in root.glob("sets/*/*")})
+        # The package credits one artist.
+        self.assertEqual({card["artist"] for card in cards}, {"Santiago Iborra"})
 
     def test_bad_thumbnail(self):
         self.board["thumbnail"] = 1650

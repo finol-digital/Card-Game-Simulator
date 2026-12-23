@@ -15,7 +15,9 @@ def description(version, info):
     return (f"{TITLE}\n\n{SUMMARY}\nPlay free at https://cgs.gg\n\nRecorded with CGS v{version}.\n\n"
             f"Music: {info['title']} by {info['author']}\n{info['source']}\n"
             f"{info['license']} {info['license_url']}\n"
-            "Edited for duration, tempo, fades and loudness.\n")
+            "Edited for duration, tempo, fades and loudness.\n\n"
+            "Arcmage cards: art by Santiago Iborra, from WTactics and https://arcmage.org\n"
+            "CC-BY-SA-4.0 https://creativecommons.org/licenses/by-sa/4.0/\n")
 
 
 def images(root, frame, poster):

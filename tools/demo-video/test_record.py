@@ -52,11 +52,14 @@ class ProfileTests(unittest.TestCase):
                         folder.mkdir(parents=True)
                         (folder / "cgs.json").touch()
                     check_installed(config, "guest")
+                    with self.assertRaisesRegex(ValueError, "Arcmage"):
+                        check_installed(config, "solo", "Arcmage")
                     extra = games / "other"
                     extra.mkdir()
                     (extra / "cgs.json").touch()
                     with self.assertRaisesRegex(ValueError, "guest profile"):
                         check_installed(config, "guest")
+                    check_installed(config, "solo", "other")
                     (extra / "cgs.json").unlink()
                     (games / "Mahjong@www.cardgamesimulator.com/cgs.json").unlink()
                     with self.assertRaisesRegex(ValueError, "guest profile"):
