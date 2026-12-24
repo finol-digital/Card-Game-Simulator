@@ -6,12 +6,15 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Cgs;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
+using FinolDigital.Cgs.Json;
+using FinolDigital.Cgs.Json.Unity;
 using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -291,17 +294,74 @@ namespace Tests.PlayMode
             AssertSameArt(handCard.PlaceHolder, remote);
 
             handCard.PlaceHolder.localPosition = new Vector2(-300, 200);
-            yield return new WaitForSeconds(0.5f);
+            yield return WaitUntil(() =>
+                Vector2.Distance(handCard.PlaceHolder.position, remote.transform.position) < 1f);
             AssertSameArt(handCard.PlaceHolder, remote);
 
+            Assert.AreEqual(handCard.Id, SharedState().ArtId.ToString());
             handCard.IsFacedown = true;
-            yield return new WaitForSeconds(0.5f);
+            yield return WaitUntil(() => SharedState().IsFacedown);
+            AssertSameArt(handCard.PlaceHolder, remote);
+            Assert.IsEmpty(SharedState().ArtId.ToString(), "The other player is not told which card is facedown");
+
+            // Loading the host's game resets the joining player's play area
+            Object.DestroyImmediate(remote.gameObject);
+            yield return WaitUntil(() => FindRemotePlaceHolder() != null);
+            remote = FindRemotePlaceHolder();
             AssertSameArt(handCard.PlaceHolder, remote);
 
-            handCard.PlaceHolderCardZone = null;
-            for (var frame = 0; frame < TimeoutFrames && remote != null; frame++)
+            // As when stacking the card, which destroys it without clearing its placeholder first
+            Object.Destroy(handCard.gameObject);
+            yield return WaitUntil(() => remote == null);
+            Assert.IsNull(FindRemotePlaceHolder(), "The placeholder goes away for the other player too");
+        }
+
+        [UnityTest]
+        public IEnumerator JoiningPlayersSeeAStationaryPlaceHolderOnceItsCardLoads()
+        {
+            yield return OpenSoloTable();
+            yield return DealStartingHand(() => { });
+            for (var frame = 0; frame < TimeoutFrames && !IsHosting; frame++)
+            {
+                AnswerStartPrompts();
                 yield return null;
-            Assert.IsTrue(remote == null, "The placeholder goes away for the other player too");
+            }
+
+            Assert.IsTrue(IsHosting, "The solo table is hosted");
+            const string cardId = "placeholder_late_card";
+            var source = new GameObject("Shared placeholder").AddComponent<CardPlaceHolder>();
+            CgsNetManager.Instance.LocalPlayer.SharePlaceHolder(source,
+                new CardPlaceHolderState { IsVisible = true, ArtId = cardId, Position = new Vector2(120, -80) });
+            yield return JoinAsAnotherPlayer();
+            yield return WaitUntil(() => SharedState().IsVisible);
+            yield return null;
+            Assert.IsNull(FindRemotePlaceHolder(), "The card has not loaded yet");
+
+            var game = CardGameManager.Current;
+            game.Add(new UnityCard(game, cardId, "Late card", Set.DefaultCode,
+                new Dictionary<string, PropertyDefValuePair>(), false), false);
+            yield return WaitUntil(() => FindRemotePlaceHolder() != null);
+            Assert.Less(Vector2.Distance(new Vector2(120, -80), FindRemotePlaceHolder().transform.localPosition), 1f);
+
+            Object.Destroy(source.gameObject);
+            yield return WaitUntil(() => FindRemotePlaceHolder() == null);
+        }
+
+        private static IEnumerator WaitUntil(Func<bool> condition)
+        {
+            for (var frame = 0; frame < TimeoutFrames && !condition(); frame++)
+                yield return null;
+            Assert.IsTrue(condition(), "The expected state was reached in time");
+        }
+
+        // What the joined player received about the host's placeholder
+        private CardPlaceHolderState SharedState()
+        {
+            var player = _client.SpawnManager.SpawnedObjects.Values
+                .Select(networkObject => networkObject.GetComponent<CgsNetPlayer>())
+                .Single(netPlayer => netPlayer != null);
+            return ((NetworkVariable<CardPlaceHolderState>)typeof(CgsNetPlayer)
+                .GetField("_placeHolder", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(player)).Value;
         }
 
         [UnityTest]

@@ -131,11 +131,10 @@ namespace Cgs.CardGameView.Multiplayer
         private bool _isCardShared;
         private NetworkVariable<bool> _isCardSharedNetworkVariable;
 
-        private Sprite CardBackImageSprite => GetCardBackImageSprite(Value);
+        private Sprite CardBackImageSprite => GetCardBackImageSprite(Value.BackFaceId);
 
-        private static Sprite GetCardBackImageSprite(UnityCard card)
+        private static Sprite GetCardBackImageSprite(string backFaceId)
         {
-            var backFaceId = card.BackFaceId;
             if (!string.IsNullOrEmpty(backFaceId) &&
                 CardGameManager.Current.CardBackFaceImageSprites.TryGetValue(backFaceId,
                     out var backFaceImageSprite))
@@ -143,11 +142,11 @@ namespace Cgs.CardGameView.Multiplayer
             return CardGameManager.Current.CardBackImageSprite;
         }
 
-        internal static GameContentImage SetCardBackImage(Image image, UnityCard card)
+        internal static GameContentImage SetCardBackImage(Image image, string backFaceId)
         {
-            var path = !string.IsNullOrEmpty(card.BackFaceId)
-                ? new[] { "cardBacks", card.BackFaceId } : new[] { "cardBackImageUrl" };
-            return GameContentImage.Set(image, CardGameManager.Current, GetCardBackImageSprite(card), true, path);
+            var path = !string.IsNullOrEmpty(backFaceId)
+                ? new[] { "cardBacks", backFaceId } : new[] { "cardBackImageUrl" };
+            return GameContentImage.Set(image, CardGameManager.Current, GetCardBackImageSprite(backFaceId), true, path);
         }
 
         public RectTransform PlaceHolder
@@ -318,7 +317,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         private void RemoveImageSprite()
         {
-            SetCardBackImage(View, Value)?.ObserveApplied(null);
+            SetCardBackImage(View, Value.BackFaceId)?.ObserveApplied(null);
             if (!IsFacedown && !IsSpawned)
                 SetIsNameVisible(true);
         }

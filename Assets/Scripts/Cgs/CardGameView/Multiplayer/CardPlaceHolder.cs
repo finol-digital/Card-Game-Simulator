@@ -23,8 +23,9 @@ namespace Cgs.CardGameView.Multiplayer
         // matching the existing CardSpawnParams DTO; hence S1104 is not applicable.
 #pragma warning disable S1104
         public bool IsVisible;
-        public CgsNetString CardId;
         public bool IsFacedown;
+        // The card while faceup, but only the custom card back, if any, while facedown, to keep the card secret
+        public CgsNetString ArtId;
         public Vector2 Position;
         public float Rotation;
 #pragma warning restore S1104
@@ -35,8 +36,8 @@ namespace Cgs.CardGameView.Multiplayer
             if (!IsVisible)
                 return;
 
-            serializer.SerializeValue(ref CardId);
             serializer.SerializeValue(ref IsFacedown);
+            serializer.SerializeValue(ref ArtId);
             serializer.SerializeValue(ref Position);
             serializer.SerializeValue(ref Rotation);
         }
@@ -44,7 +45,7 @@ namespace Cgs.CardGameView.Multiplayer
         public bool Equals(CardPlaceHolderState other)
         {
             return IsVisible == other.IsVisible && IsFacedown == other.IsFacedown && Position == other.Position &&
-                   Mathf.Approximately(Rotation, other.Rotation) && CardId.Equals(other.CardId);
+                   Mathf.Approximately(Rotation, other.Rotation) && ArtId.Equals(other.ArtId);
         }
 
         public override bool Equals(object obj)
@@ -55,7 +56,7 @@ namespace Cgs.CardGameView.Multiplayer
         public override int GetHashCode()
         {
             // Equals tolerates small differences in the pose, so the pose cannot be part of the hash
-            return HashCode.Combine(IsVisible, IsFacedown, CardId.ToString());
+            return HashCode.Combine(IsVisible, IsFacedown, ArtId.ToString());
         }
     }
 
@@ -71,11 +72,18 @@ namespace Cgs.CardGameView.Multiplayer
 
         // The art is a child, so that it can be turned and snapped to the grid without affecting the zone's layout
         private Image _art;
+        private UnityCardGame _game;
+        // Null while facedown
         private UnityCard _card;
         private UnityCard _imageCard;
-        private bool _isFacedown;
+        private string _backFaceId;
 
         public bool UsesOrientedImage => true;
+
+        /// <summary>
+        /// Whether this shows art from the current game. A joining player may still be loading the host's game.
+        /// </summary>
+        public bool IsUpToDate => gameObject.activeSelf && _game == CardGameManager.Current;
 
         public static CardPlaceHolder Create(CardModel cardModel, CardZone cardZone)
         {
@@ -88,8 +96,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         public static CardPlaceHolder CreateRemote(CardZone playAreaCardZone)
         {
-            var cardSize = new Vector2(CardGameManager.Current.CardSize.X, CardGameManager.Current.CardSize.Y);
-            return Create("Remote (PlaceHolder)", playAreaCardZone.transform, CardGameManager.PixelsPerInch * cardSize);
+            return Create("Remote (PlaceHolder)", playAreaCardZone.transform, Vector2.zero);
         }
 
         private static CardPlaceHolder Create(string name, Transform parent, Vector2 size)
@@ -112,17 +119,20 @@ namespace Cgs.CardGameView.Multiplayer
 
         public void ShowRemote(CardPlaceHolderState state)
         {
-            if (!CardGameManager.Current.Cards.TryGetValue(state.CardId, out var card))
+            UnityCard card = null;
+            if (!state.IsFacedown && !CardGameManager.Current.Cards.TryGetValue(state.ArtId, out card))
             {
-                // A joining player may not have loaded the host's card game yet
                 gameObject.SetActive(false);
                 return;
             }
 
             gameObject.SetActive(true);
+            var cardSize = new Vector2(CardGameManager.Current.CardSize.X, CardGameManager.Current.CardSize.Y);
+            ((RectTransform)transform).sizeDelta = CardGameManager.PixelsPerInch * cardSize;
+            _art.rectTransform.sizeDelta = CardGameManager.PixelsPerInch * cardSize;
             transform.localPosition = state.Position;
             transform.localRotation = Quaternion.Euler(0, 0, state.Rotation);
-            ShowCard(card, state.IsFacedown);
+            ShowCard(card, card != null ? card.BackFaceId : state.ArtId);
         }
 
         protected void LateUpdate()
@@ -143,7 +153,7 @@ namespace Cgs.CardGameView.Multiplayer
                 FacePreference.Up => false,
                 _ => _cardModel.IsFacedown
             } && !_cardModel.Value.IsBackFaceCard;
-            ShowCard(_cardModel.Value, isFacedown);
+            ShowCard(isFacedown ? null : _cardModel.Value, _cardModel.Value.BackFaceId);
 
             var artTransform = _art.transform;
             artTransform.rotation = cardZone.DefaultCardRotation != 0
@@ -167,30 +177,36 @@ namespace Cgs.CardGameView.Multiplayer
             if (!transform.IsChildOf(playAreaTransform))
                 return;
 
+            // The back of a double-faced card is another card, so share only the ids of actual card backs
+            var backFaceId = _cardModel.Value.BackFaceId;
+            var sharedBackFaceId = !string.IsNullOrEmpty(backFaceId) &&
+                                   CardGameManager.Current.CardBackFaceImageSprites.ContainsKey(backFaceId)
+                ? backFaceId
+                : string.Empty;
             var artTransform = _art.transform;
             player.SharePlaceHolder(this, new CardPlaceHolderState
             {
                 IsVisible = true,
-                CardId = _cardModel.Id,
                 IsFacedown = isFacedown,
+                ArtId = isFacedown ? sharedBackFaceId : _cardModel.Id,
                 Position = playAreaTransform.InverseTransformPoint(artTransform.position),
                 Rotation = (Quaternion.Inverse(playAreaTransform.rotation) * artTransform.rotation).eulerAngles.z
             });
         }
 
-        private void ShowCard(UnityCard card, bool isFacedown)
+        private void ShowCard(UnityCard card, string backFaceId)
         {
-            if (_card == card && _isFacedown == isFacedown)
+            if (_game == CardGameManager.Current && _card == card && _backFaceId == backFaceId)
                 return;
 
             _card?.UnregisterDisplay(this, false);
+            _game = CardGameManager.Current;
             _card = card;
-            _isFacedown = isFacedown;
+            _backFaceId = backFaceId;
             // The card back shows until the card's own art has loaded
             SetImageCard(null);
             SetImageSprite(null);
-            if (!isFacedown)
-                card.RegisterDisplay(this);
+            card?.RegisterDisplay(this);
         }
 
         public void SetImageCard(UnityCard card)
@@ -203,12 +219,13 @@ namespace Cgs.CardGameView.Multiplayer
             if (_imageCard != null && imageSprite != null)
                 GameContentImage.Set(_art, _imageCard.Game, imageSprite, true, "cardImages", _imageCard.Id);
             else
-                CardModel.SetCardBackImage(_art, _card);
+                CardModel.SetCardBackImage(_art, _backFaceId);
         }
 
         protected void OnDisable()
         {
-            if (_cardModel != null && CgsNetManager.Instance != null && CgsNetManager.Instance.LocalPlayer != null)
+            // The card may already be destroyed, eg when stacked, but the other players must still stop seeing this
+            if (CgsNetManager.Instance != null && CgsNetManager.Instance.LocalPlayer != null)
                 CgsNetManager.Instance.LocalPlayer.StopSharingPlaceHolder(this);
         }
 

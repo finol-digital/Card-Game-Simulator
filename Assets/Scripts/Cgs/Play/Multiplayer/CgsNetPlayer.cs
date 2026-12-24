@@ -234,6 +234,15 @@ namespace Cgs.Play.Multiplayer
                 NetworkVariableWritePermission.Owner);
         }
 
+        protected void Update()
+        {
+            // A joining player may still be loading the host's game, and loading it resets the play area, so keep
+            // trying to show a placeholder that is held still
+            if (IsSpawned && !IsOwner && _placeHolder.Value.IsVisible &&
+                (_remotePlaceHolder == null || !_remotePlaceHolder.IsUpToDate))
+                ShowRemotePlaceHolder(_placeHolder.Value);
+        }
+
         #region StartGame
 
         public override void OnNetworkSpawn()
