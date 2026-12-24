@@ -162,6 +162,10 @@ namespace Cgs.CardGameView.Multiplayer
 
         public void OnDrop(Counter counter)
         {
+            // Counters at 0 show the logo instead of a number, so they stay separate
+            if (Value == 0 || counter.Value == 0)
+                return;
+
             counter.Value += Value;
             RequestDelete();
         }

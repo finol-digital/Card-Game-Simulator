@@ -439,6 +439,24 @@ namespace Tests.PlayMode
             Assert.IsTrue(target.ToDelete);
         }
 
+        [TestCase(0, 4)]
+        [TestCase(3, 0)]
+        [TestCase(0, 0)]
+        public void CounterDropDoesNotCombineWhenEitherValueIsZero(int sourceValue, int targetValue)
+        {
+            var source = RealPiece<Counter>("Counter", new Vector2(-200, 0));
+            var target = RealPiece<Counter>("Counter", Vector2.zero);
+            source.Value = sourceValue;
+            target.Value = targetValue;
+
+            target.OnDrop(source);
+
+            Assert.AreEqual(sourceValue, source.Value);
+            Assert.AreEqual(targetValue, target.Value);
+            Assert.IsFalse(source.ToDelete);
+            Assert.IsFalse(target.ToDelete);
+        }
+
         [Test]
         public void RealDiceZoneMembershipIgnoresVisualOverlap()
         {
