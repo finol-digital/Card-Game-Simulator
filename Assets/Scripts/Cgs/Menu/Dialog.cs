@@ -69,6 +69,7 @@ namespace Cgs.Menu
 
         private InputAction _submitAction;
         private InputAction _noAction;
+        private InputAction _alwaysAction;
         private InputAction _copyShareAction;
         private InputAction _cancelAction;
 
@@ -80,6 +81,7 @@ namespace Cgs.Menu
 
             _submitAction = InputSystem.actions.FindAction(Tags.PlayerSubmit);
             _noAction = InputSystem.actions.FindAction(Tags.SubMenuNo);
+            _alwaysAction = InputSystem.actions.FindAction(Tags.SubMenuAlways);
             _copyShareAction = InputSystem.actions.FindAction(Tags.SubMenuCopyShare);
             _cancelAction = InputSystem.actions.FindAction(Tags.PlayerCancel);
         }
@@ -110,6 +112,8 @@ namespace Cgs.Menu
             }
             else if (_noAction != null && _noAction.WasPressedThisFrame() && noButton.gameObject.activeInHierarchy)
                 noButton.onClick?.Invoke();
+            else if (_alwaysAction != null && _alwaysAction.WasPressedThisFrame() && IsAlwaysButtonVisible)
+                AlwaysButton.onClick?.Invoke();
             else if (_copyShareAction != null && _copyShareAction.WasPressedThisFrame())
                 CopyShare();
             else if (_cancelAction != null && _cancelAction.WasPressedThisFrame())
@@ -132,10 +136,11 @@ namespace Cgs.Menu
         /// <summary>Presses the displayed message's always button, as a player would, if it offers one.</summary>
         public void ChooseAlways()
         {
-            if (IsShowing && alwaysButton != null && alwaysButton.activeInHierarchy)
+            if (IsShowing && IsAlwaysButtonVisible)
                 AlwaysButton.onClick?.Invoke();
         }
 
+        private bool IsAlwaysButtonVisible => alwaysButton != null && alwaysButton.activeInHierarchy;
         private Button AlwaysButton => alwaysButton.GetComponentInChildren<Button>(true);
 
         /// <summary>Presses the displayed message's no button, or closes a message that has none.</summary>

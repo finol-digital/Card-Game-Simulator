@@ -67,6 +67,7 @@ namespace Cgs
 
         public const string SubMenuMenu = "SubMenu/Menu";
         public const string SubMenuNo = "SubMenu/No";
+        public const string SubMenuAlways = "SubMenu/Always";
         public const string SubMenuHost = "SubMenu/Host";
         public const string SubMenuCopyShare = "SubMenu/CopyShare";
         public const string SubMenuPaste = "SubMenu/Paste";

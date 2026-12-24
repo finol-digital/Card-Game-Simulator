@@ -122,7 +122,7 @@ namespace Cgs.CardGameView.Multiplayer
         public void OnChangeValue(int oldValue, int newValue)
         {
             _value = newValue;
-            if (newValue == DefaultValue)
+            if (newValue == 0)
             {
                 logoTransform.gameObject.SetActive(true);
                 valueText.gameObject.SetActive(false);
@@ -131,7 +131,7 @@ namespace Cgs.CardGameView.Multiplayer
             {
                 logoTransform.gameObject.SetActive(false);
                 valueText.gameObject.SetActive(true);
-                Cgs.Localization.LocalizedUiText.SetNumber(valueText, newValue);
+                LocalizedUiText.SetNumber(valueText, newValue);
             }
         }
 
