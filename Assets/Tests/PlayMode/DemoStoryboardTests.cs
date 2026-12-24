@@ -49,7 +49,11 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SelectBundledGames() => Run("games");
+        public IEnumerator BrowseToCustomGame()
+        {
+            yield return Run("games");
+            Assert.AreEqual("Arcmage", CardGameManager.Current.Name);
+        }
 
         [UnityTest]
         public IEnumerator DealAndDrag()

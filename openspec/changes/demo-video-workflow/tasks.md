@@ -66,7 +66,9 @@ Local Jekyll and Chrome checks covered two IDs, placeholders, keyboard activatio
 ## 7. Maintainer review changes
 
 - [x] 7.1 Load the default deck without the prompt, name the custom deck Deuces, show Arcmage while mentioning game creation and remove the version from the closing card. Cover the storyboard, saved game and package credits with tests.
-- [ ] 7.2 Record the revised cut on the hosted runner and review it.
+- [x] 7.2 Record the revised cut on the hosted runner and review it. Run 51250142105 recorded CGS 1.174.49.
+- [x] 7.3 Scroll to Arcmage in the game selection shot and cover it with tests.
+- [ ] 7.4 Record the new cut on the hosted runner and review it.
 
 ## Workflow follow-up
 

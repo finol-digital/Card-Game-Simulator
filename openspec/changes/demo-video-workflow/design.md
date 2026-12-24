@@ -53,7 +53,7 @@ Keep `tools/demo-video/storyboard.json` outside Assets. Define named shots with 
 | Final time | Shot | English caption |
 |---|---|---|
 | 0–4 s | Two players exchange cards at a populated table | Your games. Your rules. |
-| 4–9 s | Standard Playing Cards, Mahjong, Dominoes | Choose a game or bring your own. |
+| 4–9 s | Standard Playing Cards, Mahjong, Dominoes, Arcmage | Choose a game or bring your own. |
 | 9–18 s | Deal, open a hand and drag | Play just like you would at a real table. |
 | 18–29 s | Guest plays a card, host sees it and responds | Play together with friends. |
 | 29–39 s | Search, add 2s and save them as Deuces | Build your own decks. |

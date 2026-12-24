@@ -9,12 +9,13 @@
     {"id":"friends","frames":330,"caption":"Play together with friends.","clips":[["shared",0,330]]},
     {"id":"decks","frames":300,"caption":"Build your own decks.","clips":[["decks",0,300]]},
     {"id":"create","frames":240,"caption":"Create and share your own games.","clips":[["explore",0,120],["create",0,120]]},
-    {"id":"end","frames":240,"caption":"Play free at cgs.gg","clips":[["games",52,60],["table",150,90],["home",0,90]]}
+    {"id":"end","frames":240,"caption":"Play free at cgs.gg","clips":[["games",90,60],["table",150,90],["home",0,90]]}
   ],
   "captures": [
-    {"id":"games","steps":[
-      ["hold","menu",30,"menu"],["click","SelectPrevious",31,"mahjong"],
-      ["hold","menu",27,"menu"],["click","SelectPrevious",26,"dominoes"],["hold","menu",36,"menu"]
+    {"id":"games","game":"Arcmage@www.cardgamesimulator.com","browse":true,"steps":[
+      ["hold","menu",18,"menu"],["click","SelectPrevious",30,"mahjong"],
+      ["hold","menu",15,"menu"],["click","SelectPrevious",15,"dominoes"],
+      ["hold","menu",15,"menu"],["click","SelectPrevious",15,"arcmage"],["hold","menu",42,"menu"]
     ]},
     {"id":"table","steps":[
       ["click","StartGame",39,"dealer"],["click","Confirm",47,"dealt"],
