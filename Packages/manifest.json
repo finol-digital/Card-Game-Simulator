@@ -14,7 +14,7 @@
     "com.unity.multiplayer.tools": "2.2.13",
     "com.unity.netcode.gameobjects": "3.3.0",
     "com.unity.nuget.newtonsoft-json": "3.2.2",
-    "com.unity.pipeline": "1.0.1",
+    "com.unity.pipeline": "1.2.0",
     "com.unity.project-auditor": "2.0.0",
     "com.unity.project-auditor-rules": "3.2.0",
     "com.unity.render-pipelines.universal": "17.7.0",
