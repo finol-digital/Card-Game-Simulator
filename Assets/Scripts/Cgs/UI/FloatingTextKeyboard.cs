@@ -118,7 +118,7 @@ namespace Cgs.UI
         {
             _visible = false;
             _closing = false;
-            ActiveInputDevice.IsOnScreenKeyboardOpen = false;
+            ActiveInputDevice.DismissOnScreenKeyboard();
         }
 
         private void Release()

@@ -202,6 +202,38 @@ namespace Tests.PlayMode
                 "Button South / Button East / Button West / Button North / LB / RT / Start"));
         }
 
+        [TestCase(MouseButton.Left)]
+        [TestCase(MouseButton.Right)]
+        public void DeckTrackpadAndTouchscreenClicksKeepControllerPrompts(MouseButton button)
+        {
+            ActiveInputDevice.EnableSteamDeck();
+            InputSystem.QueueStateEvent(_mouse, new MouseState().WithButton(button));
+            InputSystem.Update();
+            Assert.IsTrue(ActiveInputDevice.UseGamepad);
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Space));
+            InputSystem.Update();
+            Assert.IsFalse(ActiveInputDevice.UseGamepad, "A physical keyboard must still select desktop prompts.");
+        }
+
+        [UnityTest]
+        public IEnumerator SubmitKeyArrivingAfterDismissalKeepsControllerPrompts()
+        {
+            ActiveInputDevice.EnableSteamDeck();
+            ActiveInputDevice.IsOnScreenKeyboardOpen = true;
+            ActiveInputDevice.DismissOnScreenKeyboard();
+            Assert.IsFalse(ActiveInputDevice.IsOnScreenKeyboardOpen);
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Enter));
+            InputSystem.Update();
+            Assert.IsTrue(ActiveInputDevice.UseGamepad);
+
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+            InputSystem.Update();
+            yield return new WaitForSecondsRealtime(0.6f);
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Enter));
+            InputSystem.Update();
+            Assert.IsFalse(ActiveInputDevice.UseGamepad, "Later typing must still select desktop prompts.");
+        }
+
         [TestCase(Key.F9, false)]
         [TestCase(Key.F10, false)]
         [TestCase(Key.F9, true)]

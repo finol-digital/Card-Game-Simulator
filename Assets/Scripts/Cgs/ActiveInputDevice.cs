@@ -19,7 +19,11 @@ namespace Cgs
         public static bool IsOnScreenKeyboardOpen { get; set; }
         public static string BindingGroup => UseGamepad ? "Gamepad" : "Keyboard&Mouse";
 
+        // Steam delivers the on-screen keyboard's final key and its dismissal separately, in either order.
+        private const float DismissedKeyGracePeriod = 0.5f;
+
         private static IDisposable _buttonListener;
+        private static float _ignoreKeysUntil;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
@@ -31,6 +35,7 @@ namespace Cgs
             Changed = null;
             IsSteamDeck = false;
             IsOnScreenKeyboardOpen = false;
+            _ignoreKeysUntil = 0f;
             UseGamepad = false;
         }
 
@@ -51,6 +56,14 @@ namespace Cgs
             SetGamepad(true);
         }
 
+        /// <summary>Closes the on-screen keyboard, still treating its last keys as controller input.</summary>
+        public static void DismissOnScreenKeyboard()
+        {
+            if (IsOnScreenKeyboardOpen)
+                _ignoreKeysUntil = Time.realtimeSinceStartup + DismissedKeyGracePeriod;
+            IsOnScreenKeyboardOpen = false;
+        }
+
         private static void OnButtonPress(InputControl control)
         {
             // The official Deck layout sends reserved keys for R4/L4. Treat them as
@@ -58,7 +71,11 @@ namespace Cgs
             if (control.device is Gamepad || IsSteamDeck && control.device is Keyboard keyboard
                 && (control == keyboard.f9Key || control == keyboard.f10Key))
                 SetGamepad(true);
-            else if (!IsOnScreenKeyboardOpen && (control.device is Keyboard || control.device is Mouse))
+            else if (control.device is Keyboard && !IsOnScreenKeyboardOpen
+                     && Time.realtimeSinceStartup >= _ignoreKeysUntil)
+                SetGamepad(false);
+            // The Deck's trackpads and touchscreen click as a mouse, so on a Deck only typing selects desktop prompts.
+            else if (control.device is Mouse && !IsOnScreenKeyboardOpen && !IsSteamDeck)
                 SetGamepad(false);
         }
 
