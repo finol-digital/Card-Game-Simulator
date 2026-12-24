@@ -21,7 +21,7 @@ TARGETS = {
     "type": {"2 of", "Deuces"},
     "hold": {"menu", "table", "deck", "cards", "tools"},
 }
-RESULTS = {"menu", "mahjong", "dominoes", "dealer", "dealt", "hand", "played",
+RESULTS = {"menu", "mahjong", "dominoes", "arcmage", "dealer", "dealt", "hand", "played",
            "loader", "results", "focused", "typed", "twos", "added", "two", "save",
            "naming", "named", "saved", "selected", "tools"}
 
@@ -43,7 +43,10 @@ def segment(item):
     game = item.get("game", "")
     if game and (game != CUSTOM_GAME or not (GAMES / game / "cgs.json").is_file()):
         raise ValueError(f"Unsupported or missing game: {game}")
-    return {"id": item["id"], "game": game, "steps": steps, "frames": count}
+    browse = item.get("browse", False)
+    if type(browse) is not bool or browse and not game:
+        raise ValueError("Browsing needs an added game")
+    return {"id": item["id"], "game": game, "browse": browse, "steps": steps, "frames": count}
 
 
 def check_shot(shot, lengths):

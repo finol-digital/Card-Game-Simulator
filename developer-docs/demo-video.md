@@ -112,7 +112,7 @@ Edit `tools/demo-video/storyboard.json` outside Unity. Each capture step gives t
 | Caption | Control or evidence |
 | --- | --- |
 | Your games. Your rules. | Two real LAN players move and flip a Standard Playing Card |
-| Choose a game or bring your own. | MainMenu.SelectPrevious cycles through Standard Playing Cards, Mahjong and Dominoes. GamesManagementMenu.Import supports additional games |
+| Choose a game or bring your own. | MainMenu.SelectPrevious cycles through Standard Playing Cards, Mahjong, Dominoes and Arcmage. GamesManagementMenu.Import supports additional games |
 | Play just like you would at a real table. | MainMenu.StartGame, HandDealer.Confirm, CardDrawer.ViewMore and a pointer drag |
 | Play together with friends. | Guest drop, flip and host response checked against both network object IDs |
 | Build your own decks. | SearchResults filters for 2s, DeckEditor adds two and DeckSaveMenu names the deck Deuces and saves it to the disposable profile |
@@ -123,7 +123,7 @@ The director turns on "always load" for the default deck before each capture, so
 
 ### Arcmage
 
-The two captures with a `game` add Arcmage to the disposable profile from `tools/demo-video/games`, so they need no download. It is not in CGS releases. The folder holds 36 cards by one artist, under CC BY-SA 4.0. See its [credits](../tools/demo-video/games/CREDITS.md) before changing the cards, and keep the Arcmage credit in the YouTube description.
+The three captures with a `game` add Arcmage to the disposable profile from `tools/demo-video/games`, so they need no download. `browse` leaves the default game selected, so the menu can scroll to Arcmage. It is not in CGS releases. The folder holds 36 cards by one artist, under CC BY-SA 4.0. See its [credits](../tools/demo-video/games/CREDITS.md) before changing the cards, and keep the Arcmage credit in the YouTube description.
 
 ### Music
 

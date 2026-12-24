@@ -33,6 +33,7 @@ namespace Cgs.Demo
         {
             public string id = "";
             public string game = "";
+            public bool browse = false;
             public Gesture[] steps = Array.Empty<Gesture>();
         }
 
@@ -75,7 +76,7 @@ namespace Cgs.Demo
             if (!string.IsNullOrEmpty(shot.game))
             {
                 Step(shot.id + " install " + shot.game);
-                if (!InstallGame(shot.game))
+                if (!InstallGame(shot.game, !shot.browse))
                     yield break;
                 while (!MenuReady())
                     yield return null;
@@ -135,7 +136,7 @@ namespace Cgs.Demo
         }
 
         /// <summary>Adds a game saved with the recording tools, so that the recording never waits for a download.</summary>
-        private bool InstallGame(string id)
+        private bool InstallGame(string id, bool select)
         {
 #if UNITY_EDITOR
             var games = Path.Combine(Application.dataPath, "../tools/demo-video/games");
@@ -158,7 +159,8 @@ namespace Cgs.Demo
             }
             CardGameManager.Instance.AllCardGames[id] = game;
             _gameCount++;
-            CardGameManager.Instance.Select(id);
+            // Selecting the current game again adds the new one to the menu for browsing.
+            CardGameManager.Instance.Select(select ? id : CardGameManager.Current.Id);
             return true;
         }
 
@@ -176,6 +178,7 @@ namespace Cgs.Demo
             "menu" => MenuReady(),
             "mahjong" => CardGameManager.Current.Id.StartsWith("Mahjong@", StringComparison.Ordinal),
             "dominoes" => CardGameManager.Current.Id.StartsWith("Dominoes@", StringComparison.Ordinal),
+            "arcmage" => CardGameManager.Current.Id == CustomGameId,
             "dealer" => FindAnyObjectByType<HandDealer>() != null,
             "dealt" => Table != null && Table.Drawer.HasCards,
             "hand" => FindDealtCard() != null,

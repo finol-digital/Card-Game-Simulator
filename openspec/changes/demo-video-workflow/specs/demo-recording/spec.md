@@ -72,11 +72,11 @@ The demo SHALL show captions on screen according to a storyboard data file. Edit
 - **THEN** the new caption text appears in the captured frames at the same point in the storyboard
 
 ### Requirement: Demo features bundled games and one openly licensed community game
-The storyboard SHALL use the games bundled with CGS, except when it mentions creating games, where it SHALL show Arcmage. Arcmage SHALL be recorded from credited files saved with the recording tools. The demo MUST NOT download game content while recording.
+The storyboard SHALL use the games bundled with CGS, except when it mentions bringing or creating games, where it SHALL show Arcmage. Arcmage SHALL be recorded from credited files saved with the recording tools. The demo MUST NOT download game content while recording.
 
 #### Scenario: Game showcase
 - **WHEN** the storyboard shows game selection
-- **THEN** only Standard Playing Cards, Mahjong, and Dominoes appear in the captured frames
+- **THEN** the captured frames scroll from Standard Playing Cards through Mahjong and Dominoes to Arcmage
 
 #### Scenario: Creating a game
 - **WHEN** the caption mentions creating and sharing games

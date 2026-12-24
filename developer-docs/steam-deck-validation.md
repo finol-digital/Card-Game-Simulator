@@ -1,5 +1,34 @@
 # Steam Deck validation (issue #581)
 
+## Compatibility rating
+
+The goal is Valve's top rating, **Verified**. As of December 24, 2026 CGS is **Playable**. That
+result is for build 22206856, tested in April 2026, before v1.168 shipped the first Deck fixes.
+It lists three failures; the default controls, text size, and performance passed.
+
+| Failure in Valve's report | Fix in CGS |
+| --- | --- |
+| Controller icons do not match the Deck | Deck button names in tooltips and help; trackpad and touchscreen clicks keep them |
+| Text entry does not open the keyboard | Steam's floating keyboard opens for each focused text field |
+| Native resolution not supported | 1280 × 800 is selected before the first frame |
+
+Ratings do not update with new builds. To have CGS tested again:
+
+1. Finish the hardware checks under [Validation](#validation) on the prerelease branch.
+2. Release that build to Steam's public branch, including the `SteamInput` directory.
+3. In Steamworks, open **Technical Tools → Steam Hardware Compatibility Review** on the app's
+   landing page. If it is not offered, submit a Steamworks support ticket asking for a new review.
+   Name the build, and say which of the three failures it fixes.
+4. Read the results on the partner site. They publish automatically after about a week, so reply
+   there or upload a fix and ask for another review before then if something fails.
+
+Valve's [checklist](https://partner.steamgames.com/doc/steamhardware/compat) has the criteria.
+Check the published result, including the tested build and date, with:
+
+```bash
+curl -s https://api.steamcmd.net/v1/info/1742850 | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['data']['1742850']['common']['steam_deck_compatibility'], indent=1))"
+```
+
 ## Integration
 
 `Cgs.Steam` is a desktop-only assembly using the pinned Steamworks.NET package.
@@ -25,9 +54,13 @@ Prompts default to a connected controller (or the detected Deck). Keyboard keys
 and mouse clicks switch to desktop prompts; controller buttons and deliberate
 stick movement restore controller prompts. Mouse motion, including trackpad or
 gyro input, does not change the prompt device. Keyboard events generated while
-Steam's floating keyboard is open also preserve controller prompts.
+Steam's floating keyboard is open, or within half a second of its dismissal, also
+preserve controller prompts.
+On a detected Steam Deck, mouse clicks never select desktop prompts: the trackpads
+and touchscreen click as a mouse, and Valve's review fails a game that then shows
+keyboard labels. Typing on a physical keyboard still does.
 On a detected Steam Deck, reserved F9/F10 navigation events restore controller
-prompts as well. Other keyboard keys and mouse clicks retain the behavior above.
+prompts as well.
 
 The floating keyboard watches the currently focused uGUI or TMP input field,
 including dynamically created fields. Read-only and disabled fields are ignored.
@@ -194,13 +227,15 @@ On a Steam-launched build on physical Deck hardware (native Linux and the Window
 build under Proton if both are distributed):
 
 1. Start with the built-in controls. Confirm controller button labels on the Main
-   Menu, other menus, card/deck actions, and play help. Move the trackpad and gyro;
-   prompts must remain controller prompts. Connect a keyboard/mouse, press a key
-   or click, then use the controller again; prompts should follow the active device.
+   Menu, other menus, card/deck actions, and play help. Move and click the trackpad,
+   tap the touchscreen, and move the gyro; prompts must remain controller prompts.
+   Connect a keyboard, press a key, then use the controller again; prompts should
+   follow the active device.
 2. Focus Player Name, Deck Name, Id, Set Code, Rank, and card search using both
    controller navigation and the trackpad. Confirm the keyboard opens without
    Steam+X, the field remains visible, and typing edits the correct field.
-3. Dismiss with Enter and with the keyboard close button. Confirm it stays closed,
+3. Dismiss with Enter and with the keyboard close button. Confirm prompts remain
+   controller prompts, and that the keyboard stays closed,
    can reopen on reactivation, and does not reopen during navigation away. Switch
    directly between fields and close their containing menu. Also check multiline
    text, validation, selection replacement, and non-ASCII text entry.

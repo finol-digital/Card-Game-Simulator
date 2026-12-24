@@ -39,11 +39,17 @@ class StoryboardTests(unittest.TestCase):
 
     def test_only_the_saved_custom_game(self):
         games = {item["id"]: item["game"] for item in load()["captures"]}
-        self.assertEqual({key for key, game in games.items() if game}, {"explore", "create"})
+        self.assertEqual({key for key, game in games.items() if game}, {"games", "explore", "create"})
+        self.assertEqual([item["id"] for item in load()["captures"] if item["browse"]], ["games"])
         for game in ("Arcmage@example.com", "../music"):
             self.board["captures"][3]["game"] = game
             with self.assertRaisesRegex(ValueError, "game"):
                 self.read_edit()
+
+    def test_browsing_needs_a_game(self):
+        self.board["captures"][3].update(game="", browse=True)
+        with self.assertRaisesRegex(ValueError, "Browsing"):
+            self.read_edit()
 
     def test_saved_game_is_complete_and_offline(self):
         root = GAMES / CUSTOM_GAME

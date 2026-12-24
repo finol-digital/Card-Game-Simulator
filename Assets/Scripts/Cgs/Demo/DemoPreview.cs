@@ -55,7 +55,10 @@ namespace Cgs.Demo
             {
                 action = (string)step[0], target = (string)step[1], frames = (int)step[2], expect = (string)step[3]
             });
-            return Newtonsoft.Json.JsonConvert.SerializeObject(new { id, game = (string)shot["game"] ?? "", steps });
+            return Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                id, game = (string)shot["game"] ?? "", browse = (bool?)shot["browse"] ?? false, steps
+            });
         }
 
         public static void Start(string id)
