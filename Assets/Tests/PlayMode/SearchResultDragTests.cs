@@ -60,6 +60,10 @@ namespace Tests.PlayMode
             viewerObject.SetActive(false);
             var viewer = viewerObject.AddComponent<CardViewer>();
             SetField(viewer, "preview", Child("Preview", viewerObject.transform).AddComponent<CanvasGroup>());
+            // Tooltips left by earlier tests ask the viewer whether it is zoomed
+            var zoomPanel = Child("Zoom panel", viewerObject.transform);
+            zoomPanel.SetActive(false);
+            SetField(viewer, "zoomPanel", zoomPanel.transform);
             typeof(CardViewer).GetField("_instance", PrivateStatic).SetValue(null, viewer);
 
             _results = (RectTransform)Child("Search results").transform;
@@ -116,6 +120,52 @@ namespace Tests.PlayMode
             Assert.IsFalse(source.ToDelete);
             Assert.IsTrue(clone != null);
             Assert.AreSame(zone.transform, clone.transform.parent);
+        }
+
+        [UnityTest]
+        public IEnumerator PlaceHolderShowsSemiTransparentCardArtWhereTheCardWillLand()
+        {
+            var texture = new Texture2D(2, 3);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, 2, 3), Vector2.zero);
+            var cardModel = CreateCardModel(_results);
+            cardModel.Value.ImageSprite = sprite;
+            var zone = Child("Area zone");
+            zone.transform.localScale = 2 * Vector3.one;
+            zone.AddComponent<NetworkObject>().AutoObjectParentSync = false;
+            var cardZone = zone.AddComponent<CardZone>();
+            cardZone.Type = CardZoneType.Area;
+            _game.PlayMatGridCellSize = new Float2(1, 1);
+            yield return null;
+
+            cardModel.transform.rotation = Quaternion.Euler(0, 0, 90);
+            cardModel.PlaceHolderCardZone = cardZone;
+            cardModel.PlaceHolder.localPosition = new Vector2(1.4f, -0.6f) * CardGameManager.PixelsPerInch;
+            yield return null;
+
+            var art = cardModel.PlaceHolder.GetComponentInChildren<Image>();
+            Assert.AreSame(sprite, art.sprite);
+            Assert.AreEqual(CardPlaceHolder.Opacity, art.color.a);
+            Assert.IsFalse(art.raycastTarget, "The placeholder must not block drops");
+            var artPosition = (Vector2)zone.transform.InverseTransformPoint(art.transform.position);
+            Assert.Less(Vector2.Distance(new Vector2(1, -1) * CardGameManager.PixelsPerInch, artPosition), 0.1f,
+                "The art shows where the card will snap to the grid");
+            Assert.Less(Quaternion.Angle(cardModel.transform.rotation, art.transform.rotation), 0.1f);
+            Assert.Less(Vector3.Distance(zone.transform.lossyScale, art.transform.lossyScale), 0.01f);
+
+            cardModel.IsFacedown = true;
+            yield return null;
+            Assert.AreNotSame(sprite, art.sprite, "A facedown card must not reveal its face");
+
+            cardModel.IsFacedown = false;
+            cardZone.DefaultFace = FacePreference.Down;
+            yield return null;
+            Assert.AreNotSame(sprite, art.sprite, "A zone that turns cards facedown must not reveal their faces");
+
+            var placeHolder = cardModel.PlaceHolder;
+            cardModel.PlaceHolderCardZone = null;
+            Assert.IsFalse(placeHolder.gameObject.activeSelf);
+            yield return null;
+            Assert.IsTrue(placeHolder == null);
         }
 
         [UnityTest]

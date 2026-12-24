@@ -131,17 +131,23 @@ namespace Cgs.CardGameView.Multiplayer
         private bool _isCardShared;
         private NetworkVariable<bool> _isCardSharedNetworkVariable;
 
-        private Sprite CardBackImageSprite
+        private Sprite CardBackImageSprite => GetCardBackImageSprite(Value);
+
+        private static Sprite GetCardBackImageSprite(UnityCard card)
         {
-            get
-            {
-                var backFaceId = Value.BackFaceId;
-                if (!string.IsNullOrEmpty(backFaceId) &&
-                    CardGameManager.Current.CardBackFaceImageSprites.TryGetValue(backFaceId,
-                        out var backFaceImageSprite))
-                    return backFaceImageSprite;
-                return CardGameManager.Current.CardBackImageSprite;
-            }
+            var backFaceId = card.BackFaceId;
+            if (!string.IsNullOrEmpty(backFaceId) &&
+                CardGameManager.Current.CardBackFaceImageSprites.TryGetValue(backFaceId,
+                    out var backFaceImageSprite))
+                return backFaceImageSprite;
+            return CardGameManager.Current.CardBackImageSprite;
+        }
+
+        internal static GameContentImage SetCardBackImage(Image image, UnityCard card)
+        {
+            var path = !string.IsNullOrEmpty(card.BackFaceId)
+                ? new[] { "cardBacks", card.BackFaceId } : new[] { "cardBackImageUrl" };
+            return GameContentImage.Set(image, CardGameManager.Current, GetCardBackImageSprite(card), true, path);
         }
 
         public RectTransform PlaceHolder
@@ -151,6 +157,8 @@ namespace Cgs.CardGameView.Multiplayer
             {
                 if (_placeHolder != null)
                 {
+                    // Destroy waits until the end of the frame, so stop showing the placeholder now
+                    _placeHolder.gameObject.SetActive(false);
                     _placeHolder.SetParent(null);
                     Destroy(_placeHolder.gameObject);
                 }
@@ -182,11 +190,7 @@ namespace Cgs.CardGameView.Multiplayer
                     return;
                 }
 
-                var placeholder = new GameObject(gameObject.name + "(PlaceHolder)", typeof(RectTransform));
-                PlaceHolder = (RectTransform)placeholder.transform;
-                PlaceHolder.SetParent(_placeHolderCardZone.transform);
-                PlaceHolder.sizeDelta = ((RectTransform)transform).sizeDelta;
-                PlaceHolder.localPosition = Vector2.zero;
+                PlaceHolder = (RectTransform)CardPlaceHolder.Create(this, _placeHolderCardZone).transform;
             }
         }
 
@@ -314,9 +318,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         private void RemoveImageSprite()
         {
-            var path = !string.IsNullOrEmpty(Value.BackFaceId)
-                ? new[] { "cardBacks", Value.BackFaceId } : new[] { "cardBackImageUrl" };
-            GameContentImage.Set(View, CardGameManager.Current, CardBackImageSprite, true, path)?.ObserveApplied(null);
+            SetCardBackImage(View, Value)?.ObserveApplied(null);
             if (!IsFacedown && !IsSpawned)
                 SetIsNameVisible(true);
         }
@@ -884,6 +886,9 @@ namespace Cgs.CardGameView.Multiplayer
             rectTransform.localScale = Vector3.one;
 
             CreateDrag(CurrentPointerEventData, gameObject, transform, Value, IsFacedown, IsCardShared, PlaceHolderCardZone);
+            // The new card has its own placeholder, while this card may wait for the server to delete it
+            if (PlaceHolder != null)
+                PlaceHolder.gameObject.SetActive(false);
 
             if (IsSpawned)
                 DeleteServerRpc();

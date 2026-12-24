@@ -16,8 +16,10 @@ using NUnit.Framework;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 #if !UNITY_WEBGL
@@ -257,6 +259,119 @@ namespace Tests.PlayMode
             Assert.AreEqual(handCount - 1, player.HandCards[0].Count, "The hand no longer has the card");
             Assert.AreEqual(handCount - 1, controller.Drawer.GetComponentsInChildren<CardModel>().Length,
                 "The drawer no longer shows the card");
+        }
+
+        [UnityTest]
+        public IEnumerator OtherPlayersSeeThePlaceHolderOfADraggedCard()
+        {
+            yield return OpenSoloTable();
+            yield return DealStartingHand(() => { });
+            for (var frame = 0; frame < TimeoutFrames && !IsHosting; frame++)
+            {
+                AnswerStartPrompts();
+                yield return null;
+            }
+
+            Assert.IsTrue(IsHosting, "The solo table is hosted");
+            yield return JoinAsAnotherPlayer();
+
+            var controller = PlayController.Instance;
+            var handCard = controller.Drawer.GetComponentsInChildren<CardModel>().First();
+            handCard.PlaceHolderCardZone = handCard.ParentCardZone;
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsNull(FindRemotePlaceHolder(), "A placeholder in the hand stays private");
+
+            // The joined player runs in this process, so the replica of the host's player shows on this play area
+            handCard.PlaceHolderCardZone = controller.PlayAreaCardZone;
+            handCard.PlaceHolder.localPosition = new Vector2(120, -80);
+            for (var frame = 0; frame < TimeoutFrames && FindRemotePlaceHolder() == null; frame++)
+                yield return null;
+            var remote = FindRemotePlaceHolder();
+            Assert.IsNotNull(remote, "The other player sees the placeholder");
+            AssertSameArt(handCard.PlaceHolder, remote);
+
+            handCard.PlaceHolder.localPosition = new Vector2(-300, 200);
+            yield return new WaitForSeconds(0.5f);
+            AssertSameArt(handCard.PlaceHolder, remote);
+
+            handCard.IsFacedown = true;
+            yield return new WaitForSeconds(0.5f);
+            AssertSameArt(handCard.PlaceHolder, remote);
+
+            handCard.PlaceHolderCardZone = null;
+            for (var frame = 0; frame < TimeoutFrames && remote != null; frame++)
+                yield return null;
+            Assert.IsTrue(remote == null, "The placeholder goes away for the other player too");
+        }
+
+        [UnityTest]
+        public IEnumerator OtherPlayersSeeThePlaceHolderUntilATableCardIsDropped()
+        {
+            yield return OpenSoloTable();
+            yield return DealStartingHand(() => { });
+            for (var frame = 0; frame < TimeoutFrames && !IsHosting; frame++)
+            {
+                AnswerStartPrompts();
+                yield return null;
+            }
+
+            Assert.IsTrue(IsHosting, "The solo table is hosted");
+            yield return JoinAsAnotherPlayer();
+
+            var controller = PlayController.Instance;
+            var cardId = controller.CurrentDeckStack.Cards[0].Id;
+            CgsNetManager.Instance.LocalPlayer.RequestNewCard(cardId, new Vector2(-100, 150), Quaternion.identity, false,
+                false);
+            yield return new WaitForSeconds(0.5f);
+            var tableCard = TableCards(controller).Single(cardModel => cardModel.Id == cardId);
+
+            var eventData = new PointerEventData(EventSystem.current)
+            {
+                pointerId = 0, position = tableCard.transform.position
+            };
+            tableCard.OnPointerDown(eventData);
+            tableCard.OnBeginDrag(eventData);
+            var dragged = CardModel.GetPointerDrag(eventData);
+            Assert.AreNotSame(tableCard, dragged, "The dragged card replaces the table card");
+            eventData.position += new Vector2(80, 40);
+            dragged.OnDrag(eventData);
+            // The table ends a drag whose pointer is not pressed after half a second, so this must not wait any longer
+            for (var frame = 0; frame < TimeoutFrames && FindRemotePlaceHolder() == null; frame++)
+                yield return null;
+            var remote = FindRemotePlaceHolder();
+            Assert.IsNotNull(remote, "The other player sees the placeholder");
+            Assert.AreEqual(2, Object.FindObjectsByType<CardPlaceHolder>().Length,
+                "Each player has one placeholder for the card");
+            AssertSameArt(dragged.PlaceHolder, remote);
+            var landing = remote.transform.position;
+            dragged.OnEndDrag(eventData);
+            for (var frame = 0; frame < TimeoutFrames && remote != null; frame++)
+                yield return null;
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsEmpty(Object.FindObjectsByType<CardPlaceHolder>(), "No placeholder is left after the drop");
+            var dropped = TableCards(controller).Single(cardModel => cardModel.Id == cardId);
+            Assert.Less(Vector2.Distance(landing, dropped.transform.position), 1f,
+                "The card lands where the placeholder was");
+        }
+
+        // The joined player's copies of the cards are on the same play area
+        private static IEnumerable<CardModel> TableCards(PlayController controller) =>
+            controller.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
+                .Where(cardModel => cardModel.transform.parent == controller.PlayAreaCardZone.transform &&
+                                    cardModel.NetworkManager == CgsNetManager.Instance);
+
+        private static CardPlaceHolder FindRemotePlaceHolder() =>
+            Object.FindObjectsByType<CardPlaceHolder>()
+                .FirstOrDefault(placeHolder => placeHolder.name.StartsWith("Remote"));
+
+        private static void AssertSameArt(RectTransform local, CardPlaceHolder remote)
+        {
+            var localArt = local.GetComponentInChildren<Image>();
+            var remoteArt = remote.GetComponentInChildren<Image>();
+            Assert.Less(Vector2.Distance(localArt.transform.position, remoteArt.transform.position), 1f);
+            Assert.Less(Quaternion.Angle(localArt.transform.rotation, remoteArt.transform.rotation), 1f);
+            Assert.AreSame(localArt.sprite, remoteArt.sprite);
+            Assert.AreEqual(CardPlaceHolder.Opacity, remoteArt.color.a);
         }
 
         private static Dictionary<CgsNetPlayable, (string Description, Vector2 Position)> Snapshot(

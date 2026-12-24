@@ -811,7 +811,11 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected Vector2 CalculateGridPosition()
         {
-            var currentPosition = transform.localPosition;
+            return CalculateGridPosition(transform.localPosition);
+        }
+
+        internal static Vector2 CalculateGridPosition(Vector2 currentPosition)
+        {
             if (CardGameManager.Current.PlayMatGridCellSize.X <= 0 ||
                 CardGameManager.Current.PlayMatGridCellSize.Y <= 0)
                 return currentPosition;
