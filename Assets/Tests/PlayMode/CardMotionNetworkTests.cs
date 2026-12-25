@@ -19,6 +19,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 #if !UNITY_WEBGL
@@ -94,14 +95,24 @@ namespace Tests.PlayMode
             yield return WaitForHostedTable();
             yield return new WaitForSeconds(1);
             yield return WaitForCards();
-            var isReplayed = false;
-            var frameEnd = new GameObject("Frame End").AddComponent<FrameEnd>();
-            frameEnd.Check = () => isReplayed |= CardFlight.Active.Count > 0;
+            var isAnySeen = WatchFlights(_ => true);
             yield return JoinAsAnotherPlayer();
             yield return WaitUntil(() => Replica<CardStack>(Controller.CurrentDeckStack) != null, "The deck is shared");
             yield return new WaitForSeconds(CardArrivals.OthersWaitSeconds + 0.5f);
-            Object.Destroy(frameEnd.gameObject);
-            Assert.IsFalse(isReplayed, "Joining does not replay what happened before");
+            Assert.IsFalse(isAnySeen(), "Joining does not replay what happened before");
+        }
+
+        // Checks every frame, since a flight can be over before a later check. Call the result to stop watching.
+        private static Func<bool> WatchFlights(Func<CardFlight, bool> isWatched)
+        {
+            var isAnySeen = false;
+            var frameEnd = new GameObject("Frame End").AddComponent<FrameEnd>();
+            frameEnd.Check = () => isAnySeen |= CardFlight.Active.Any(isWatched);
+            return () =>
+            {
+                Object.Destroy(frameEnd.gameObject);
+                return isAnySeen;
+            };
         }
 
         private static IEnumerator WaitForCards()
@@ -232,11 +243,12 @@ namespace Tests.PlayMode
 
             // It is gone now, so the other card is not played either
             var other = new StackCardPlay { Index = 1, CardId = deck.Cards[1].Id, Position = new Vector2(0, 300) };
+            var isAnySeen = WatchFlights(_ => true);
             request.Invoke(joined, new object[] { source, new[] { other, play } });
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(CardArrivals.OthersWaitSeconds + 0.5f);
             CollectionAssert.AreEqual(expected, deck.Cards.Select(card => card.Id));
             Assert.AreEqual(4, HostCards(Controller.PlayAreaCardZone).Count);
-            Assert.IsEmpty(CardFlight.Active, "Nothing moves if the server refuses");
+            Assert.IsFalse(isAnySeen(), "Nothing moves if the server refuses");
             Object.Destroy(prefab.gameObject);
         }
 
@@ -269,16 +281,21 @@ namespace Tests.PlayMode
             Controller.Drawer.SelectTab(0);
             yield return new WaitForSeconds(0.5f);
             var handCard = HandCards[0];
+            var movedId = handCard.Id;
+            var counts = Host.HandCards.Select(hand => hand.Count).ToList();
             eventData = BeginDrag(handCard, Vector2.zero);
             yield return DragTo(eventData, Controller.PlayAreaCardZone.transform.position);
             Assert.IsNotNull(CardModel.GetPointerDrag(eventData));
-            yield return DragTo(eventData, slot);
+            var isAnnounced = WatchFlights(IsToHand);
+            var tab = Controller.Drawer.GetComponentsInChildren<Toggle>().Single(toggle =>
+                toggle.TryGetComponent<CardDropArea>(out var area) && area.Index == 1);
+            yield return DragTo(eventData, tab.transform.position);
             Drop(eventData);
-            for (var time = 0f; time < 1; time += Time.deltaTime)
-            {
-                Assert.IsFalse(CardFlight.Active.Any(IsToHand), "Nothing is announced");
-                yield return null;
-            }
+            yield return WaitUntil(() => Host.HandCards[1].Count == counts[1] + 1, "The card is in the other hand");
+            Assert.AreEqual(movedId, Host.HandCards[1][^1].Id);
+            Assert.AreEqual(counts[0] - 1, Host.HandCards[0].Count);
+            yield return new WaitForSeconds(1);
+            Assert.IsFalse(isAnnounced(), "Nothing is announced");
         }
 
         [UnityTest]
@@ -392,6 +409,7 @@ namespace Tests.PlayMode
             Assert.AreEqual(1, CardFlight.Active.Count);
             yield return WaitForCards();
             Assert.IsFalse(card.IsArriving);
+            Assert.AreEqual(1f, card.GetComponent<CanvasGroup>().alpha, "The card is fully visible again");
 
             // The replacement of a dropped card never comes, and then it does
             var late = new CardOperation(77, 3);
@@ -556,9 +574,9 @@ namespace Tests.PlayMode
             var final = requested + new Vector2(0, 200);
             deck.Position = final;
             yield return WaitUntil(() => replica.Position == final, "The new position arrives");
-            yield return new WaitForSecondsRealtime(1.5f);
-            Assert.Less(Vector2.Distance(final, replica.transform.localPosition), 1f);
-            Assert.Less(Vector2.Distance(final, deck.transform.localPosition), 1f);
+            yield return WaitUntil(() => Vector2.Distance(final, replica.transform.localPosition) < 1f &&
+                                         Vector2.Distance(final, deck.transform.localPosition) < 1f,
+                "Both players see it in the same place");
         }
 
         [UnityTest]
