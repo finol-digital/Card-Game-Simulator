@@ -19,6 +19,10 @@ When a card moves from one visible container to another without being carried th
 - **WHEN** a player accepts playing cards from their deck at the start of a game
 - **THEN** each card moves from the deck to its table position
 
+#### Scenario: Several starting cards from one deck
+- **WHEN** a client that is not the host accepts playing several cards from the same deck
+- **THEN** every one of them moves to its table position and leaves the deck
+
 #### Scenario: Hand is closed or scrolled
 - **WHEN** a card moves to a hand slot that is not visible
 - **THEN** the card moves to that hand's tab
