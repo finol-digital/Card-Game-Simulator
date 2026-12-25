@@ -1,0 +1,34 @@
+# Keep Cards Visually Continuous When They Move
+
+## Why
+
+Cards often "teleport": they vanish from one place and appear in another with no movement in between. Dealing from the deck makes cards pop into the hand, and dropping a card on the hand's handle, buttons or empty space makes it jump to the far left. Players lose track of which card went where, and in multiplayer they often cannot tell that another player moved a card at all. Issue #184 asks for this animation.
+
+## What Changes
+
+- Dropping a card anywhere on a hand or an open stack viewer shows a placeholder in the slot that will take it, and the card moves there.
+  - Over the card row, including its empty space, the slot is the one nearest the pointer. Over the handle, buttons and frame, it stays the leftmost slot.
+- Cards that are dealt, drawn, moved with the Move menu, or played at the start of a game fly from their source to their destination.
+- Cards that join a stack, are captured by a zone, or snap to the grid move and turn into place instead of jumping.
+- The other cards in a hand, row or stack viewer slide to their new slots. Hands and stack viewers keep their existing cards when their contents change, rather than recreating all of them.
+- In multiplayer, a dropped card stays visible until the server's copy replaces it, and all players see where moved cards came from and went. Cards going to or from another player's hand fly to or from that player's side of the table.
+- Cards that are not public stay secret: only their back is shown, and their identity is not sent.
+- Movement takes a fixed, short time at any distance, replacing the fixed speed that is slow on large screens.
+- Fix dropping a table card on a hand tab, which appears to add the card to that hand and also return it to the table (to be confirmed by a test first).
+
+## Capabilities
+
+### New Capabilities
+- `card-movement-animation`: How cards visibly move between containers, including timing, interruption, stacking, snapping, sliding neighbors, multiplayer visibility and secrecy.
+- `card-drop-preview`: Where a card dropped on a hand, hand tab or stack viewer lands, and the placeholder that shows it.
+
+### Modified Capabilities
+- `card-zone-capture`: The capture movement now also turns the card to its final rotation and has a fixed duration.
+
+## Impact
+
+- `Assets/Scripts/Cgs/CardGameView/Multiplayer/` — new `CardFlight`; changes to `CardModel`, `CardPlaceHolder`, `CardStack`, `CardZone` and `CgsNetPlayable`.
+- `Assets/Scripts/Cgs/CardGameView/` — `CardDropArea`, `Viewer/StackViewer`.
+- `Assets/Scripts/Cgs/Play/` — `PlayController`, `MoveMenu`, `Drawer/CardDrawer`, `Drawer/DrawerViewer`, `Multiplayer/CgsNetPlayer`.
+- Multiplayer: new and changed RPC signatures, so all players at a table need the same CGS version. No NetworkVariable or saved-data changes.
+- The demo video's timing may need adjusting, since it waits for dealt cards.
