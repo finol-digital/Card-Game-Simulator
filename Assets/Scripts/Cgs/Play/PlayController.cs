@@ -231,11 +231,12 @@ namespace Cgs.Play
 
         public IEnumerable<CardZone> AllCardZones => playAreaCardZone.GetComponentsInChildren<CardZone>();
 
+        // Placeholders look for card zones and stacks every frame, so reuse the lists
         private readonly List<CardZone> _cardZones = new();
+        private readonly List<CardStack> _cardStacks = new();
 
         public CardZone FindCardZoneAt(Vector2 worldPosition)
         {
-            // Placeholders look for a card zone every frame, so reuse the list
             playAreaCardZone.GetComponentsInChildren(_cardZones);
             foreach (var cardZone in _cardZones)
             {
@@ -808,7 +809,8 @@ namespace Cgs.Play
         /// </summary>
         internal CardStack FindOverlappingStack(Vector2 position, Quaternion rotation)
         {
-            foreach (var existingStack in AllCardStacks)
+            playAreaCardZone.GetComponentsInChildren(_cardStacks);
+            foreach (var existingStack in _cardStacks)
                 if (!existingStack.ToDelete && existingStack.transform.parent == playAreaCardZone.transform &&
                     existingStack.Cards.Count > 0 && OverlapsStack(existingStack, position, rotation))
                     return existingStack;
