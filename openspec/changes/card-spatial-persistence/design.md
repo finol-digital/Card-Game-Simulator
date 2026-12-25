@@ -82,7 +82,7 @@ The tab of the shown hand behaves as a pinned drop area. Another tab adds the ca
 A card consumed by a stack flies from its last pose to the pose where it stacks, which is the one `CardPlaceHolder.LandOnStack` already previews; that calculation is shared. The stack's cards, count and top card update immediately, under the arriving flight. For 10, one flight showing the target's top card, or its back, stands for the whole target. For 12, a flight goes from the requested position to the merged stack.
 
 ### 7. Snapping and synced positions (11, 19)
-`CgsNetPlayable` gets an `ApplyPosition` hook, matching `ApplyRotation`: the logical `Position` changes immediately while the transform tweens. It is instant before `Start`, while held locally, for the owner's echoed drag updates, and for children of rows, which their layout positions. Remote drag updates retarget a short tween (`0.1s`).
+`CgsNetPlayable` gets an `ApplyPosition` hook, matching `ApplyRotation`: the logical `Position` changes immediately while the transform tweens. It is instant before `Start`, while held locally, for the owner's echoed drag updates (for up to a second, the owner ignores positions that it has already moved on from), and for children of rows, which their layout positions. Remote drag updates retarget a short tween (`0.1s`).
 
 Code that needs the settled place must not read a tweening transform. `SnapToGrid`, `MoveCardToServer`, `FindAutoStackTarget`, `SeedLocalState` and stack overlap checks use the logical target while a tween is active. Dropping and grabbing stop the tween.
 
@@ -102,7 +102,7 @@ A `CardRowSlide` component on rows implements `ILayoutGroup` and is ordered afte
 An unrelated change that arrives between an acceptance and its list update can briefly show the moved card again. The list update that follows removes it.
 
 ### 10. Multiplayer: every mutation path announces its motion (1, 5–10, 16–18)
-A `CardMotion` has an actor client id, an operation id, and one or more cards, each with a source, a destination and what to show. Endpoints are a play-area pose, a network object, or a player's hand. The server sends it to every client.
+A `CardMotion` describes one card: a source, a destination, what to show, a delay, and the id of the operation that created a card at the destination, if any. Endpoints are a play-area pose or the actor's hand. The server sends an array of them to every client, on the actor's player object, which identifies the actor.
 
 The paths do not all pass through one server call, so each states who announces it:
 

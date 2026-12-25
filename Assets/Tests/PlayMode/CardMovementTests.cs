@@ -19,6 +19,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 #if !UNITY_WEBGL
@@ -473,6 +474,32 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ALayoutRebuildDuringASlideContinuesFromWhereTheCardsAre()
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            yield return new WaitForSeconds(1);
+
+            var card = HandCards.First();
+            var row = (RectTransform)card.ParentCardZone.transform;
+            var start = card.transform.position.x;
+            Controller.DealHand(1);
+            yield return WaitUntil(() => card.transform.position.x > start + 5, "The cards slide");
+            var middle = card.transform.position.x;
+            for (var i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+                Assert.AreEqual(middle, card.transform.position.x, 1f, "The card stays where it is drawn");
+            }
+
+            yield return new WaitForSeconds(0.5f);
+            var end = card.transform.position.x;
+            Assert.Greater(end, middle + 1, "It then slides on");
+            LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+            Assert.AreEqual(end, card.transform.position.x, 0.1f);
+        }
+
+        [UnityTest]
         public IEnumerator ACardHeldStillOverAHandKeepsItsSlotWhileTheOthersSlide()
         {
             yield return OpenSoloTable();
@@ -547,6 +574,10 @@ namespace Tests.PlayMode
             Assert.AreSame(placeHolder.transform, row.transform.GetChild(3));
             row.SyncCards(new[] { a, a, b }, Create);
             Assert.AreSame(models[1], row.transform.GetChild(2).GetComponent<CardModel>());
+            // Nothing to do
+            var children = row.transform.Cast<Transform>().ToList();
+            row.SyncCards(new[] { a, a, b }, Create);
+            CollectionAssert.AreEqual(children, row.transform.Cast<Transform>());
             yield return null;
             Assert.IsTrue(models[0] == null && models[3] == null, "Cards that left are destroyed");
         }

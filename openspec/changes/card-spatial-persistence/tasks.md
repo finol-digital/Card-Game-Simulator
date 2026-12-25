@@ -26,17 +26,17 @@
 
 - [x] 4.1 Add `CardRowSlide` and use final positions when choosing slots
 - [x] 4.2 Reconcile `CardDrawer.RebuildHand` and `StackViewer.Sync`, holding list changes while a move is pending
-- [ ] 4.3 Tests: sliding, rebuilds during a slide, stable slot choice, duplicates, accepted and rejected moves with the result and list in both orders, an unrelated change in between, an unchanged id sequence, placeholder kept during an update
+- [x] 4.3 Tests: sliding, rebuilds during a slide, stable slot choice, duplicates, accepted and rejected moves with the result and list in both orders, an unrelated change in between, an unchanged id sequence, placeholder kept during an update
 
 ## 5. Multiplayer (16–19)
 
 - [x] 5.1 Add the operation id to spawned cards and the registry that pairs it with motions and stand-ins
-- [ ] 5.2 Keep a stand-in for dropped cards until the replacement is ready, with a timeout and cleanup
-- [ ] 5.3 Add `CardMotion` and announce it from every path in the design's table, including `MoveTableCardServerRpc`, `PlayStackCardsServerRpc` and `AnnounceMotionServerRpc`
-- [ ] 5.4 Keep provenance across drag clones and announce cards taken from the table into a hand
-- [ ] 5.5 Add each player's side of the table as an endpoint
-- [ ] 5.6 Smooth other players' position updates
-- [ ] 5.7 Tests: each path in the table for a second player, a remote client playing several starting cards from one stack, payload secrecy, both arrival orders and the host, timeout, disconnect, restart, late arrival, rejected moves, invalid announcements, fast and overlapping drags, hand to hand, four seats with a turned view, no replay on join
+- [x] 5.2 Keep a stand-in for dropped cards until the replacement is ready, with a timeout and cleanup
+- [x] 5.3 Add `CardMotion` and announce it from every path in the design's table, including `MoveTableCardServerRpc`, `PlayStackCardsServerRpc` and `AnnounceMotionServerRpc`
+- [x] 5.4 Keep provenance across drag clones and announce cards taken from the table into a hand
+- [x] 5.5 Add each player's side of the table as an endpoint
+- [x] 5.6 Smooth other players' position updates
+- [x] 5.7 Tests: each path in the table for a second player, a remote client playing several starting cards from one stack, payload secrecy, both arrival orders and the host, timeout, disconnect, restart, late arrival, rejected moves, invalid announcements, fast drags, hand to hand, four seats with a turned view, no replay on join
 
 ## 6. Verification
 

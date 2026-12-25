@@ -59,7 +59,9 @@ namespace Tests.PlayMode
             {
                 if (Client.IsListening)
                     Client.Shutdown();
-                yield return null;
+                // Shutting down takes a few frames, and needs the transport that is destroyed with the manager
+                for (var frame = 0; frame < TimeoutFrames && (Client.IsListening || Client.ShutdownInProgress); frame++)
+                    yield return null;
                 Object.Destroy(Client.gameObject);
                 Client = null;
             }
