@@ -124,6 +124,9 @@ namespace Cgs.CardGameView.Multiplayer
 
         public bool DoesImmediatelyRelease { get; set; }
 
+        // Hands and stack viewers show their cards upright, however those cards were turned on the table
+        public bool DoesStraightenCards { get; set; }
+
         public UnityAction OnLayout { get; set; }
 
         public List<OnAddCardDelegate> OnAddCardActions { get; } = new();
@@ -453,18 +456,9 @@ namespace Cgs.CardGameView.Multiplayer
             {
                 case CardZoneType.Vertical:
                 case CardZoneType.Horizontal:
-                    var newSiblingIndex = transform.childCount;
-                    for (var i = 0; i < transform.childCount; i++)
-                    {
-                        if (Type == CardZoneType.Vertical
-                                ? targetPosition.y < transform.GetChild(i).position.y
-                                : targetPosition.x > transform.GetChild(i).position.x)
-                            continue;
-                        newSiblingIndex = i;
-                        if (child.GetSiblingIndex() < newSiblingIndex)
-                            newSiblingIndex--;
-                        break;
-                    }
+                    var newSiblingIndex = FindInsertionIndex(targetPosition);
+                    if (newSiblingIndex < transform.childCount && child.GetSiblingIndex() < newSiblingIndex)
+                        newSiblingIndex--;
 
                     child.SetSiblingIndex(newSiblingIndex);
                     break;
@@ -475,6 +469,70 @@ namespace Cgs.CardGameView.Multiplayer
             }
 
             OnLayout?.Invoke();
+        }
+
+        private int FindInsertionIndex(Vector2 targetPosition)
+        {
+            for (var i = 0; i < transform.childCount; i++)
+            {
+                var childPosition = transform.GetChild(i).position;
+                if (Type == CardZoneType.Vertical
+                        ? targetPosition.y >= childPosition.y
+                        : targetPosition.x <= childPosition.x)
+                    return i;
+            }
+
+            return transform.childCount;
+        }
+
+        /// <summary>
+        /// Calculates where the layout of this row or column will place a card dropped at the target position.
+        /// Sibling indices are synced between players, so this must not insert anything into the zone.
+        /// </summary>
+        public Vector2 CalculateLandingPosition(Vector2 cardSize, Vector2 targetPosition)
+        {
+            if (!TryGetComponent<HorizontalOrVerticalLayoutGroup>(out var layoutGroup))
+                return targetPosition;
+
+            var axis = Type == CardZoneType.Vertical ? 1 : 0;
+            var insertionIndex = FindInsertionIndex(targetPosition);
+            var before = 0f;
+            var total = cardSize[axis];
+            var countBefore = 0;
+            var count = 1;
+            for (var i = 0; i < transform.childCount; i++)
+            {
+                var child = (RectTransform)transform.GetChild(i);
+                if (!child.gameObject.activeInHierarchy ||
+                    child.TryGetComponent<LayoutElement>(out var layoutElement) && layoutElement.ignoreLayout)
+                    continue;
+
+                var length = child.rect.size[axis] + layoutGroup.spacing;
+                total += length;
+                count++;
+                if (i >= insertionIndex)
+                    continue;
+                before += length;
+                countBefore++;
+            }
+
+            var alignment = (int)layoutGroup.childAlignment;
+            var padding = layoutGroup.padding;
+            var rect = ((RectTransform)transform).rect;
+            var alignmentOnAxis = new Vector2(alignment % 3, alignment / 3) * 0.5f;
+            // Layouts measure from the top left corner, and align a single line of cards across the axis
+            var offset = new Vector2(padding.left, padding.top) + Vector2.Scale(alignmentOnAxis,
+                rect.size - cardSize - new Vector2(padding.horizontal, padding.vertical));
+            // Along the axis, cards that overflow start at the edge, and spare space may be shared between the cards
+            var spare = Mathf.Max(0,
+                rect.size[axis] - total - (axis == 0 ? padding.horizontal : padding.vertical));
+            var doesExpand = axis == 0 ? layoutGroup.childForceExpandWidth : layoutGroup.childForceExpandHeight;
+            var expansion = doesExpand ? spare / count : spare;
+            offset[axis] = (axis == 0 ? padding.left : padding.top) + before + expansion * alignmentOnAxis[axis];
+            if (doesExpand)
+                offset[axis] += expansion * countBefore;
+            return transform.TransformPoint(new Vector2(rect.xMin + offset.x + cardSize.x / 2,
+                rect.yMax - offset.y - cardSize.y / 2));
         }
 
         public void UpdateScrollRect(DragPhase dragPhase, PointerEventData eventData)

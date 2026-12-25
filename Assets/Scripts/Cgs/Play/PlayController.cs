@@ -231,9 +231,14 @@ namespace Cgs.Play
 
         public IEnumerable<CardZone> AllCardZones => playAreaCardZone.GetComponentsInChildren<CardZone>();
 
+        // Placeholders look for card zones and stacks every frame, so reuse the lists
+        private readonly List<CardZone> _cardZones = new();
+        private readonly List<CardStack> _cardStacks = new();
+
         public CardZone FindCardZoneAt(Vector2 worldPosition)
         {
-            foreach (var cardZone in AllCardZones)
+            playAreaCardZone.GetComponentsInChildren(_cardZones);
+            foreach (var cardZone in _cardZones)
             {
                 if (cardZone == playAreaCardZone ||
                     cardZone.Type is not (CardZoneType.Horizontal or CardZoneType.Vertical))
@@ -765,12 +770,9 @@ namespace Cgs.Play
             // the returned stack remains valid for drawing cards and multiplayer deck callbacks.
             if ((options.AutoStackCards ?? PlaySettings.AutoStackCards) && cards != null && cards.Count > 0)
             {
-                foreach (var existingStack in AllCardStacks)
+                var existingStack = FindOverlappingStack(position, rotation);
+                if (existingStack != null)
                 {
-                    if (existingStack.ToDelete || existingStack.transform.parent != playAreaCardZone.transform ||
-                        existingStack.Cards.Count == 0 || !OverlapsStack(existingStack, position, rotation))
-                        continue;
-
                     foreach (var card in cards)
                         existingStack.OwnerInsert(existingStack.Cards.Count, card.Id);
                     return existingStack;
@@ -800,6 +802,20 @@ namespace Cgs.Play
                 cardStack.IsTopFaceup = true;
 
             return cardStack;
+        }
+
+        /// <summary>
+        /// Finds the stack that takes the cards of a new stack created at this pose, when cards stack automatically.
+        /// </summary>
+        internal CardStack FindOverlappingStack(Vector2 position, Quaternion rotation)
+        {
+            playAreaCardZone.GetComponentsInChildren(_cardStacks);
+            foreach (var existingStack in _cardStacks)
+                if (!existingStack.ToDelete && existingStack.transform.parent == playAreaCardZone.transform &&
+                    existingStack.HasCards && OverlapsStack(existingStack, position, rotation))
+                    return existingStack;
+
+            return null;
         }
 
         private static bool OverlapsStack(CardStack stack, Vector2 position, Quaternion rotation)

@@ -213,6 +213,12 @@ namespace Cgs.Play.Multiplayer
 
         private NetworkList<CgsNetString> _handNames;
 
+        // Written by the owner, since it only shows the other players what the owner is dragging
+        private NetworkVariable<CardPlaceHolderState> _placeHolder;
+
+        private CardPlaceHolder _sharedPlaceHolder;
+        private CardPlaceHolder _remotePlaceHolder;
+
         protected void Awake()
         {
             _name = new NetworkVariable<CgsNetString>();
@@ -224,6 +230,16 @@ namespace Cgs.Play.Multiplayer
             _currentHand = new NetworkVariable<int>();
             _handCards = new NetworkList<CgsNetStringList>();
             _handNames = new NetworkList<CgsNetString>();
+            _placeHolder = new NetworkVariable<CardPlaceHolderState>(default, NetworkVariableReadPermission.Everyone,
+                NetworkVariableWritePermission.Owner);
+        }
+
+        protected void Update()
+        {
+            // A joining player may still be loading the host's game, which changes the available art and resets the
+            // play area, so keep a placeholder up to date even while it is held still
+            if (IsSpawned && !IsOwner && _placeHolder.Value.IsVisible)
+                ShowRemotePlaceHolder(_placeHolder.Value);
         }
 
         #region StartGame
@@ -238,7 +254,11 @@ namespace Cgs.Play.Multiplayer
             }
 
             if (!GetComponent<NetworkObject>().IsOwner)
+            {
+                _placeHolder.OnValueChanged += OnPlaceHolderChanged;
+                ShowRemotePlaceHolder(_placeHolder.Value);
                 return;
+            }
 
             Debug.Log("[CgsNet Player] Starting local player...");
             CgsNetManager.Instance.LocalPlayer = this;
@@ -1111,6 +1131,54 @@ namespace Cgs.Play.Multiplayer
                     rpcParams.Receive.SenderClientId, cardSpawnParams.SiblingIndex));
         }
 
+        /// <summary>
+        /// Shows this local player's placeholder to the other players. Only one is shared at a time, so while
+        /// multiple cards are dragged at once, the first keeps being shared until it is dropped.
+        /// </summary>
+        public void SharePlaceHolder(CardPlaceHolder placeHolder, CardPlaceHolderState state)
+        {
+            if (!IsSpawned || !IsOwner || (_sharedPlaceHolder != null && _sharedPlaceHolder != placeHolder))
+                return;
+
+            _sharedPlaceHolder = placeHolder;
+            _placeHolder.Value = state;
+        }
+
+        public void StopSharingPlaceHolder(CardPlaceHolder placeHolder)
+        {
+            if (_sharedPlaceHolder != placeHolder)
+                return;
+
+            _sharedPlaceHolder = null;
+            if (IsSpawned && IsOwner)
+                _placeHolder.Value = default;
+        }
+
+        private void OnPlaceHolderChanged(CardPlaceHolderState previousValue, CardPlaceHolderState newValue)
+        {
+            ShowRemotePlaceHolder(newValue);
+        }
+
+        private void ShowRemotePlaceHolder(CardPlaceHolderState state)
+        {
+            if (!state.IsVisible || PlayController.Instance == null)
+            {
+                DestroyRemotePlaceHolder();
+                return;
+            }
+
+            if (_remotePlaceHolder == null)
+                _remotePlaceHolder = CardPlaceHolder.CreateRemote(PlayController.Instance.PlayAreaCardZone);
+            _remotePlaceHolder.ShowRemote(state);
+        }
+
+        private void DestroyRemotePlaceHolder()
+        {
+            if (_remotePlaceHolder != null)
+                Destroy(_remotePlaceHolder.gameObject);
+            _remotePlaceHolder = null;
+        }
+
         [ServerRpc]
         // ReSharper disable once MemberCanBeMadeStatic.Local
         private void DespawnCardServerRpc(NetworkObjectReference toDespawn)
@@ -1247,6 +1315,8 @@ namespace Cgs.Play.Multiplayer
         {
             _currentDeck.OnValueChanged -= OnCurrentDeckChanged;
             _handCards.OnListChanged -= OnHandCardsChanged;
+            _placeHolder.OnValueChanged -= OnPlaceHolderChanged;
+            DestroyRemotePlaceHolder();
             foreach (var model in _pendingMoves.Values.Where(model => model != null))
                 model.SetMovePending(false);
             _pendingMoves.Clear();

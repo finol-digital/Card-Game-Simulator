@@ -131,17 +131,22 @@ namespace Cgs.CardGameView.Multiplayer
         private bool _isCardShared;
         private NetworkVariable<bool> _isCardSharedNetworkVariable;
 
-        private Sprite CardBackImageSprite
+        private Sprite CardBackImageSprite => GetCardBackImageSprite(Value.BackFaceId);
+
+        internal static Sprite GetCardBackImageSprite(string backFaceId)
         {
-            get
-            {
-                var backFaceId = Value.BackFaceId;
-                if (!string.IsNullOrEmpty(backFaceId) &&
-                    CardGameManager.Current.CardBackFaceImageSprites.TryGetValue(backFaceId,
-                        out var backFaceImageSprite))
-                    return backFaceImageSprite;
-                return CardGameManager.Current.CardBackImageSprite;
-            }
+            if (!string.IsNullOrEmpty(backFaceId) &&
+                CardGameManager.Current.CardBackFaceImageSprites.TryGetValue(backFaceId,
+                    out var backFaceImageSprite))
+                return backFaceImageSprite;
+            return CardGameManager.Current.CardBackImageSprite;
+        }
+
+        internal static GameContentImage SetCardBackImage(Image image, string backFaceId)
+        {
+            var path = !string.IsNullOrEmpty(backFaceId)
+                ? new[] { "cardBacks", backFaceId } : new[] { "cardBackImageUrl" };
+            return GameContentImage.Set(image, CardGameManager.Current, GetCardBackImageSprite(backFaceId), true, path);
         }
 
         public RectTransform PlaceHolder
@@ -151,6 +156,8 @@ namespace Cgs.CardGameView.Multiplayer
             {
                 if (_placeHolder != null)
                 {
+                    // Destroy waits until the end of the frame, so stop showing the placeholder now
+                    _placeHolder.gameObject.SetActive(false);
                     _placeHolder.SetParent(null);
                     Destroy(_placeHolder.gameObject);
                 }
@@ -182,11 +189,7 @@ namespace Cgs.CardGameView.Multiplayer
                     return;
                 }
 
-                var placeholder = new GameObject(gameObject.name + "(PlaceHolder)", typeof(RectTransform));
-                PlaceHolder = (RectTransform)placeholder.transform;
-                PlaceHolder.SetParent(_placeHolderCardZone.transform);
-                PlaceHolder.sizeDelta = ((RectTransform)transform).sizeDelta;
-                PlaceHolder.localPosition = Vector2.zero;
+                PlaceHolder = (RectTransform)CardPlaceHolder.Create(this, _placeHolderCardZone).transform;
             }
         }
 
@@ -314,9 +317,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         private void RemoveImageSprite()
         {
-            var path = !string.IsNullOrEmpty(Value.BackFaceId)
-                ? new[] { "cardBacks", Value.BackFaceId } : new[] { "cardBackImageUrl" };
-            GameContentImage.Set(View, CardGameManager.Current, CardBackImageSprite, true, path)?.ObserveApplied(null);
+            SetCardBackImage(View, Value.BackFaceId)?.ObserveApplied(null);
             if (!IsFacedown && !IsSpawned)
                 SetIsNameVisible(true);
         }
@@ -327,6 +328,8 @@ namespace Cgs.CardGameView.Multiplayer
                 RequestZoomOnThis();
 
             UpdateCheckForPlaceHolder();
+
+            UpdateHeldPlaceHolder();
 
             UpdateForMovingToPlaceHolder();
         }
@@ -610,20 +613,9 @@ namespace Cgs.CardGameView.Multiplayer
             if (PlaySettings.AutoStackCards && PlayController.Instance != null &&
                 PlayController.Instance.PlayAreaCardZone.transform == transform.parent)
             {
-                var playAreaCardZoneTransform = PlayController.Instance.PlayAreaCardZone.transform;
-                for (var i = 0; i < playAreaCardZoneTransform.childCount; i++)
+                switch (FindAutoStackTarget(gridPosition))
                 {
-                    var siblingTransform = playAreaCardZoneTransform.GetChild(i);
-                    if (siblingTransform == transform)
-                        continue;
-
-                    var distance = Vector2.Distance(siblingTransform.localPosition, gridPosition);
-                    if (distance > 0.1f)
-                        continue;
-
-                    var siblingCardModel = siblingTransform.GetComponent<CardModel>();
-                    if (siblingCardModel != null)
-                    {
+                    case CardModel siblingCardModel:
                         var cards = new List<UnityCard> { siblingCardModel.Value, Value };
                         if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline &&
                             CgsNetManager.Instance.LocalPlayer != null)
@@ -637,19 +629,35 @@ namespace Cgs.CardGameView.Multiplayer
                         siblingCardModel.RequestDelete();
                         RequestDelete();
                         return;
-                    }
-
-                    var siblingCardStack = siblingTransform.GetComponent<CardStack>();
-                    if (siblingCardStack == null)
-                        continue;
-
-                    siblingCardStack.OnDrop(this);
-                    RequestDelete();
-                    return;
+                    case CardStack siblingCardStack:
+                        siblingCardStack.OnDrop(this);
+                        RequestDelete();
+                        return;
                 }
             }
 
             base.SnapToGrid();
+        }
+
+        /// <summary>
+        /// Finds the card or stack in the play area that this card stacks with when it snaps to the grid position.
+        /// </summary>
+        internal CgsNetPlayable FindAutoStackTarget(Vector2 gridPosition)
+        {
+            var playAreaTransform = PlayController.Instance.PlayAreaCardZone.transform;
+            for (var i = 0; i < playAreaTransform.childCount; i++)
+            {
+                var siblingTransform = playAreaTransform.GetChild(i);
+                if (siblingTransform == transform ||
+                    Vector2.Distance(siblingTransform.localPosition, gridPosition) > 0.1f)
+                    continue;
+
+                if (siblingTransform.TryGetComponent<CgsNetPlayable>(out var sibling) &&
+                    sibling is CardModel or CardStack)
+                    return sibling;
+            }
+
+            return null;
         }
 
         protected override void UpdatePosition()
@@ -713,6 +721,14 @@ namespace Cgs.CardGameView.Multiplayer
                          CurrentPointerEventData.position))
                 PlaceHolderCardZone = null;
             // end check
+
+            // The play area gets no new pointer enter when the pointer leaves a card zone inside of it, even if the
+            // pointer goes straight to a card or stack
+            if (PlaceHolderCardZone == null && ParentCardZone == null && PlayController.Instance != null &&
+                (DropTarget == null ||
+                 DropTarget.transform.IsChildOf(PlayController.Instance.PlayAreaCardZone.transform)) &&
+                CurrentPointerEventData.hovered.Contains(PlayController.Instance.PlayAreaCardZone.gameObject))
+                PlaceHolderCardZone = PlayController.Instance.PlayAreaCardZone;
 
             if (PlaceHolderCardZone != null)
                 PlaceHolderCardZone.UpdateLayout(PlaceHolder, targetPosition);
@@ -796,6 +812,15 @@ namespace Cgs.CardGameView.Multiplayer
             }
 
             IsMovingToPlaceHolder = true;
+        }
+
+        // The table can scroll or zoom under a card that is held still, and the drop goes by where the card is held
+        private void UpdateHeldPlaceHolder()
+        {
+            if (CurrentDragPhase == DragPhase.Drag && PointerPositions.Count > 0 && !IsMovingToPlaceHolder &&
+                ParentCardZone == null && PlaceHolder != null && PlayController.Instance != null &&
+                PlaceHolder.IsChildOf(PlayController.Instance.PlayAreaCardZone.transform))
+                PlaceHolderCardZone.UpdateLayout(PlaceHolder, transform.position);
         }
 
         private void UpdateForMovingToPlaceHolder()
@@ -884,6 +909,9 @@ namespace Cgs.CardGameView.Multiplayer
             rectTransform.localScale = Vector3.one;
 
             CreateDrag(CurrentPointerEventData, gameObject, transform, Value, IsFacedown, IsCardShared, PlaceHolderCardZone);
+            // The new card has its own placeholder, while this card may wait for the server to delete it
+            if (PlaceHolder != null)
+                PlaceHolder.gameObject.SetActive(false);
 
             if (IsSpawned)
                 DeleteServerRpc();
