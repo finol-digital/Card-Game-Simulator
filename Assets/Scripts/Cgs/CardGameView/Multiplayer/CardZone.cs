@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Cgs.CardGameView.Viewer;
@@ -9,6 +10,7 @@ using Cgs.Play;
 using Cgs.Play.Multiplayer;
 using Cgs.UI.ScrollRects;
 using FinolDigital.Cgs.Json;
+using FinolDigital.Cgs.Json.Unity;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
@@ -397,15 +399,21 @@ namespace Cgs.CardGameView.Multiplayer
             AddCard(card, false);
         }
 
-        public void AddCard(Card card, bool isFacedown)
+        /// <summary>Whether this zone shows the card facedown, same as when the card is dropped into the zone.</summary>
+        public bool GetFacedown(Card card, bool isFacedown)
         {
-            // Apply this zone's face preference, same as when a card is dragged and dropped into the zone
-            isFacedown = DefaultFace switch
+            return DefaultFace switch
             {
                 FacePreference.Down => true,
                 FacePreference.Up => false,
                 _ => isFacedown
             } && !card.IsBackFaceCard;
+        }
+
+        /// <returns>The new card, or null if the server creates it.</returns>
+        public CardModel AddCard(Card card, bool isFacedown)
+        {
+            isFacedown = GetFacedown(card, isFacedown);
 
             var isCardShared = SharePreference.Share == CardGameManager.Current.DeckSharePreference;
             var rotation = Quaternion.Euler(0, 0, DefaultCardRotation);
@@ -417,7 +425,10 @@ namespace Cgs.CardGameView.Multiplayer
                 var cardModel = PlayController.Instance.CreateCardModel(gameObject, card.Id, Vector2.zero,
                     rotation, isFacedown, isCardShared);
                 OnAdd(cardModel);
+                return cardModel;
             }
+
+            return null;
         }
 
         public void OnAdd(CardModel cardModel)
@@ -493,7 +504,80 @@ namespace Cgs.CardGameView.Multiplayer
                     placeHolder.MovingCard.ReleasePlaceHolder(canLand);
         }
 
-        private int FindInsertionIndex(Vector2 targetPosition)
+        /// <summary>Whether a card here waits to hear if it could be moved, so this row cannot be synced yet.</summary>
+        public bool HasPendingMove
+        {
+            get
+            {
+                for (var i = 0; i < transform.childCount; i++)
+                    if (transform.GetChild(i).TryGetComponent<CardModel>(out var card) && card.IsMovePending)
+                        return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Makes this hand or stack viewer show the cards in this order. Cards that are already here stay, so that
+        /// anything they are doing goes on, and so do placeholders.
+        /// </summary>
+        public void SyncCards(IReadOnlyList<UnityCard> cards, Func<UnityCard, CardModel> createCard)
+        {
+            var current = new List<CardModel>();
+            var placeHolders = new List<(Transform PlaceHolder, CardModel Next)>();
+            CardModel next = null;
+            for (var i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i);
+                if (child.TryGetComponent<CardModel>(out var card))
+                {
+                    current.Insert(0, card);
+                    next = card;
+                }
+                else
+                    placeHolders.Add((child, next));
+            }
+
+            // New cards usually go first, so match from the end to keep the original occurrence of a duplicate
+            var synced = new CardModel[cards.Count];
+            var unmatched = new List<CardModel>(current);
+            for (var i = cards.Count - 1; i >= 0; i--)
+            {
+                var match = unmatched.FindLastIndex(card => (card.ViewerSourceId ?? card.Id) == cards[i].Id);
+                if (match < 0)
+                    continue;
+                synced[i] = unmatched[match];
+                unmatched.RemoveAt(match);
+            }
+
+            foreach (var card in unmatched)
+            {
+                // Destroy waits until the end of the frame
+                card.transform.SetParent(null, false);
+                Destroy(card.gameObject);
+            }
+
+            for (var i = 0; i < synced.Length; i++)
+            {
+                if (synced[i] == null)
+                    synced[i] = createCard(cards[i]);
+                if (synced[i].transform.GetSiblingIndex() != i)
+                    synced[i].transform.SetSiblingIndex(i);
+            }
+
+            foreach (var (placeHolder, nextCard) in placeHolders)
+            {
+                // The card after the placeholder may be gone, but one of those after that can still be here
+                var index = nextCard == null ? -1 : current.IndexOf(nextCard);
+                while (index >= 0 && index < current.Count && unmatched.Contains(current[index]))
+                    index++;
+                placeHolder.SetAsLastSibling();
+                if (index >= 0 && index < current.Count)
+                    placeHolder.SetSiblingIndex(current[index].transform.GetSiblingIndex());
+            }
+        }
+
+        /// <summary>The place in this row or column of a card that goes to the target position.</summary>
+        public int FindInsertionIndex(Vector2 targetPosition)
         {
             for (var i = 0; i < transform.childCount; i++)
             {

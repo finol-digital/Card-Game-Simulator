@@ -60,6 +60,7 @@ namespace Cgs.Play.Multiplayer
         public bool IsFacedown;
         public bool IsCardShared;
         public int SiblingIndex;
+        public int Operation;
 #pragma warning restore S1104
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
@@ -70,10 +71,11 @@ namespace Cgs.Play.Multiplayer
             serializer.SerializeValue(ref IsFacedown);
             serializer.SerializeValue(ref IsCardShared);
             serializer.SerializeValue(ref SiblingIndex);
+            serializer.SerializeValue(ref Operation);
         }
     }
 
-    public class CgsNetPlayer : NetworkBehaviour
+    public partial class CgsNetPlayer : NetworkBehaviour
     {
         public const string GameSelectionErrorMessage = "The host has selected a game that is not available!";
         public const string ShareDeckRequest = "Would you like to share the host's deck?";
@@ -213,6 +215,13 @@ namespace Cgs.Play.Multiplayer
 
         private NetworkList<CgsNetString> _handNames;
 
+        // A hand changes for its owner before the server knows. The count of those changes that the server has seen
+        // arrives together with the hands, so that the owner can tell whether the hands include them.
+        private NetworkVariable<int> _seenHandEdits;
+        private int _sentHandEdits;
+
+        public bool HasUnconfirmedHandEdits => _sentHandEdits != _seenHandEdits.Value;
+
         // Written by the owner, since it only shows the other players what the owner is dragging
         private NetworkVariable<CardPlaceHolderState> _placeHolder;
 
@@ -230,6 +239,7 @@ namespace Cgs.Play.Multiplayer
             _currentHand = new NetworkVariable<int>();
             _handCards = new NetworkList<CgsNetStringList>();
             _handNames = new NetworkList<CgsNetString>();
+            _seenHandEdits = new NetworkVariable<int>();
             _placeHolder = new NetworkVariable<CardPlaceHolderState>(default, NetworkVariableReadPermission.Everyone,
                 NetworkVariableWritePermission.Owner);
         }
@@ -264,6 +274,7 @@ namespace Cgs.Play.Multiplayer
             CgsNetManager.Instance.LocalPlayer = this;
             _currentDeck.OnValueChanged += OnCurrentDeckChanged;
             _handCards.OnListChanged += OnHandCardsChanged;
+            _seenHandEdits.OnValueChanged += OnSeenHandEditsChanged;
 
             if (IsServer)
             {
@@ -654,23 +665,20 @@ namespace Cgs.Play.Multiplayer
 
         private enum MoveDestination : byte { Play, Hand, Container }
 
-        private readonly Dictionary<int, CardModel> _pendingMoves = new();
-        private int _nextMoveId;
-
         private struct MoveTarget : INetworkSerializable
         {
             private MoveDestination _kind;
             private NetworkObjectReference _container;
             private int _hand;
-            private int _requestId;
+            private int _operation;
             private bool _useBackFace;
 
-            public int RequestId => _requestId;
+            public int Operation => _operation;
             public bool UseBackFace => _useBackFace;
 
-            public void SetViewerMove(int requestId, bool useBackFace)
+            public void SetOperation(int operation, bool useBackFace)
             {
-                _requestId = requestId;
+                _operation = operation;
                 _useBackFace = useBackFace;
             }
 
@@ -683,7 +691,7 @@ namespace Cgs.Play.Multiplayer
                 _kind = kind;
                 _container = container;
                 _hand = hand;
-                _requestId = 0;
+                _operation = 0;
                 _useBackFace = false;
             }
 
@@ -692,38 +700,17 @@ namespace Cgs.Play.Multiplayer
                 serializer.SerializeValue(ref _kind);
                 serializer.SerializeValue(ref _container);
                 serializer.SerializeValue(ref _hand);
-                serializer.SerializeValue(ref _requestId);
+                serializer.SerializeValue(ref _operation);
                 serializer.SerializeValue(ref _useBackFace);
             }
-        }
-
-        private bool BeginViewerMove(CardModel model, string sourceId, ref MoveTarget target)
-        {
-            if (model == null)
-                return true;
-            if (model.IsMovePending)
-                return false;
-
-            var requestId = ++_nextMoveId;
-            target.SetViewerMove(requestId, model.Id != sourceId);
-            _pendingMoves.Add(requestId, model);
-            model.SetMovePending(true);
-            return true;
-        }
-
-        [ClientRpc]
-        private void MoveResultClientRpc(int requestId, bool accepted, ClientRpcParams clientRpcParams = default)
-        {
-            // A successful move stays locked until replication replaces the viewer model.
-            if (_pendingMoves.Remove(requestId, out var model) && !accepted && model != null)
-                model.SetMovePending(false);
         }
 
         public void RequestStackMove(CardStack stack, int index, string cardId, bool facedown,
             ICardContainer destination, CardModel model = null)
         {
             if (!stack.IsSpawned || !TryGetDestination(destination, out var target) ||
-                !BeginViewerMove(model, cardId, ref target))
+                !BeginMove(model, model != null ? model.transform : stack.transform, cardId, facedown, destination,
+                    ref target))
                 return;
 
             MoveStackCardServerRpc(stack.NetworkObject, index, cardId, stack.ContentsVersion, facedown, target);
@@ -753,7 +740,8 @@ namespace Cgs.Play.Multiplayer
             CardModel model = null)
         {
             if (hand < 0 || hand >= _handCards.Count || index < 0 ||
-                !TryGetDestination(destination, out var target) || !BeginViewerMove(model, cardId, ref target))
+                !TryGetDestination(destination, out var target) ||
+                !BeginMove(model, model != null ? model.transform : null, cardId, facedown, destination, ref target))
                 return;
 
             var version = Hash128.Compute(_handCards[hand].ToString()).ToString();
@@ -765,8 +753,7 @@ namespace Cgs.Play.Multiplayer
             MoveTarget destination)
         {
             var accepted = TryMoveHandCard(hand, index, cardId, version, facedown, destination);
-            if (destination.RequestId != 0)
-                MoveResultClientRpc(destination.RequestId, accepted, OwnerClientRpcParams);
+            MoveResultClientRpc(destination.Operation, accepted, OwnerClientRpcParams);
         }
 
         private bool TryMoveHandCard(int hand, int index, string cardId, string version, bool facedown,
@@ -781,7 +768,7 @@ namespace Cgs.Play.Multiplayer
                 !CardGameManager.Current.Cards.TryGetValue(cardId, out var card))
                 return false;
 
-            if (!AddToDestination(null, card, facedown, destination))
+            if (!AddToDestination(null, card, facedown, destination, CardMotionEnd.Hand, false))
                 return false;
 
             ids.RemoveAt(index);
@@ -794,13 +781,17 @@ namespace Cgs.Play.Multiplayer
             bool facedown, MoveTarget destination)
         {
             var accepted = source.TryGet(out var obj, NetworkManager) && obj.TryGetComponent<CardStack>(out var stack) &&
-                stack.TryMoveCard(index, cardId, version, card => AddToDestination(stack, card, facedown, destination));
-            if (destination.RequestId != 0)
-                MoveResultClientRpc(destination.RequestId, accepted, OwnerClientRpcParams);
+                stack.TryMoveCard(index, cardId, version, card => AddToDestination(stack, card, facedown, destination,
+                    CardMotionEnd.Of(stack), stack.IsTopFaceup && index == stack.Cards.Count - 1));
+            MoveResultClientRpc(destination.Operation, accepted, OwnerClientRpcParams);
         }
 
-        private bool AddToDestination(CardStack source, UnityCard card, bool facedown, MoveTarget destination)
+        // Also shows the other players where the card moves
+        private bool AddToDestination(CardStack source, UnityCard card, bool facedown, MoveTarget destination,
+            CardMotionEnd from, bool isPublic)
         {
+            // The face that the player chose may not be the one that the others see
+            isPublic &= !destination.UseBackFace;
             if (destination.UseBackFace && (!card.IsBackFaceCard || string.IsNullOrEmpty(card.BackFaceId) ||
                 !CardGameManager.Current.Cards.TryGetValue(card.BackFaceId, out card)))
                 return false;
@@ -815,6 +806,7 @@ namespace Cgs.Play.Multiplayer
                 ids.Insert(0, card.Id);
                 var updated = ids.Select(id => (CgsNetString)id).ToArray();
                 _handCards[hand] = CgsNetStringList.Of(updated);
+                AnnounceMotionsClientRpc(new[] { CardMotion.Of(card, false, from, CardMotionEnd.Hand) });
                 return true;
             }
 
@@ -827,6 +819,10 @@ namespace Cgs.Play.Multiplayer
                 if (target.TryGetComponent<CardStack>(out var stack))
                 {
                     stack.OwnerInsert(stack.Cards.Count, card.Id);
+                    AnnounceMotionsClientRpc(new[]
+                    {
+                        CardMotion.Of(card, isPublic && stack.IsTopFaceup, from, CardMotionEnd.Of(stack))
+                    });
                     return true;
                 }
 
@@ -837,14 +833,20 @@ namespace Cgs.Play.Multiplayer
                 return false;
 
             var controller = PlayController.Instance;
-            var container = zone != null ? zone : controller.PlayAreaCardZone;
-            if (zone != null && zone.DefaultFace != FacePreference.Any)
-                facedown = zone.DefaultFace == FacePreference.Down;
-            return controller.CreateCardModel(container.gameObject, card.Id, Vector2.zero,
-                zone != null ? Quaternion.Euler(0, 0, zone.DefaultCardRotation) : Quaternion.identity,
-                facedown && !card.IsBackFaceCard, CardGameManager.Current.DeckSharePreference == SharePreference.Share,
-                new PlayController.CardModelCreationOptions(zone != null ? zone.DefaultAction.ToString() : string.Empty,
-                    OwnerClientId)) != null;
+            var isCardShared = CardGameManager.Current.DeckSharePreference == SharePreference.Share;
+            var operation = new CardOperation(OwnerClientId, destination.Operation);
+            var cardModel = zone == null
+                ? controller.CreateCardAt(card, Vector2.zero, Quaternion.identity, facedown, isCardShared,
+                    OwnerClientId, operation)
+                : controller.CreateCardModel(zone.gameObject, card.Id, Vector2.zero,
+                    Quaternion.Euler(0, 0, zone.DefaultCardRotation), zone.GetFacedown(card, facedown), isCardShared,
+                    new PlayController.CardModelCreationOptions(zone.DefaultAction.ToString(), OwnerClientId,
+                        operation: operation));
+            if (cardModel == null)
+                return false;
+
+            AnnounceCreatedCard(card, isPublic, from, cardModel);
+            return true;
         }
 
         // Refresh from the replicated value so reselecting a tab before the update arrives cannot restore a moved card.
@@ -856,6 +858,13 @@ namespace Cgs.Play.Multiplayer
 
             PlayController.Instance.Drawer.RefreshHand(change.Index,
                 change.Value.ToListString().Select(id => (CgsNetString)id).ToArray());
+        }
+
+        private void OnSeenHandEditsChanged(int oldValue, int newValue)
+        {
+            // The server can refuse a change that the hand already shows, without changing its hands
+            if (PlayController.Instance != null && PlayController.Instance.Drawer != null)
+                PlayController.Instance.Drawer.RefreshShownHand();
         }
 
         public void RequestRemoveAt(GameObject stack, int index)
@@ -885,22 +894,28 @@ namespace Cgs.Play.Multiplayer
         {
             Debug.Log($"[CgsNet Player] Dealing {count}!");
             var cardStack = ((NetworkObject) stack).GetComponent<CardStack>();
-            var cardIds = new CgsNetString[count];
-            for (var i = 0; i < count && cardStack.Cards.Count > 0; i++)
-                cardIds[i] = cardStack.OwnerPopCard();
-            DealClientRpc(cardIds, OwnerClientRpcParams);
+            // The stack is gone once it is empty
+            var from = CardMotionEnd.Of(cardStack);
+            var isFacedown = !cardStack.IsTopFaceup;
+            var cardIds = new List<CgsNetString>();
+            while (cardIds.Count < count && cardStack.Cards.Count > 0)
+                cardIds.Add(cardStack.OwnerPopCard());
+            DealClientRpc(cardIds.ToArray(), from, isFacedown, OwnerClientRpcParams);
+            AnnounceDeal(cardIds, from);
         }
 
         [ClientRpc]
         // ReSharper disable once ParameterTypeCanBeEnumerable.Local
         // ReSharper disable once MemberCanBeMadeStatic.Local
         // ReSharper disable once UnusedParameter.Local
-        private void DealClientRpc(CgsNetString[] cardIds, ClientRpcParams clientRpcParams = default)
+        private void DealClientRpc(CgsNetString[] cardIds, CardMotionEnd from, bool isFacedown,
+            ClientRpcParams clientRpcParams = default)
         {
             Debug.Log($"[CgsNet Player] Dealt {cardIds}!");
             PlayController.Instance.AddCardsToHand(
                 cardIds.Where(cardId => !string.IsNullOrEmpty(cardId) && !UnityCard.Blank.Id.Equals(cardId))
-                    .Select(cardId => CardGameManager.Current.Cards[cardId]));
+                    .Select(cardId => CardGameManager.Current.Cards[cardId]).ToList(),
+                from.ToFlightEnd(this), isFacedown);
         }
 
         #endregion
@@ -951,12 +966,19 @@ namespace Cgs.Play.Multiplayer
             if (handIndex < 0 || handIndex >= _handCards.Count)
                 return;
 
+            _sentHandEdits++;
             var order = priorOrder ?? _handCards[handIndex].ToListString();
             EditHandServerRpc(handIndex, cardId, previousIndex, newIndex, string.Join("|", order));
         }
 
         [ServerRpc]
         private void EditHandServerRpc(int handIndex, string cardId, int previousIndex, int newIndex, string priorOrder)
+        {
+            EditHand(handIndex, cardId, previousIndex, newIndex, priorOrder);
+            _seenHandEdits.Value++;
+        }
+
+        private void EditHand(int handIndex, string cardId, int previousIndex, int newIndex, string priorOrder)
         {
             if (handIndex < 0 || handIndex >= _handCards.Count || previousIndex == newIndex ||
                 string.IsNullOrEmpty(cardId) || !CardGameManager.Current.Cards.ContainsKey(cardId))
@@ -1315,11 +1337,10 @@ namespace Cgs.Play.Multiplayer
         {
             _currentDeck.OnValueChanged -= OnCurrentDeckChanged;
             _handCards.OnListChanged -= OnHandCardsChanged;
+            _seenHandEdits.OnValueChanged -= OnSeenHandEditsChanged;
             _placeHolder.OnValueChanged -= OnPlaceHolderChanged;
             DestroyRemotePlaceHolder();
-            foreach (var model in _pendingMoves.Values.Where(model => model != null))
-                model.SetMovePending(false);
-            _pendingMoves.Clear();
+            EndMotions();
         }
     }
 }

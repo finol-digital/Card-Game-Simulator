@@ -53,6 +53,7 @@ namespace Cgs.CardGameView.Viewer
         private CardStack _cardStack;
         private int? _handIndex;
         private CardModel[] _handModels;
+        private bool _isStackDirty;
 
         protected void OnEnable()
         {
@@ -69,6 +70,8 @@ namespace Cgs.CardGameView.Viewer
         protected void Update()
         {
             IsNew = false;
+            if (_isStackDirty && _cardStack != null)
+                Sync(_cardStack);
         }
 
         public void Show(CardStack stack)
@@ -116,20 +119,27 @@ namespace Cgs.CardGameView.Viewer
             _cardStack = stack;
             GameContent.GameContentText.Set(nameLabel, CardGameManager.Current, _cardStack.ResolveDisplayName);
 
-            contentCardZone.transform.DestroyAllChildren();
-            var cards = _cardStack.Cards.Reverse().ToList();
-            var cardModelIndex = cards.Count - 1;
-            foreach (var unityCard in cards)
-            {
-                var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
-                cardModel.Value = unityCard;
-                cardModel.ViewerSourceId = unityCard.Id;
-                cardModel.DefaultAction = CardActionPanel.Move;
-                cardModel.Index = cardModelIndex;
-                cardModelIndex--;
-            }
+            // The result of a move decides which of the cards leaves, so wait for it
+            _isStackDirty = contentCardZone.HasPendingMove;
+            if (_isStackDirty)
+                return;
 
-            Localization.LocalizedUiText.SetNumber(countLabel, _cardStack.Cards.Count);
+            var cards = _cardStack.Cards.Reverse().ToList();
+            contentCardZone.SyncCards(cards, CreateStackCard);
+            var index = cards.Count;
+            foreach (var cardModel in contentCardZone.GetComponentsInChildren<CardModel>())
+                cardModel.Index = --index;
+
+            Localization.LocalizedUiText.SetNumber(countLabel, cards.Count);
+        }
+
+        private CardModel CreateStackCard(UnityCard card)
+        {
+            var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
+            cardModel.Value = card;
+            cardModel.ViewerSourceId = card.Id;
+            cardModel.DefaultAction = CardActionPanel.Move;
+            return cardModel;
         }
 
         public void Sync(int handIndex, CardZone cardZone, Text nameText, Text countText)
@@ -140,6 +150,16 @@ namespace Cgs.CardGameView.Viewer
             contentCardZone = cardZone;
             nameLabel = nameText;
             countLabel = countText;
+        }
+
+        /// <summary>Forgets a card that the server moved out of the hand that this shows, if it was in it.</summary>
+        public void OnMovedAway(CardModel cardModel)
+        {
+            if (_handModels == null || !_handModels.Contains(cardModel))
+                return;
+
+            _handModels = _handModels.Where(model => model != cardModel).ToArray();
+            Localization.LocalizedUiText.SetNumber(countLabel, _handModels.Length);
         }
 
         private void BindCardZone(CardZone zone)
@@ -174,13 +194,14 @@ namespace Cgs.CardGameView.Viewer
             cardModel.RequestDelete();
         }
 
-        public void AddCard(UnityCard card)
+        public CardModel AddCard(UnityCard card)
         {
             var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
             cardModel.Value = card;
             cardModel.transform.SetAsFirstSibling();
 
             OnAddCardModel(contentCardZone, cardModel);
+            return cardModel;
         }
 
         private void OnAddCardModel(CardZone cardZone, CardModel cardModel)

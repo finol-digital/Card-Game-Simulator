@@ -37,9 +37,13 @@ namespace Cgs.CardGameView.Multiplayer
         protected override bool IsAdditionalClientAuthorized(ulong clientId) => true;
 
         private const float ZoomHoldTime = 0.5f;
-        /// <summary>How long a card takes to move to its place, however far that is.</summary>
-        public const float MoveDuration = 0.3f;
         private const float FlipHalfDuration = 0.125f;
+
+        /// <summary>The request that made the server create this card. The server sets this before it spawns.</summary>
+        public CardOperation Operation { get; set; }
+
+        private NetworkVariable<CardOperation> _operationNetworkVariable;
+        private bool _isWaitingToBeReady;
 
         public int Index { get; set; }
         public string ViewerSourceId { get; set; }
@@ -215,6 +219,33 @@ namespace Cgs.CardGameView.Multiplayer
         private CardPose _moveStart;
         private float _moveProgress;
 
+        private CardFlight _arrival;
+
+        /// <summary>Whether this card is still shown on its way here.</summary>
+        public bool IsArriving => _arrival != null;
+
+        internal void StartArriving(CardFlight flight)
+        {
+            FinishArriving();
+            _arrival = flight;
+            Visibility.alpha = CardPlaceHolder.Opacity;
+        }
+
+        internal void StopArriving(CardFlight flight)
+        {
+            if (_arrival != flight)
+                return;
+            _arrival = null;
+            Visibility.alpha = 1;
+        }
+
+        /// <summary>Shows this card here at once if it is still on its way.</summary>
+        public void FinishArriving()
+        {
+            if (_arrival != null)
+                _arrival.End();
+        }
+
         /// <summary>The row of the hand or stack viewer that a drop area under the pointer sends this card to.</summary>
         public CardZone DropRow { get; private set; }
 
@@ -285,6 +316,7 @@ namespace Cgs.CardGameView.Multiplayer
             _isFacedownNetworkVariable = new NetworkVariable<bool>();
             _isFacedownNetworkVariable.OnValueChanged += OnChangeIsFacedown;
             _isCardSharedNetworkVariable = new NetworkVariable<bool>();
+            _operationNetworkVariable = new NetworkVariable<CardOperation>();
         }
 
         protected void OnEnable()
@@ -308,6 +340,13 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected override void OnNetworkSpawnPlayable()
         {
+            if (IsServer)
+                _operationNetworkVariable.Value = Operation;
+            Operation = _operationNetworkVariable.Value;
+            _isWaitingToBeReady = Operation.Id != 0 && PlayController.Instance != null;
+            if (_isWaitingToBeReady && PlayController.Instance.Arrivals.HasStandIn(NetworkManager, Operation))
+                Visibility.alpha = 0;
+
             _isFacedown = _isFacedownNetworkVariable.Value;
             _isCardShared = _isCardSharedNetworkVariable.Value;
 
@@ -333,7 +372,8 @@ namespace Cgs.CardGameView.Multiplayer
                 stackDropArea.DropHandler = this;
 
                 // Cards spawned over the network skip OnAdd, so the owner checks for card zone capture here
-                MoveToOverlappingCardZone();
+                if (!IsArriving)
+                    MoveToOverlappingCardZone();
             }
 
             var cardSize = new Vector2(CardGameManager.Current.CardSize.X, CardGameManager.Current.CardSize.Y);
@@ -346,7 +386,8 @@ namespace Cgs.CardGameView.Multiplayer
                 var targetRotation = Value.GetPropertyValueInt(CardGameManager.Current.CardRotationIdentifier);
                 if (targetRotation == 0)
                     targetRotation = CardGameManager.Current.CardRotationDefault;
-                if (targetRotation != 0)
+                // A zone that turns its cards has already done so
+                if (targetRotation != 0 && (ParentCardZone == null || ParentCardZone.DefaultCardRotation == 0))
                 {
                     // This initial rotation is not a transition, so it must not animate
                     transform.localRotation = Quaternion.Euler(0, 0, targetRotation);
@@ -389,6 +430,9 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected override void OnUpdatePlayable()
         {
+            if (_isWaitingToBeReady)
+                CheckIsReady();
+
             if (HoldTime > ZoomHoldTime)
                 RequestZoomOnThis();
 
@@ -397,6 +441,25 @@ namespace Cgs.CardGameView.Multiplayer
             UpdateHeldPlaceHolder();
 
             UpdateForMovingToPlaceHolder();
+        }
+
+        // The network values of a card can arrive after the card itself
+        private void CheckIsReady()
+        {
+            if (PlayController.Instance == null)
+                return;
+
+            var arrivals = PlayController.Instance.Arrivals;
+            var container = Container;
+            var isReady = !string.IsNullOrEmpty(Id) && CardGameManager.Current.Cards.ContainsKey(Id) &&
+                          (container == null || transform.parent == container.transform);
+            if (isReady || !arrivals.HasStandIn(NetworkManager, Operation))
+                Visibility.alpha = 1;
+            if (!isReady)
+                return;
+
+            _isWaitingToBeReady = false;
+            arrivals.OnCardReady(this, Operation);
         }
 
         private void InputZoom(InputAction.CallbackContext context)
@@ -418,6 +481,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected override void OnPointerDownPlayable(PointerEventData eventData)
         {
+            FinishArriving();
             DidSelectOnDown =
                 eventData.button != PointerEventData.InputButton.Middle && eventData.button !=
                                                                         PointerEventData.InputButton.Right
@@ -536,6 +600,7 @@ namespace Cgs.CardGameView.Multiplayer
             eventData.pointerDrag = newGameObject;
             var cardModel = newGameObject.GetOrAddComponent<CardModel>();
             cardModel.Visibility.blocksRaycasts = false;
+            cardModel.Visibility.alpha = 1;
             cardModel.HighlightMode = HighlightMode.Off;
             cardModel.Value = value;
             cardModel.IsCardShared = isCardShared;
@@ -917,7 +982,7 @@ namespace Cgs.CardGameView.Multiplayer
             if (_moveProgress <= 0 && PlaceHolderCardZone.Type != CardZoneType.Area)
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)PlaceHolderCardZone.transform);
             var landing = PlaceHolder.GetComponent<CardPlaceHolder>().Landing;
-            _moveProgress += Time.deltaTime / MoveDuration;
+            _moveProgress += Time.deltaTime / CardFlight.Duration;
             if (_moveProgress >= 1 || _moveStart.IsSameAs(landing))
             {
                 FinishMovingToPlaceHolder();
@@ -1152,6 +1217,7 @@ namespace Cgs.CardGameView.Multiplayer
             if (CardGameManager.IsQuitting)
                 return;
 
+            FinishArriving();
             FinishFlipAnimation();
             Value.UnregisterDisplay(this, false);
             if (PlaceHolder != null)
