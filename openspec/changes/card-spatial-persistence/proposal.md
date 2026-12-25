@@ -14,7 +14,7 @@ Cards often "teleport": they vanish from one place and appear in another with no
 - In multiplayer, a dropped card stays visible until the server's copy replaces it, and all players see where moved cards came from and went. Cards going to or from another player's hand fly to or from that player's side of the table.
 - The new movement data keeps cards secret: unless a card is face up in public at both ends, only its back is shown and the movement does not identify it.
 - Movement takes a fixed, short time at any distance, replacing the fixed speed that is slow on large screens.
-- Fix dropping a table card on a hand tab, which appears to add the card to that hand and also return it to the table (to be confirmed by a test first).
+- Fix dropping a table card on a hand tab before the table is hosted, which fails with an error and does not add the card to the hand.
 
 ## Capabilities
 
@@ -30,5 +30,5 @@ Cards often "teleport": they vanish from one place and appear in another with no
 - `Assets/Scripts/Cgs/CardGameView/Multiplayer/` — new `CardFlight`; changes to `CardModel`, `CardPlaceHolder`, `CardStack`, `CardZone` and `CgsNetPlayable`.
 - `Assets/Scripts/Cgs/CardGameView/` — `CardDropArea`, `Viewer/StackViewer`.
 - `Assets/Scripts/Cgs/Play/` — `PlayController`, `MoveMenu`, `Drawer/CardDrawer`, `Drawer/DrawerViewer`, `Multiplayer/CgsNetPlayer`.
-- Multiplayer: new and changed RPC signatures, so all players at a table need the same CGS version. Spawned cards gain one network variable that pairs them with the move that created them. No saved-data changes.
+- Multiplayer: new and changed RPC signatures, so all players at a table need the same CGS version. Spawned cards gain one network variable that pairs them with the move that created them, and players gain one that counts processed hand operations. No saved-data changes.
 - The demo video's timing may need adjusting, since it waits for dealt cards.

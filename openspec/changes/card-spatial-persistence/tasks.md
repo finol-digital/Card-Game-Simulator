@@ -1,10 +1,10 @@
 ## 1. Drop previews (situations 2–4)
 
-- [ ] 1.1 Add a failing PlayMode test that drops a table card on the shown hand's tab and on another hand's tab, before and after hosting, and expects it in that hand once and off the table
-- [ ] 1.2 Let `StackViewer` give its drop areas a row and slot policy, and add `CardModel.ResolveDropRow`, used on each drag update and on release
-- [ ] 1.3 Handle tabs per Decision 5, online and offline, and consume the dragged card once
-- [ ] 1.4 Release a row's movements before its hand is switched or removed, or its viewer closes
-- [ ] 1.5 Tests: empty space, corner grab, each drawer button, handle, viewer frame, moving between areas, release on the frame of entry, leaving without dropping, hand switched or viewer closed while held and while landing; keep `DrawerButtonDropTests` passing
+- [x] 1.1 Add a failing PlayMode test that drops a table card on the shown hand's tab and on another hand's tab, before and after hosting, and expects it in that hand once and off the table
+- [x] 1.2 Let `StackViewer` give its drop areas a row and slot policy, and add `CardModel.ResolveDropRow`, used on each drag update and on release
+- [x] 1.3 Handle tabs per Decision 5, online and offline, and consume the dragged card once
+- [x] 1.4 Release a row's movements before its hand is switched or removed, or its viewer closes
+- [x] 1.5 Tests: empty space, corner grab, each drawer button, handle, viewer frame, moving between areas, release on the frame of entry, leaving without dropping, hand switched or viewer closed while held and while landing; keep `DrawerButtonDropTests` passing
 
 ## 2. Flights for the local player (1, 3, 5–7)
 
@@ -17,7 +17,7 @@
 
 ## 3. Stacking, snapping and rotation (8–12, 15)
 
-- [ ] 3.1 Expose the landing pose from `CardPlaceHolder` and move to it in a fixed time, including rotation and scale
+- [x] 3.1 Expose the landing pose from `CardPlaceHolder` and move to it in a fixed time, including rotation and scale
 - [ ] 3.2 Share the stack landing calculation with `CardPlaceHolder` and fly consumed cards and stacks
 - [ ] 3.3 Add `ApplyPosition` to `CgsNetPlayable` and move settled-position readers to the logical target
 - [ ] 3.4 Tests: still card entering a rotated zone, hosting during a capture, stacking, merging, stack on stack, snapping then acting mid-tween, capture into a rotated zone

@@ -76,7 +76,7 @@ Setting the row on pointer enter is not enough, because every drag update recalc
 **Rows that go away.** Selecting another hand only deactivates the old row, so its placeholders stay valid and lost-placeholder recovery never runs. Before a hand is switched or removed, or a viewer closes, the row *releases its movements*: cards already landing in it finish landing while its callbacks still apply, and held cards lose their placeholder and resolve again on the next drag update.
 
 ### 5. Hand tabs (3)
-The tab of the shown hand behaves as a pinned drop area. Another tab adds the card to the end of that hand, consumes the dragged card exactly once, and flies it into the tab. The suspected duplicate is reproduced with a failing test first. Offline, other tabs' hands exist only as local rows, so the card is added to that row rather than through `LocalPlayer`.
+The tab of the shown hand behaves as a pinned drop area. Another tab adds the card to the end of that hand, consumes the dragged card exactly once, and flies it into the tab. A test showed that hosted tables already do this once, but that before hosting `DrawerViewer.AddCard` throws because there is no `LocalPlayer`. Then, other tabs' hands exist only as local rows, so the card is added to that row.
 
 ### 6. Stacks (8–10, 12)
 A card consumed by a stack flies from its last pose to the pose where it stacks, which is the one `CardPlaceHolder.LandOnStack` already previews; that calculation is shared. The stack's cards, count and top card update immediately, under the arriving flight. For 10, one flight showing the target's top card, or its back, stands for the whole target. For 12, a flight goes from the requested position to the merged stack.
@@ -94,6 +94,7 @@ A `CardRowSlide` component on rows implements `ILayoutGroup` and is ordered afte
 
 **Pending moves.** Today an accepted move leaves the model locked because replication replaces it; reconciling removes that guarantee. A move's result and the replicated list can arrive in either order, and unrelated changes can come between them. So the result decides which *model* leaves, and the list decides the contents:
 - While any move from the row is pending, list changes are recorded but not applied. Results are reliable, so this ends; on disconnect all pending moves are rejected.
+- A hand also changes locally before the server knows, once per dealt card or drag. Applying the server's list after only some of those edits would remove and recreate cards. So the client counts the hand operations it sends, and the server counts those it has processed in a `NetworkVariable` on the same player object, which arrives together with the list. A hand reconciles only when the counts match, once per frame, and also when an operation was rejected without a list change.
 - **Accepted:** that exact model is removed, whatever the list says. If list changes were recorded, the row then reconciles with the latest one. If none were, nothing more happens until the list changes, since the list is still stale.
 - **Rejected:** the model unlocks, then the row reconciles with the latest recorded list, if any.
 - An unchanged id sequence does not skip these steps; only an idle row may return early.

@@ -141,7 +141,7 @@ In multiplayer, every player SHALL see cards that another player deals, draws, m
 - **THEN** no earlier movement is replayed
 
 ### Requirement: A dropped card stays visible while it syncs
-In multiplayer, a dropped card SHALL stay visible at its landing place until its synced replacement appears.
+In multiplayer, a dropped card SHALL stay visible at its landing place until its synced replacement appears, for up to five seconds. If the replacement has not appeared by then, the card SHALL no longer be shown there, and a replacement that still arrives later SHALL appear once, without movement.
 
 #### Scenario: Slow connection
 - **WHEN** a client drops a card on the table over a slow connection
@@ -155,9 +155,13 @@ In multiplayer, a dropped card SHALL stay visible at its landing place until its
 - **WHEN** the player disconnects or restarts while a card is syncing
 - **THEN** no leftover image remains
 
+#### Scenario: Replacement arrives after the time limit
+- **WHEN** the replacement arrives six seconds after the drop
+- **THEN** the leftover image was removed after five seconds, and the replacement appears once at its place
+
 #### Scenario: Server does not create the card
 - **WHEN** the server does not create the replacement
-- **THEN** the leftover image disappears within a few seconds
+- **THEN** the leftover image disappears after five seconds
 
 ### Requirement: Movement keeps secrets
 The movement data sent to other players, and the images it shows, SHALL identify a card only if it is face up in public at both its source and its destination. Otherwise only its card back SHALL be shown, and its identity SHALL NOT be sent for that movement.
