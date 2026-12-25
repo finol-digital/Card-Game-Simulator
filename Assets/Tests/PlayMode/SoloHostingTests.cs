@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Cgs;
+using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.Menu;
 using Cgs.Play;
@@ -395,6 +396,134 @@ namespace Tests.PlayMode
 
             Object.Destroy(source.gameObject);
             yield return WaitUntil(() => FindRemotePlaceHolder() == null);
+        }
+
+        [UnityTest]
+        public IEnumerator PlaceHoldersShowTheStackThatACardWillJoin()
+        {
+            yield return OpenSoloTable();
+            // An open dialog keeps hosting waiting, so that dropped cards stay the same objects
+            yield return DealStartingHand(() => CardGameManager.Instance.Messenger.Show("Keeping the table busy"));
+            var controller = PlayController.Instance;
+            var table = controller.PlayAreaCardZone;
+            var cell = CardGameManager.PixelsPerInch;
+            typeof(UnityCardGame).GetProperty(nameof(UnityCardGame.PlayMatGridCellSize))
+                .SetValue(CardGameManager.Current, new Float2(1, 1));
+            var autoStackCards = PlaySettings.AutoStackCards;
+            PlaySettings.AutoStackCards = true;
+            try
+            {
+                var deck = controller.CurrentDeckStack;
+                var target = controller.CreateCardModel(table.gameObject, deck.Cards[0].Id,
+                    new Vector2(3 * cell, -2 * cell), Quaternion.Euler(0, 0, 90), false, false);
+                yield return null;
+                target.Position = new Vector2(3 * cell, -2 * cell);
+                target.Rotation = Quaternion.Euler(0, 0, 90);
+                yield return new WaitForSeconds(0.5f);
+                var dragged = controller.CreateCardModel(table.gameObject, deck.Cards[1].Id, Vector2.zero,
+                    Quaternion.identity, false, false);
+                dragged.PlaceHolderCardZone = table;
+                var art = dragged.PlaceHolder.GetComponentInChildren<Image>();
+
+                // Held by a corner, so the pointer is over the target while the card's center is not
+                dragged.PlaceHolder.localPosition = new Vector2(1.6f * cell, -0.7f * cell);
+                yield return null;
+                Assert.Greater(Vector2.Distance(target.transform.position, art.transform.position), 1f);
+                dragged.DropTarget = target.GetComponent<CardDropArea>();
+                yield return null;
+                AssertSamePose(target.transform, art.transform);
+                dragged.DropTarget = deck.GetComponent<CardDropArea>();
+                yield return null;
+                AssertSamePose(deck.transform, art.transform);
+                Assert.AreNotEqual(deck.IsTopFaceup, art.sprite == CardGameManager.Current.CardBackImageSprite,
+                    "The card is not shown when it goes to a facedown stack");
+
+                // Stacks with a card in the same grid cell, even though the pointer is over neither
+                dragged.DropTarget = null;
+                dragged.PlaceHolder.localPosition = new Vector2(3.3f * cell, -2.3f * cell);
+                yield return null;
+                AssertSamePose(target.transform, art.transform);
+                PlaySettings.AutoStackCards = false;
+                yield return null;
+                Assert.Less(Quaternion.Angle(dragged.transform.rotation, art.transform.rotation), 1f,
+                    "Cards only stack with each other when that is turned on");
+
+                PlaySettings.AutoStackCards = true;
+                var landing = table.transform.InverseTransformPoint(target.transform.position);
+                dragged.transform.position = dragged.PlaceHolder.position;
+                dragged.PlaceHolderCardZone = null;
+                table.OnAdd(dragged);
+                yield return WaitUntil(() => dragged == null && target == null);
+                Assert.IsTrue(controller.AllCardStacks.Any(stack => stack != deck &&
+                    Vector2.Distance(stack.transform.localPosition, landing) < 1f), "The cards stack at the preview");
+            }
+            finally
+            {
+                PlaySettings.AutoStackCards = autoStackCards;
+            }
+        }
+
+        private static void AssertSamePose(Transform expected, Transform actual)
+        {
+            Assert.Less(Vector2.Distance(expected.position, actual.position), 1f);
+            Assert.Less(Quaternion.Angle(expected.rotation, actual.rotation), 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator RowPlaceHoldersMatchWhereCardsLand()
+        {
+            yield return OpenSoloTable();
+            // An open dialog keeps hosting waiting, so that dropped cards stay the same objects
+            yield return DealStartingHand(() => CardGameManager.Instance.Messenger.Show("Keeping the table busy"));
+            var controller = PlayController.Instance;
+            var game = CardGameManager.Current;
+            typeof(UnityCardGame).GetProperty(nameof(UnityCardGame.PlayMatGridCellSize))
+                .SetValue(game, new Float2(1, 1));
+            var cell = CardGameManager.PixelsPerInch;
+            var row = (CardZone)controller.CreateZone(new GamePlayZoneParams
+            {
+                Type = nameof(GamePlayZoneType.Horizontal), Name = "Row", Position = new Vector2(0, 6.5f * cell),
+                Rotation = Quaternion.identity, Size = new Vector2(8 * cell, 3.5f * cell),
+                Face = nameof(FacePreference.Down), Action = string.Empty
+            });
+            yield return null;
+            var deck = controller.CurrentDeckStack;
+
+            // The center is just below the row, but it snaps to the grid inside of the row
+            var below = new Vector2(0, 4.6f * cell);
+            var world = controller.PlayAreaCardZone.transform.TransformPoint(below);
+            Assert.IsNull(controller.FindCardZoneAt(world), "The card is held outside of the row");
+            var card = controller.CreateCardModel(controller.PlayAreaCardZone.gameObject, deck.Cards[0].Id, below,
+                Quaternion.identity, false, false);
+            card.PlaceHolderCardZone = controller.PlayAreaCardZone;
+            card.PlaceHolder.position = world;
+            card.PlaceHolder.SendMessage("LateUpdate");
+            var preview = (Vector2)card.PlaceHolder.GetComponentInChildren<Image>().transform.position;
+            var expected = row.CalculateLandingPosition(((RectTransform)card.transform).sizeDelta, world);
+            Assert.Less(Vector2.Distance(expected, preview), 1f, "The preview is in the row");
+            card.PlaceHolderCardZone = null;
+            controller.PlayAreaCardZone.OnAdd(card);
+            yield return WaitUntil(() => card.transform.parent == row.transform);
+            Assert.IsTrue(card.IsFacedown, "The row took the card");
+
+            // A card held still over the row changes slots when the table moves under it
+            var second = controller.CreateCardModel(row.gameObject, deck.Cards[1].Id, Vector2.zero,
+                Quaternion.identity, false, false);
+            yield return null;
+            yield return null;
+            var handCard = controller.Drawer.GetComponentsInChildren<CardModel>().First();
+            var eventData = new PointerEventData(EventSystem.current) { pointerId = 0, position = second.transform.position };
+            var held = CardModel.CreateDrag(eventData, handCard.gameObject, second.transform, handCard.Value, false,
+                false, row);
+            held.OnDrag(eventData);
+            typeof(CgsNetPlayable).GetField("_stalePointerTime", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(held, float.MinValue);
+            var playArea = controller.PlayAreaCardZone.transform;
+            playArea.position += new Vector3(3000, 0);
+            yield return WaitUntil(() => held.PlaceHolder.GetSiblingIndex() == 0);
+            playArea.position -= new Vector3(6000, 0);
+            yield return WaitUntil(() => held.PlaceHolder.GetSiblingIndex() >= 2);
+            Object.Destroy(held.gameObject);
         }
 
         private static IEnumerator WaitUntil(Func<bool> condition)

@@ -152,6 +152,17 @@ namespace Tests.PlayMode
             Assert.Less(Quaternion.Angle(cardModel.transform.rotation, art.transform.rotation), 0.1f);
             Assert.Less(Vector3.Distance(zone.transform.lossyScale, art.transform.lossyScale), 0.01f);
 
+            // The placeholder alone keeps the art of a card loaded, even when the card back changes
+            var backField = typeof(UnityCardGame).GetField("_cardBackImageSprite", PrivateInstance);
+            var back = Sprite.Create(texture, new Rect(0, 0, 2, 3), Vector2.zero);
+            cardModel.Value.UnregisterDisplay(cardModel, false);
+            backField.SetValue(_game, back);
+            yield return null;
+            Assert.IsTrue(sprite != null && art.sprite == sprite, "The card's art stays loaded");
+            backField.SetValue(_game, null);
+            Object.Destroy(back);
+            cardModel.Value.RegisterDisplay(cardModel);
+
             cardModel.IsFacedown = true;
             yield return null;
             Assert.AreNotSame(sprite, art.sprite, "A facedown card must not reveal its face");

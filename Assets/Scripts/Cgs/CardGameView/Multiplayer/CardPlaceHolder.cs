@@ -143,56 +143,81 @@ namespace Cgs.CardGameView.Multiplayer
                 !transform.parent.TryGetComponent<CardZone>(out var cardZone))
                 return;
 
-            // The card has not been added to a zone yet, so anticipate which zone it lands in and what that does to it
-            var landingPosition = cardZone.Type == CardZoneType.Area
-                ? cardZone.transform.TransformPoint(CgsNetPlayable.CalculateGridPosition(transform.localPosition))
-                : transform.position;
-            var captureZone = FindCaptureZone(cardZone, landingPosition, out var capturePosition);
-            if (captureZone != null)
+            var landing = FindLanding(cardZone);
+            ShowCard(landing.IsFacedown ? null : _cardModel.Value, _cardModel.Value.BackFaceId);
+            _art.transform.SetPositionAndRotation(landing.Position, landing.Rotation);
+            ShareWithOtherPlayers(landing.IsFacedown);
+        }
+
+        // The card has not been dropped yet, so anticipate where that will put it and what that will do to it.
+        // Cards dropped on the open table can join a card or stack, or be captured by a row or column under their
+        // center, before or after they snap to the grid, even while the pointer itself is elsewhere
+        // (see CardModel.PostDragPlayable, CardZone.OnAdd, CardModel.SnapToGrid, and PlayController.AddCardToPlayArea).
+        private (Vector3 Position, Quaternion Rotation, bool IsFacedown) FindLanding(CardZone cardZone)
+        {
+            var position = transform.position;
+            if (cardZone.Type != CardZoneType.Area)
+                return LandInZone(cardZone, position);
+
+            var gridPosition = CgsNetPlayable.CalculateGridPosition(transform.localPosition);
+            var snappedPosition = cardZone.transform.TransformPoint(gridPosition);
+            var playController = PlayController.Instance;
+            if (playController == null || cardZone != playController.PlayAreaCardZone)
+                return LandInZone(cardZone, snappedPosition);
+
+            var dropTarget = _cardModel.DropTarget;
+            if (dropTarget != null && dropTarget.gameObject != _cardModel.gameObject)
             {
-                cardZone = captureZone;
-                landingPosition =
-                    captureZone.CalculateLandingPosition(((RectTransform)transform).sizeDelta, capturePosition);
+                if (dropTarget.TryGetComponent<CgsNetPlayable>(out var target) &&
+                    (target is CardStack || target is CardModel && PlaySettings.AutoStackCards))
+                    return LandOnStack(target);
+                // Other drop areas under the pointer take the card first
+                if (target is not CardModel)
+                    return LandInZone(cardZone, snappedPosition);
             }
+
+            var captureZone = playController.FindCardZoneAt(position);
+            if (captureZone != null)
+                return LandInRow(captureZone, position);
+
+            var autoStackTarget = PlaySettings.AutoStackCards ? _cardModel.FindAutoStackTarget(gridPosition) : null;
+            if (autoStackTarget != null)
+                return LandOnStack(autoStackTarget);
+
+            captureZone = playController.FindCardZoneAt(snappedPosition);
+            return captureZone != null
+                ? LandInRow(captureZone, snappedPosition)
+                : LandInZone(cardZone, snappedPosition);
+        }
+
+        private (Vector3, Quaternion, bool) LandInRow(CardZone row, Vector2 position)
+        {
+            return LandInZone(row, row.CalculateLandingPosition(((RectTransform)transform).sizeDelta, position));
+        }
+
+        private (Vector3, Quaternion, bool) LandInZone(CardZone cardZone, Vector3 position)
+        {
+            var rotation = _cardModel.transform.rotation;
+            if (cardZone.DoesStraightenCards)
+                rotation = Quaternion.identity;
+            else if (cardZone.DefaultCardRotation != 0)
+                rotation = cardZone.transform.rotation * Quaternion.Euler(0, 0, cardZone.DefaultCardRotation);
 
             // A facedown card stays secret until it is actually dropped, even if the zone will turn it faceup
             var isFacedown = _cardModel.IsFacedown ||
                              cardZone.DefaultFace == FacePreference.Down && !_cardModel.Value.IsBackFaceCard;
-            ShowCard(isFacedown ? null : _cardModel.Value, _cardModel.Value.BackFaceId);
-
-            var artTransform = _art.transform;
-            if (cardZone.DoesStraightenCards)
-                artTransform.rotation = Quaternion.identity;
-            else if (cardZone.DefaultCardRotation != 0)
-                artTransform.rotation =
-                    cardZone.transform.rotation * Quaternion.Euler(0, 0, cardZone.DefaultCardRotation);
-            else
-                artTransform.rotation = _cardModel.transform.rotation;
-            artTransform.position = landingPosition;
-
-            ShareWithOtherPlayers(isFacedown);
+            return (position, rotation, isFacedown);
         }
 
-        // A card dropped on the open table is captured by a row or column under its center, before or after it snaps
-        // to the grid, even while the pointer itself is outside of that zone (see CardModel.MoveToOverlappingCardZone)
-        private CardZone FindCaptureZone(CardZone cardZone, Vector2 snappedPosition, out Vector2 position)
+        private (Vector3, Quaternion, bool) LandOnStack(CgsNetPlayable target)
         {
-            position = transform.position;
-            if (PlayController.Instance == null || cardZone != PlayController.Instance.PlayAreaCardZone)
-                return null;
-
-            // Stacks and other drop areas under the pointer take the card first
-            var dropTarget = _cardModel.DropTarget;
-            if (dropTarget != null && dropTarget.gameObject != _cardModel.gameObject &&
-                (PlaySettings.AutoStackCards || !dropTarget.TryGetComponent<CardModel>(out _)))
-                return null;
-
-            var captureZone = PlayController.Instance.FindCardZoneAt(position);
-            if (captureZone != null)
-                return captureZone;
-
-            position = snappedPosition;
-            return PlayController.Instance.FindCardZoneAt(position);
+            var isTargetFacedown = target switch
+            {
+                CardStack cardStack => !cardStack.IsTopFaceup,
+                CardModel cardModel => cardModel.IsFacedown,
+                _ => false
+            };
+            return (target.transform.position, target.transform.rotation, _cardModel.IsFacedown || isTargetFacedown);
         }
 
         private void ShareWithOtherPlayers(bool isFacedown)
@@ -226,9 +251,17 @@ namespace Cgs.CardGameView.Multiplayer
         private void ShowCard(UnityCard card, string backFaceId)
         {
             var backSprite = CardModel.GetCardBackImageSprite(backFaceId);
-            if (_game == CardGameManager.Current && _card == card && _backFaceId == backFaceId &&
-                _backSprite == backSprite)
+            if (_game == CardGameManager.Current && _card == card && _backFaceId == backFaceId)
+            {
+                if (_backSprite == backSprite)
+                    return;
+
+                // Registering the card again could unload its art, so only replace the back where it shows
+                _backSprite = backSprite;
+                if (card?.ImageSprite == null)
+                    SetImageSprite(null);
                 return;
+            }
 
             _card?.UnregisterDisplay(this, false);
             _game = CardGameManager.Current;

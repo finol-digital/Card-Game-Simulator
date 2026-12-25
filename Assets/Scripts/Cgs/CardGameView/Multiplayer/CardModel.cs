@@ -613,20 +613,9 @@ namespace Cgs.CardGameView.Multiplayer
             if (PlaySettings.AutoStackCards && PlayController.Instance != null &&
                 PlayController.Instance.PlayAreaCardZone.transform == transform.parent)
             {
-                var playAreaCardZoneTransform = PlayController.Instance.PlayAreaCardZone.transform;
-                for (var i = 0; i < playAreaCardZoneTransform.childCount; i++)
+                switch (FindAutoStackTarget(gridPosition))
                 {
-                    var siblingTransform = playAreaCardZoneTransform.GetChild(i);
-                    if (siblingTransform == transform)
-                        continue;
-
-                    var distance = Vector2.Distance(siblingTransform.localPosition, gridPosition);
-                    if (distance > 0.1f)
-                        continue;
-
-                    var siblingCardModel = siblingTransform.GetComponent<CardModel>();
-                    if (siblingCardModel != null)
-                    {
+                    case CardModel siblingCardModel:
                         var cards = new List<UnityCard> { siblingCardModel.Value, Value };
                         if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline &&
                             CgsNetManager.Instance.LocalPlayer != null)
@@ -640,19 +629,35 @@ namespace Cgs.CardGameView.Multiplayer
                         siblingCardModel.RequestDelete();
                         RequestDelete();
                         return;
-                    }
-
-                    var siblingCardStack = siblingTransform.GetComponent<CardStack>();
-                    if (siblingCardStack == null)
-                        continue;
-
-                    siblingCardStack.OnDrop(this);
-                    RequestDelete();
-                    return;
+                    case CardStack siblingCardStack:
+                        siblingCardStack.OnDrop(this);
+                        RequestDelete();
+                        return;
                 }
             }
 
             base.SnapToGrid();
+        }
+
+        /// <summary>
+        /// Finds the card or stack in the play area that this card stacks with when it snaps to the grid position.
+        /// </summary>
+        internal CgsNetPlayable FindAutoStackTarget(Vector2 gridPosition)
+        {
+            var playAreaTransform = PlayController.Instance.PlayAreaCardZone.transform;
+            for (var i = 0; i < playAreaTransform.childCount; i++)
+            {
+                var siblingTransform = playAreaTransform.GetChild(i);
+                if (siblingTransform == transform ||
+                    Vector2.Distance(siblingTransform.localPosition, gridPosition) > 0.1f)
+                    continue;
+
+                if (siblingTransform.TryGetComponent<CgsNetPlayable>(out var sibling) &&
+                    sibling is CardModel or CardStack)
+                    return sibling;
+            }
+
+            return null;
         }
 
         protected override void UpdatePosition()
@@ -811,8 +816,9 @@ namespace Cgs.CardGameView.Multiplayer
         private void UpdateHeldPlaceHolder()
         {
             if (CurrentDragPhase == DragPhase.Drag && PointerPositions.Count > 0 && !IsMovingToPlaceHolder &&
-                ParentCardZone == null && PlaceHolder != null && PlaceHolderCardZone.Type == CardZoneType.Area)
-                PlaceHolder.position = transform.position;
+                ParentCardZone == null && PlaceHolder != null && PlayController.Instance != null &&
+                PlaceHolder.IsChildOf(PlayController.Instance.PlayAreaCardZone.transform))
+                PlaceHolderCardZone.UpdateLayout(PlaceHolder, transform.position);
         }
 
         private void UpdateForMovingToPlaceHolder()
