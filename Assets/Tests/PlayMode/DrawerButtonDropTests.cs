@@ -6,7 +6,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Cgs;
+using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.Menu;
 using Cgs.Play;
@@ -24,56 +26,10 @@ using Object = UnityEngine.Object;
 namespace Tests.PlayMode
 {
     /// <summary>A card dragged from the table and dropped on a hand drawer button goes to the hand.</summary>
-    public class DrawerButtonDropTests
+    public class DrawerButtonDropTests : SoloTableTests
     {
-        private const string HasSeenWelcome = "HasSeenWelcome";
-        private const string StartDecksMessageKey = "play.load.decks";
-        private const int TimeoutFrames = 1200;
-
         private static readonly string[] DrawerControlNames =
             { "Deal Button", "Draw Button", "CardStack Dropdown", "AddTab Button", "Up Button", "Less Button" };
-
-        private Func<string> _launchDeepLink;
-        private int _hasSeenWelcome;
-        private string _defaultGame;
-        private bool _isMenuLoaded;
-
-        [SetUp]
-        public void SetUp()
-        {
-            _launchDeepLink = CardGameManager.LaunchDeepLink;
-            _hasSeenWelcome = PlayerPrefs.GetInt(HasSeenWelcome, 0);
-            _defaultGame = PlayerPrefs.GetString(CardGameManager.PlayerPrefsDefaultGame, string.Empty);
-            PlayerPrefs.SetInt(HasSeenWelcome, 1);
-            PlayerPrefs.SetString(CardGameManager.PlayerPrefsDefaultGame, Tags.StandardPlayingCardsDirectoryName);
-            _isMenuLoaded = false;
-        }
-
-        [UnityTearDown]
-        public IEnumerator TearDown()
-        {
-            CardGameManager.LaunchDeepLink = _launchDeepLink;
-            PlayerPrefs.SetInt(HasSeenWelcome, _hasSeenWelcome);
-            if (string.IsNullOrEmpty(_defaultGame))
-                PlayerPrefs.DeleteKey(CardGameManager.PlayerPrefsDefaultGame);
-            else
-                PlayerPrefs.SetString(CardGameManager.PlayerPrefsDefaultGame, _defaultGame);
-            if (!_isMenuLoaded)
-                yield break;
-
-            if (CgsNetManager.Instance != null)
-                CgsNetManager.Instance.Stop();
-            var messenger = CardGameManager.Instance != null ? CardGameManager.Instance.Messenger : null;
-            for (var i = 0; i < 10 && messenger != null && messenger.IsShowing; i++)
-                messenger.OkClose();
-
-            // Leave an empty scene so the next test does not inherit a table that listens to input
-            var empty = SceneManager.CreateScene("DrawerButtonDropTests " + Guid.NewGuid());
-            SceneManager.SetActiveScene(empty);
-            foreach (var scene in Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
-                         .Where(scene => scene != empty).ToList())
-                yield return SceneManager.UnloadSceneAsync(scene);
-        }
 
         [UnityTest]
         public IEnumerator CardDroppedOnADrawerButtonGoesToTheHand()
@@ -121,125 +77,199 @@ namespace Tests.PlayMode
             }
         }
 
-        private IEnumerator OpenSoloTable()
+        [UnityTest]
+        public IEnumerator CardDroppedOnATabGoesToThatHandOnce([Values] bool isHosted, [Values] bool isShownHand)
         {
-            foreach (var manager in Object.FindObjectsByType<CardGameManager>())
-                Object.Destroy(manager.gameObject);
-            yield return null;
-            CardGameManager.LaunchDeepLink = () => null;
-            _isMenuLoaded = true;
-            yield return SceneManager.LoadSceneAsync(Tags.MainMenuSceneIndex);
-            var mainMenu = Object.FindObjectsByType<MainMenu>().Single();
-            for (var frame = 0; frame < TimeoutFrames && mainMenu.IsWaitingForLanguage; frame++)
-                yield return null;
-            Assert.AreEqual(Tags.StandardPlayingCardsDirectoryName, CardGameManager.Current.Id);
+            yield return OpenSoloTable();
+            if (isHosted)
+                yield return WaitForHostedTable();
+            else
+                yield return WaitForLocalTable();
 
-            CardGameManager.Instance.IsSearchingForServer = false;
-            yield return SceneManager.LoadSceneAsync(Tags.PlayModeSceneIndex);
+            var controller = PlayController.Instance;
+            var drawer = controller.Drawer;
+            drawer.SemiShow();
+            drawer.AddTab();
+            for (var frame = 0; frame < 30; frame++)
+                yield return null;
+            drawer.SelectTab(0);
+            for (var frame = 0; frame < 30; frame++)
+                yield return null;
+            Assert.AreEqual(0, drawer.SelectedHandIndex);
+
+            var tableCard = default(CardModel);
+            yield return PutCardOnTable(controller, card => tableCard = card);
+            var cardId = tableCard.Id;
+            var handIndex = isShownHand ? 0 : 1;
+            var before = HandCardIds(controller, handIndex);
+            var otherBefore = HandCardIds(controller, 1 - handIndex);
+            var tab = drawer.GetComponentsInChildren<Toggle>().Single(toggle =>
+                toggle.TryGetComponent<CardDropArea>(out var area) && area.Index == handIndex);
+
+            yield return DragAndDrop(tableCard, tab.gameObject);
+            yield return new WaitForSeconds(1);
+
+            Assert.IsEmpty(TableCards(controller), "The card left the table");
+            CollectionAssert.AreEqual(isShownHand ? before.Prepend(cardId) : before.Append(cardId),
+                HandCardIds(controller, handIndex), "The hand has the card once");
+            CollectionAssert.AreEqual(otherBefore, HandCardIds(controller, 1 - handIndex), "The other hand is unchanged");
         }
 
-        // As a player would: accept the start decks and deal the starting hand, then wait for the table to be hosted
-        private static IEnumerator WaitForHostedTable()
+        [UnityTest]
+        public IEnumerator CardGoesToThePlaceHolderShownAnywhereOnTheHand()
         {
-            for (var frame = 0; frame < TimeoutFrames && !(CgsNetManager.Instance != null &&
-                                                           CgsNetManager.Instance.IsHost); frame++)
-            {
-                var dealer = Object.FindObjectsByType<HandDealer>()
-                    .FirstOrDefault(d => d.gameObject.activeInHierarchy);
-                var messenger = CardGameManager.Instance.Messenger;
-                if (dealer != null)
-                    dealer.Confirm();
-                else if (messenger.IsShowing)
-                {
-                    if (messenger.CurrentMessageKey == StartDecksMessageKey)
-                        messenger.ChooseYes();
-                    else
-                        messenger.ChooseNo();
-                }
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
 
+            var controller = PlayController.Instance;
+            var drawer = controller.Drawer;
+            drawer.ViewMore();
+            drawer.ViewMore();
+            for (var frame = 0; frame < 5; frame++)
                 yield return null;
+            var row = drawer.GetComponentInChildren<CardZone>();
+            var scrollArea = row.ScrollRectContainer != null
+                ? (RectTransform)row.ScrollRectContainer.transform
+                : (RectTransform)row.GetComponentInParent<ScrollRect>().transform;
+            var corners = new Vector3[4];
+            scrollArea.GetWorldCorners(corners);
+            var middle = (corners[0].y + corners[1].y) / 2;
+            var handle = drawer.GetComponentsInChildren<CardDropArea>().Single(area => area.name == "CardDrawer Handle");
+
+            // Keep few cards, so the hand has empty space on both sides
+            while (row.GetComponentsInChildren<CardModel>().Length > 2)
+            {
+                var extra = row.GetComponentsInChildren<CardModel>().Last();
+                extra.transform.SetParent(null, false);
+                row.OnRemove(extra);
+                Object.Destroy(extra.gameObject);
             }
 
-            Assert.IsTrue(CgsNetManager.Instance.IsHost, "The solo table is hosted");
-            for (var frame = 0; frame < 10; frame++)
+            yield return null;
+            yield return null;
+            var cardWidth = ((RectTransform)row.GetComponentInChildren<CardModel>().transform).rect.width *
+                            row.transform.lossyScale.x;
+            foreach (var (point, slot, name) in new (Func<Vector2>, Func<int, int>, string)[]
+                     {
+                         (() => new Vector2(corners[3].x - 20, middle), count => count, "right end"),
+                         (() => new Vector2(corners[0].x + 20, middle), _ => 0, "left end"),
+                         (() => RectTransformUtility.WorldToScreenPoint(null, handle.transform.position), _ => 0,
+                             "handle")
+                     })
+            {
+                var tableCard = default(CardModel);
+                yield return PutCardOnTable(controller, card => tableCard = card);
+                var cardId = tableCard.Id;
+                var before = HandCardIds(controller, 0);
+                var expected = before.ToList();
+                expected.Insert(slot(before.Count), cardId);
+
+                // Held by its side, so the pointer and the card's center are far apart
+                var eventData = BeginDrag(tableCard, new Vector2(-0.45f * cardWidth, 0));
                 yield return null;
+                yield return DragTo(eventData, point());
+                var dragged = CardModel.GetPointerDrag(eventData);
+                Assert.IsNotNull(dragged.PlaceHolder, $"A placeholder shows for the {name}");
+                Assert.AreSame(row.transform, dragged.PlaceHolder.parent, $"The {name} sends the card to the hand");
+                Assert.AreEqual(slot(before.Count), dragged.PlaceHolder.GetSiblingIndex(), $"The slot for the {name}");
+
+                // Over the table again, the hand no longer takes the card
+                yield return DragTo(eventData, new Vector2(Screen.width / 2f, Screen.height * 0.9f));
+                Assert.IsFalse(dragged.PlaceHolder != null && dragged.PlaceHolder.IsChildOf(drawer.transform),
+                    "The hand's placeholder goes away when the pointer leaves it");
+
+                // Reach the hand in the same frame as the drop
+                eventData.position = point();
+                Drop(eventData);
+                for (var frame = 0; frame < TimeoutFrames && HandCardIds(controller, 0).Count == before.Count; frame++)
+                    yield return null;
+                for (var frame = 0; frame < 5; frame++)
+                    yield return null;
+                CollectionAssert.AreEqual(expected, HandCardIds(controller, 0), $"The hand after the {name}");
+                Assert.IsEmpty(TableCards(controller), "The card left the table");
+                Assert.IsEmpty(Object.FindObjectsByType<CardPlaceHolder>(), "No placeholder is left");
+            }
         }
 
-        private static List<CardModel> TableCards(PlayController controller) => controller.PlayAreaCardZone
-            .GetComponentsInChildren<CardModel>()
-            .Where(cardModel => cardModel.transform.parent == controller.PlayAreaCardZone.transform).ToList();
-
-        // Sends the events that the input module sends for a mouse drag from the card to the target
-        private static IEnumerator DragAndDrop(CardModel cardModel, GameObject target)
+        [UnityTest]
+        public IEnumerator SwitchingHandsWhileACardIsOverTheHandKeepsTheCard([Values] bool isLanding)
         {
-            var eventData = new PointerEventData(EventSystem.current)
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+
+            var controller = PlayController.Instance;
+            var drawer = controller.Drawer;
+            drawer.SemiShow();
+            drawer.AddTab();
+            yield return null;
+            var row = drawer.GetComponentInChildren<CardZone>();
+            var tableCard = default(CardModel);
+            yield return PutCardOnTable(controller, card => tableCard = card);
+            var cardId = tableCard.Id;
+            var first = HandCardIds(controller, 0);
+            var second = HandCardIds(controller, 1);
+
+            var eventData = BeginDrag(tableCard, Vector2.zero);
+            yield return null;
+            yield return DragTo(eventData,
+                RectTransformUtility.WorldToScreenPoint(null, drawer.DownButton.transform.position));
+            var dragged = CardModel.GetPointerDrag(eventData);
+            Assert.AreSame(row.transform, dragged.PlaceHolder.parent);
+            if (isLanding)
             {
-                pointerId = 0,
-                button = PointerEventData.InputButton.Left,
-                position = RectTransformUtility.WorldToScreenPoint(null, cardModel.transform.position)
-            };
-            Hover(eventData, cardModel.gameObject);
-            eventData.pressPosition = eventData.position;
-            eventData.pointerPress = cardModel.gameObject;
-            eventData.pointerDrag = cardModel.gameObject;
-            ExecuteEvents.Execute(cardModel.gameObject, eventData, ExecuteEvents.pointerDownHandler);
-            yield return null;
-
-            eventData.position += Vector2.one * 20;
-            eventData.dragging = true;
-            ExecuteEvents.Execute(eventData.pointerDrag, eventData, ExecuteEvents.beginDragHandler);
-            ExecuteEvents.Execute(eventData.pointerDrag, eventData, ExecuteEvents.dragHandler);
-            yield return null;
-
-            // As the input module does each frame, deliver hover, drag and drop to what the raycast hits first
-            eventData.position = RectTransformUtility.WorldToScreenPoint(null, target.transform.position);
-            Hover(eventData, TopHitOver(eventData, target));
-            ExecuteEvents.Execute(eventData.pointerDrag, eventData, ExecuteEvents.dragHandler);
-            yield return null;
-
-            // Raycast again now that the card is under the pointer, so a card that blocks raycasts would fail
-            var hit = TopHitOver(eventData, target);
-            Hover(eventData, hit);
-            ExecuteEvents.Execute(eventData.pointerPress, eventData, ExecuteEvents.pointerUpHandler);
-            ExecuteEvents.ExecuteHierarchy(hit, eventData, ExecuteEvents.dropHandler);
-            ExecuteEvents.Execute(eventData.pointerDrag, eventData, ExecuteEvents.endDragHandler);
-            eventData.dragging = false;
-            eventData.pointerDrag = null;
-            Hover(eventData, null);
-        }
-
-        private static GameObject TopHitOver(PointerEventData eventData, GameObject target)
-        {
-            var hits = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(eventData, hits);
-            var hit = hits.Select(result => result.gameObject).FirstOrDefault();
-            Assert.IsNotNull(hit, $"The pointer is over the {target.name}");
-            Assert.IsTrue(hit.transform.IsChildOf(target.transform),
-                $"The pointer is over the {target.name}, not {hit.name}");
-            return hit;
-        }
-
-        // As the input module does: exit what was hovered and enter the target, up to but not including their common root
-        private static void Hover(PointerEventData eventData, GameObject target)
-        {
-            var targetChain = new List<GameObject>();
-            for (var current = target != null ? target.transform : null; current != null; current = current.parent)
-                targetChain.Add(current.gameObject);
-            var commonRoot = targetChain.FirstOrDefault(eventData.hovered.Contains);
-
-            foreach (var hovered in eventData.hovered.TakeWhile(hovered => hovered != commonRoot).ToList())
+                Drop(eventData);
+                drawer.SelectTab(1);
+                first.Insert(0, cardId);
+            }
+            else
             {
-                if (hovered != null)
-                    ExecuteEvents.Execute(hovered, eventData, ExecuteEvents.pointerExitHandler);
-                eventData.hovered.Remove(hovered);
+                drawer.SelectTab(1);
+                Assert.IsNull(dragged.PlaceHolder, "The hidden hand no longer takes the card");
+                yield return DragTo(eventData,
+                    RectTransformUtility.WorldToScreenPoint(null, drawer.DownButton.transform.position));
+                Assert.IsNotNull(dragged.PlaceHolder, "The shown hand takes the card");
+                Drop(eventData);
+                second.Insert(0, cardId);
             }
 
-            eventData.hovered.RemoveAll(hovered => hovered == null);
-            var entered = targetChain.TakeWhile(current => current != commonRoot).ToList();
-            foreach (var current in entered)
-                ExecuteEvents.Execute(current, eventData, ExecuteEvents.pointerEnterHandler);
-            eventData.hovered.InsertRange(0, entered);
-            eventData.pointerEnter = target;
+            yield return new WaitForSeconds(1);
+            CollectionAssert.AreEqual(first, HandCardIds(controller, 0));
+            CollectionAssert.AreEqual(second, HandCardIds(controller, 1));
+            Assert.IsEmpty(TableCards(controller));
+        }
+
+        [UnityTest]
+        public IEnumerator CardDroppedOnTheFrameOfAStackViewerJoinsTheStackOnce([Values] bool isClosedWhileLanding)
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+
+            var controller = PlayController.Instance;
+            var deck = controller.CurrentDeckStack;
+            var tableCard = default(CardModel);
+            yield return PutCardOnTable(controller, card => tableCard = card);
+            var cardId = tableCard.Id;
+            deck.View();
+            for (var frame = 0; frame < 5; frame++)
+                yield return null;
+            var expected = deck.Cards.Select(card => card.Id).Append(cardId).ToList();
+
+            // The scoreboard can cover the middle of the handle
+            var handleCorners = new Vector3[4];
+            ((RectTransform)deck.Viewer.transform.Find("Handle")).GetWorldCorners(handleCorners);
+            var eventData = BeginDrag(tableCard, Vector2.zero);
+            yield return null;
+            yield return DragTo(eventData, handleCorners[0] + new Vector3(5, 5));
+            var dragged = CardModel.GetPointerDrag(eventData);
+            Assert.IsNotNull(dragged.PlaceHolder);
+            Assert.IsTrue(dragged.PlaceHolder.IsChildOf(deck.Viewer.transform), "The viewer takes the card");
+            Assert.AreEqual(0, dragged.PlaceHolder.GetSiblingIndex(), "The leftmost slot is the top of the stack");
+            Drop(eventData);
+            if (isClosedWhileLanding)
+                deck.Viewer.Close();
+            yield return new WaitForSeconds(1);
+            CollectionAssert.AreEqual(expected, deck.Cards.Select(card => card.Id));
+            Assert.IsEmpty(TableCards(controller));
         }
     }
 }

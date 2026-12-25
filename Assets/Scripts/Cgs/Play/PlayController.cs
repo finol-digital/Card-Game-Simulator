@@ -107,16 +107,18 @@ namespace Cgs.Play
         public readonly struct CardModelCreationOptions
         {
             public CardModelCreationOptions(string defaultAction = "", ulong? ownerClientId = null,
-                int? siblingIndex = null)
+                int? siblingIndex = null, CardOperation operation = default)
             {
                 DefaultAction = defaultAction;
                 OwnerClientId = ownerClientId;
                 SiblingIndex = siblingIndex;
+                Operation = operation;
             }
 
             public string DefaultAction { get; }
             public ulong? OwnerClientId { get; }
             public int? SiblingIndex { get; }
+            public CardOperation Operation { get; }
         }
 
         [SerializeField] Transform stackViewers;
@@ -252,6 +254,16 @@ namespace Cgs.Play
             return null;
         }
 
+        /// <summary>Matches cards that the server creates with where they came from.</summary>
+        public CardArrivals Arrivals { get; } = new();
+
+        /// <summary>Stops showing cards that are on their way, since the table that they are on goes away.</summary>
+        public void EndCardMovement()
+        {
+            Arrivals.Clear();
+            CardFlight.EndAll();
+        }
+
         public CardStack CurrentDeckStack { get; set; }
 
         // Solo play: which seat block the next deck load occupies (counts deck loads, not stacks)
@@ -350,6 +362,11 @@ namespace Cgs.Play
             PrepareViewers();
         }
 
+        protected void Update()
+        {
+            Arrivals.RemoveExpired();
+        }
+
         private static void PrepareViewers()
         {
             if (CardViewer.Instance == null || PlayableViewer.Instance == null)
@@ -371,6 +388,7 @@ namespace Cgs.Play
         public void ResetPlayArea()
         {
             _soloDeckLoadCount = 0;
+            EndCardMovement();
 
             var rectTransform = (RectTransform)playAreaCardZone.transform;
             if (!NetworkManager.Singleton.IsConnectedClient)
@@ -818,6 +836,48 @@ namespace Cgs.Play
             return null;
         }
 
+        /// <summary>
+        /// Finds what takes the cards when a card joins this card or stack: two cards make a new stack, which merges
+        /// into any stack that it overlaps.
+        /// </summary>
+        internal CgsNetPlayable FindStackingTarget(CgsNetPlayable target)
+        {
+            var overlappingStack = target is CardModel
+                ? FindOverlappingStack(target.SettledLocalPosition, target.Rotation)
+                : null;
+            return overlappingStack != null ? overlappingStack : target;
+        }
+
+        /// <summary>
+        /// Shows two cards becoming a stack, or joining the stack that it merges into, and shows the other players.
+        /// </summary>
+        internal void ShowStacking(CardModel card, CardModel target)
+        {
+            var result = FindStackingTarget(target);
+            var to = CardMotionEnd.Of(result);
+            var end = result is CardStack ? CardFlightEnd.OnStack(result) : CardFlightEnd.OnTable(to.Position,
+                Quaternion.Euler(0, 0, to.Rotation));
+            card.ShowStacking(result, end, to);
+            if (result != target)
+                target.ShowStacking(result, end, to);
+        }
+
+        /// <summary>Shows a new stack at this place joining the stack that it merges into, if any.</summary>
+        private void ShowMerging(IReadOnlyList<UnityCard> cards, Vector2 position, Quaternion rotation)
+        {
+            var stack = PlaySettings.AutoStackCards && cards.Count > 0
+                ? FindOverlappingStack(position, rotation)
+                : null;
+            if (stack == null)
+                return;
+
+            var from = CardMotionEnd.OnTable(position, rotation);
+            var back = CardFace.Of(cards[^1], true);
+            CardFlight.Launch(CardFlightEnd.OnTable(position, rotation), CardFlightEnd.OnStack(stack), back, back);
+            if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
+                CgsNetManager.Instance.LocalPlayer.AnnounceMotion(null, from, CardMotionEnd.Of(stack), stack);
+        }
+
         private static bool OverlapsStack(CardStack stack, Vector2 position, Quaternion rotation)
         {
             // Use game dimensions and logical poses: Start may not have sized a newly loaded
@@ -828,7 +888,7 @@ namespace Cgs.Play
             var up = (Vector2)(rotation * Vector3.up);
             var stackRight = (Vector2)(stack.Rotation * Vector3.right);
             var stackUp = (Vector2)(stack.Rotation * Vector3.up);
-            var offset = stack.Position - position;
+            var offset = stack.SettledLocalPosition - position;
 
             return OverlapsOnAxis(right, offset, halfSize, right, up, stackRight, stackUp) &&
                    OverlapsOnAxis(up, offset, halfSize, right, up, stackRight, stackUp) &&
@@ -875,17 +935,18 @@ namespace Cgs.Play
             IReadOnlyList<CardStack> cardStacks, int playerSeat)
         {
             var deckToCardsToPlay = new Dictionary<DeckPlayCard, Dictionary<CardStack, List<int>>>();
+            var chosenCards = new HashSet<(CardStack, int)>();
 
             var deckQuery = "playerSeat=" + playerSeat;
             foreach (var deckPlayCard in CardGameManager.Current.DeckPlayCards.Where(deckPlayCard =>
                          string.IsNullOrEmpty(deckPlayCard.DeckQuery) || deckPlayCard.DeckQuery.Equals(deckQuery)))
-                deckToCardsToPlay[deckPlayCard] = FindCardsToPlay(deckPlayCard, cardStacks);
+                deckToCardsToPlay[deckPlayCard] = FindCardsToPlay(deckPlayCard, cardStacks, chosenCards);
 
             return deckToCardsToPlay;
         }
 
         private static Dictionary<CardStack, List<int>> FindCardsToPlay(DeckPlayCard deckPlayCard,
-            IEnumerable<CardStack> cardStacks)
+            IEnumerable<CardStack> cardStacks, HashSet<(CardStack, int)> chosenCards)
         {
             var cardsToPlay = new Dictionary<CardStack, List<int>>();
 
@@ -898,8 +959,10 @@ namespace Cgs.Play
                 var cardIndexes = new List<int>();
                 var cards = cardStack.Cards;
                 for (var i = 0; i < cards.Count; i++)
-                    if (matchingCards.Contains(cards[i]) && cardIndexes.Count == 0) // Only play the first match
+                    if (matchingCards.Contains(cards[i]) && cardIndexes.Count == 0 && // Only play the first match
+                        !chosenCards.Contains((cardStack, i)))
                         cardIndexes.Add(i);
+                chosenCards.UnionWith(cardIndexes.Select(index => (cardStack, index)));
                 if (cardIndexes.Any())
                     cardsToPlay[cardStack] = cardIndexes;
             }
@@ -924,26 +987,77 @@ namespace Cgs.Play
 
         private void MoveToPlay(Dictionary<DeckPlayCard, Dictionary<CardStack, List<int>>> deckToCardsToPlay)
         {
-            foreach (var deckPlayCard in deckToCardsToPlay)
-            {
-                foreach (var cardStackToPlay in deckPlayCard.Value)
-                {
-                    var cards = cardStackToPlay.Key.Cards;
-                    cardStackToPlay.Value.Reverse();
-                    foreach (var cardToPlay in cardStackToPlay.Value)
+            // All indices are from before any card is removed, so play each stack's cards from its top down
+            var playsByStack = deckToCardsToPlay
+                .SelectMany(deckPlayCard => deckPlayCard.Value.SelectMany(cardStackToPlay =>
+                    cardStackToPlay.Value.Select(index => (Stack: cardStackToPlay.Key, Play: new StackCardPlay
                     {
-                        var position = new Vector2(deckPlayCard.Key.Position.X, deckPlayCard.Key.Position.Y) *
-                                       CardGameManager.PixelsPerInch;
-                        var rotation = Quaternion.Euler(0, 0, deckPlayCard.Key.Rotation);
-                        var cardModel = CreateCardModel(playAreaCardZone.gameObject, cards[cardToPlay].Id, position,
-                            rotation, false, cardStackToPlay.Key.IsDeckShared);
-                        cardStackToPlay.Key.RequestRemoveAt(cardToPlay);
-                        AddCardToPlayArea(playAreaCardZone, cardModel);
-                    }
-                }
+                        Index = index,
+                        CardId = cardStackToPlay.Key.Cards[index].Id,
+                        Position = new Vector2(deckPlayCard.Key.Position.X, deckPlayCard.Key.Position.Y) *
+                                   CardGameManager.PixelsPerInch,
+                        Rotation = deckPlayCard.Key.Rotation
+                    }))))
+                .GroupBy(play => play.Stack, play => play.Play);
+            foreach (var plays in playsByStack)
+            {
+                var orderedPlays = plays.OrderByDescending(play => play.Index).ToArray();
+                if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
+                    CgsNetManager.Instance.LocalPlayer.RequestPlayStackCards(plays.Key, orderedPlays);
+                else
+                    PlayStackCards(plays.Key, orderedPlays);
             }
 
+            StartupTimeline.Mark(StartupMilestone.FirstCardAction);
             PromptForHand();
+        }
+
+        private void PlayStackCards(CardStack stack, IReadOnlyList<StackCardPlay> plays)
+        {
+            var from = CardFlightEnd.At(stack.transform);
+            var topIndex = stack.IsTopFaceup ? stack.Cards.Count - 1 : -1;
+            for (var i = 0; i < plays.Count; i++)
+            {
+                var play = plays[i];
+                var card = CardGameManager.Current.Cards[play.CardId];
+                var cardModel = CreateCardAt(card, play.Position, Quaternion.Euler(0, 0, play.Rotation), false,
+                    stack.IsDeckShared);
+                CardFlight.Launch(from, CardFlightEnd.AtCard(cardModel), CardFace.Of(card, play.Index != topIndex),
+                    CardFace.Of(card, cardModel.IsFacedown), CardFlight.GetDelay(i, plays.Count));
+                stack.RequestRemoveAt(play.Index);
+            }
+        }
+
+        /// <summary>
+        /// Creates a card at this place on the table, or directly in the row that is there, which also turns the card.
+        /// </summary>
+        public CardModel CreateCardAt(UnityCard card, Vector2 position, Quaternion rotation, bool isFacedown,
+            bool isCardShared, ulong? ownerClientId = null, CardOperation operation = default)
+        {
+            CardModel cardModel;
+            var worldPosition = playAreaCardZone.transform.TransformPoint(position);
+            var row = FindCardZoneAt(worldPosition);
+            if (row != null)
+            {
+                isFacedown = row.GetFacedown(card, isFacedown);
+                // Without its own rotation for cards, the row leaves the card as it is turned on the table
+                rotation = row.DefaultCardRotation != 0
+                    ? Quaternion.Euler(0, 0, row.DefaultCardRotation)
+                    : Quaternion.Inverse(row.transform.rotation) * playAreaCardZone.transform.rotation * rotation;
+                cardModel = CreateCardModel(row.gameObject, card.Id, row.transform.InverseTransformPoint(worldPosition),
+                    rotation, isFacedown, isCardShared, new CardModelCreationOptions(row.DefaultAction.ToString(),
+                        ownerClientId, row.FindInsertionIndex(worldPosition), operation));
+                if (!cardModel.IsSpawned)
+                    row.OnAdd(cardModel);
+                return cardModel;
+            }
+
+            cardModel = CreateCardModel(playAreaCardZone.gameObject, card.Id, position, rotation,
+                isFacedown && !card.IsBackFaceCard, isCardShared,
+                new CardModelCreationOptions(ownerClientId: ownerClientId, operation: operation));
+            if (!cardModel.IsSpawned)
+                SetPlayAreaActions(cardModel);
+            return cardModel;
         }
 
         private void PromptForHand()
@@ -970,29 +1084,38 @@ namespace Cgs.Play
                 CgsNetManager.Instance.LocalPlayer.RequestDeal(CgsNetManager.Instance.LocalPlayer.CurrentDeck,
                     cardCount);
             else
-                AddCardsToHand(PopSoloDeckCards(cardCount));
+                DealSoloHand(cardCount);
         }
 
-        public void AddCardsToHand(IEnumerable<UnityCard> cards)
+        private void DealSoloHand(int cardCount)
+        {
+            if (CurrentDeckStack == null)
+                return;
+
+            // The deck is gone once it is empty
+            var from = CardFlightEnd.At(CurrentDeckStack.transform);
+            var isFacedown = !CurrentDeckStack.IsTopFaceup;
+            AddCardsToHand(PopSoloDeckCards(cardCount), from, isFacedown);
+        }
+
+        /// <summary>Adds the cards to the hand, and shows them moving there one after another.</summary>
+        public void AddCardsToHand(IReadOnlyList<UnityCard> cards, CardFlightEnd from, bool isFromFacedown)
         {
             drawer.SelectTab(0);
-            var added = false;
-            foreach (var card in cards)
+            for (var i = 0; i < cards.Count; i++)
             {
-                drawer.AddCard(card);
-                added = true;
+                var cardModel = drawer.AddCard(cards[i]);
+                CardFlight.Launch(from, CardFlightEnd.AtCard(cardModel), CardFace.Of(cards[i], isFromFacedown),
+                    CardFace.Of(cards[i], false), CardFlight.GetDelay(i, cards.Count));
             }
 
-            if (added)
+            if (cards.Count > 0)
                 StartupTimeline.Mark(StartupMilestone.FirstCardAction);
         }
 
-        private IEnumerable<UnityCard> PopSoloDeckCards(int count)
+        private IReadOnlyList<UnityCard> PopSoloDeckCards(int count)
         {
-            var cards = new List<UnityCard>(count);
-            if (CurrentDeckStack == null)
-                return cards;
-
+            var cards = new List<UnityCard>();
             for (var i = 0; i < count && CurrentDeckStack.Cards.Count > 0; i++)
                 cards.Add(CardGameManager.Current.Cards[CurrentDeckStack.OwnerPopCard()]);
             return cards;
@@ -1019,7 +1142,8 @@ namespace Cgs.Play
             AddCard(card, false);
         }
 
-        public void AddCard(Card card, bool isFacedown)
+        /// <returns>The new card, or null if the server creates it.</returns>
+        public CardModel AddCard(Card card, bool isFacedown)
         {
             isFacedown = isFacedown && !card.IsBackFaceCard;
 
@@ -1028,10 +1152,12 @@ namespace Cgs.Play
                     isFacedown, SharePreference.Share == CardGameManager.Current.DeckSharePreference);
             else
             {
-                var cardModel = CreateCardModel(playAreaCardZone.gameObject, card.Id, Vector2.zero, Quaternion.identity,
-                    isFacedown, SharePreference.Share == CardGameManager.Current.DeckSharePreference);
-                AddCardToPlayArea(playAreaCardZone, cardModel);
+                StartupTimeline.Mark(StartupMilestone.FirstCardAction);
+                return CreateCardAt((UnityCard)card, Vector2.zero, Quaternion.identity, isFacedown,
+                    SharePreference.Share == CardGameManager.Current.DeckSharePreference);
             }
+
+            return null;
         }
 
         private static void AddCardToPlayArea(CardZone cardZone, CardModel cardModel)
@@ -1063,6 +1189,7 @@ namespace Cgs.Play
         private void DisplayResults(string filters, List<UnityCard> cards)
         {
             var position = Vector2.left * (CardGameManager.PixelsPerInch * CardGameManager.Current.CardSize.X);
+            ShowMerging(cards, position, Quaternion.identity);
             if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
                 CgsNetManager.Instance.LocalPlayer.RequestNewCardStack(filters, cards, position, Quaternion.identity,
                     false);
@@ -1077,6 +1204,7 @@ namespace Cgs.Play
                 container = playAreaCardZone.gameObject;
             var cardModel = Instantiate(cardModelPrefab, position, rotation, container.transform)
                 .GetComponent<CardModel>();
+            cardModel.Operation = options.Operation;
             if (CgsNetManager.Instance.IsOnline)
             {
                 if (options.OwnerClientId.HasValue)
@@ -1404,6 +1532,7 @@ namespace Cgs.Play
             CardViewer.Created = null;
             PlayableViewer.Create = null;
             StopNetworking();
+            EndCardMovement();
 
             InputSystem.actions.FindAction(Tags.PlayGameMenu).performed -= InputPlayGameMenu;
             InputSystem.actions.FindAction(Tags.PlayGameHelp).performed -= InputPlayHelp;

@@ -3,14 +3,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using System;
-using Cgs.GameContent;
 using Cgs.Play;
 using Cgs.Play.Multiplayer;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Cgs.CardGameView.Multiplayer
 {
@@ -63,23 +61,17 @@ namespace Cgs.CardGameView.Multiplayer
     /// <summary>
     /// Shows semi-transparent art of a card where that card will end up.
     /// </summary>
-    public class CardPlaceHolder : MonoBehaviour, ICardDisplay, ICardPresentationDisplay
+    public class CardPlaceHolder : MonoBehaviour
     {
         public const float Opacity = 0.5f;
 
         // Null when this shows another player's placeholder
         private CardModel _cardModel;
 
-        // The art is a child, so that it can be turned and snapped to the grid without affecting the zone's layout
-        private Image _art;
-        private UnityCardGame _game;
-        // Null while facedown
-        private UnityCard _card;
-        private UnityCard _imageCard;
-        private string _backFaceId;
-        private Sprite _backSprite;
+        public CardModel MovingCard => _cardModel;
 
-        public bool UsesOrientedImage => true;
+        // The art is a child, so that it can be turned and snapped to the grid without affecting the zone's layout
+        private CardArt _art;
 
         public static CardPlaceHolder Create(CardModel cardModel, CardZone cardZone)
         {
@@ -102,11 +94,8 @@ namespace Cgs.CardGameView.Multiplayer
             rectTransform.sizeDelta = size;
             rectTransform.localPosition = Vector2.zero;
 
-            var art = new GameObject("Art", typeof(RectTransform)).AddComponent<Image>();
-            art.transform.SetParent(rectTransform, false);
-            ((RectTransform)art.transform).sizeDelta = size;
-            art.raycastTarget = false;
-            art.color = new Color(1, 1, 1, Opacity);
+            var art = CardArt.Create("Art", rectTransform, size);
+            art.SetOpacity(Opacity);
 
             var placeHolder = rectTransform.gameObject.AddComponent<CardPlaceHolder>();
             placeHolder._art = art;
@@ -124,12 +113,11 @@ namespace Cgs.CardGameView.Multiplayer
 
             gameObject.SetActive(true);
             // The game's size and art can still change while a joining player loads the host's game
-            var cardSize = new Vector2(CardGameManager.Current.CardSize.X, CardGameManager.Current.CardSize.Y);
-            ((RectTransform)transform).sizeDelta = CardGameManager.PixelsPerInch * cardSize;
-            _art.rectTransform.sizeDelta = CardGameManager.PixelsPerInch * cardSize;
+            ((RectTransform)transform).sizeDelta = CardArt.CardSize;
+            ((RectTransform)_art.transform).sizeDelta = CardArt.CardSize;
             transform.localPosition = state.Position;
             transform.localRotation = Quaternion.Euler(0, 0, state.Rotation);
-            ShowCard(card, card != null ? card.BackFaceId : state.ArtId);
+            _art.Show(card != null ? CardFace.Of(card, false) : CardFace.Back(state.ArtId));
         }
 
         protected void LateUpdate()
@@ -137,14 +125,39 @@ namespace Cgs.CardGameView.Multiplayer
             Refresh();
         }
 
+        /// <summary>Where the card will be shown once it lands, which can differ from where it is dropped.</summary>
+        public CardPose Landing
+        {
+            get
+            {
+                Refresh();
+                return new CardPose(_art.transform);
+            }
+        }
+
+        /// <summary>
+        /// Finds the row that will capture the card once it is dropped on the open table, if any.
+        /// </summary>
+        public bool TryGetCaptureRow(out CardZone row, out Vector3 position)
+        {
+            Refresh();
+            row = _captureRow;
+            position = _capturePosition;
+            return row != null;
+        }
+
+        private CardZone _captureRow;
+        private Vector3 _capturePosition;
+
         private void Refresh()
         {
             if (_cardModel == null || transform.parent == null ||
                 !transform.parent.TryGetComponent<CardZone>(out var cardZone))
                 return;
 
+            _captureRow = null;
             var landing = FindLanding(cardZone);
-            ShowCard(landing.IsFacedown ? null : _cardModel.Value, _cardModel.Value.BackFaceId);
+            _art.Show(CardFace.Of(_cardModel.Value, landing.IsFacedown));
             _art.transform.SetPositionAndRotation(landing.Position, landing.Rotation);
             ShareWithOtherPlayers(landing.IsFacedown);
         }
@@ -192,6 +205,8 @@ namespace Cgs.CardGameView.Multiplayer
 
         private (Vector3, Quaternion, bool) LandInRow(CardZone row, Vector2 position)
         {
+            _captureRow = row;
+            _capturePosition = position;
             return LandInZone(row, row.CalculateLandingPosition(((RectTransform)transform).sizeDelta, position));
         }
 
@@ -211,20 +226,17 @@ namespace Cgs.CardGameView.Multiplayer
 
         private (Vector3, Quaternion, bool) LandOnStack(CgsNetPlayable target)
         {
-            // Two cards make a new stack, which merges into any stack that it would overlap
-            if (target is CardModel && PlayController.Instance.FindOverlappingStack(target.Position, target.Rotation)
-                    is { } overlappingStack)
-                target = overlappingStack;
-
+            target = PlayController.Instance.FindStackingTarget(target);
             var isTargetFacedown = target switch
             {
                 CardStack cardStack => !cardStack.IsTopFaceup,
                 CardModel cardModel => cardModel.IsFacedown,
                 _ => false
             };
-            // The target can still be turning, so use the rotation that it is turning to
-            var rotation = target.transform.parent.rotation * target.Rotation;
-            return (target.transform.position, rotation, _cardModel.IsFacedown || isTargetFacedown);
+            // The target can still be moving and turning, so use where it is moving and turning to
+            var parent = target.transform.parent;
+            return (parent.TransformPoint(target.SettledLocalPosition), parent.rotation * target.Rotation,
+                _cardModel.IsFacedown || isTargetFacedown);
         }
 
         private void ShareWithOtherPlayers(bool isFacedown)
@@ -238,64 +250,17 @@ namespace Cgs.CardGameView.Multiplayer
             if (!transform.IsChildOf(playAreaTransform))
                 return;
 
-            // The back of a double-faced card is another card, so share only the ids of actual card backs
-            var backFaceId = _cardModel.Value.BackFaceId;
-            var sharedBackFaceId = !string.IsNullOrEmpty(backFaceId) &&
-                                   CardGameManager.Current.CardBackFaceImageSprites.ContainsKey(backFaceId)
-                ? backFaceId
-                : string.Empty;
             var artTransform = _art.transform;
-            player.SharePlaceHolder(this, new CardPlaceHolderState
+            var isShared = player.SharePlaceHolder(this, new CardPlaceHolderState
             {
                 IsVisible = true,
                 IsFacedown = isFacedown,
-                ArtId = isFacedown ? sharedBackFaceId : _cardModel.Id,
+                ArtId = isFacedown ? CardFace.GetSharedBackFaceId(_cardModel.Value) : _cardModel.Id,
                 Position = playAreaTransform.InverseTransformPoint(artTransform.position),
                 Rotation = (Quaternion.Inverse(playAreaTransform.rotation) * artTransform.rotation).eulerAngles.z
             });
-        }
-
-        private void ShowCard(UnityCard card, string backFaceId)
-        {
-            var backSprite = CardModel.GetCardBackImageSprite(backFaceId);
-            if (_game == CardGameManager.Current && _card == card && _backFaceId == backFaceId)
-            {
-                if (_backSprite == backSprite)
-                    return;
-
-                // Registering the card again could unload its art, so only replace the back where it shows
-                _backSprite = backSprite;
-                if (card?.ImageSprite == null)
-                    SetImageSprite(null);
-                return;
-            }
-
-            _card?.UnregisterDisplay(this, false);
-            _game = CardGameManager.Current;
-            _card = card;
-            _backFaceId = backFaceId;
-            _backSprite = backSprite;
-            // The card back shows until the card's own art has loaded
-            SetImageCard(null);
-            SetImageSprite(null);
-            card?.RegisterDisplay(this);
-        }
-
-        public void SetImageCard(UnityCard card)
-        {
-            _imageCard = card;
-            // Localized art can show even when the card has no other art to load
-            if (card != null)
-                SetImageSprite(card.OrientedImageSprite);
-        }
-
-        public void SetImageSprite(Sprite imageSprite)
-        {
-            if (_imageCard != null)
-                GameContentImage.Set(_art, _imageCard.Game, imageSprite != null ? imageSprite : _backSprite, true,
-                    "cardImages", _imageCard.Id);
-            else
-                CardModel.SetCardBackImage(_art, _backFaceId);
+            if (isShared)
+                _cardModel.LastSharedPose = CardMotionEnd.At(new CardPose(artTransform));
         }
 
         protected void OnDisable()
@@ -303,12 +268,6 @@ namespace Cgs.CardGameView.Multiplayer
             // The card may already be destroyed, eg when stacked, but the other players must still stop seeing this
             if (CgsNetManager.Instance != null && CgsNetManager.Instance.LocalPlayer != null)
                 CgsNetManager.Instance.LocalPlayer.StopSharingPlaceHolder(this);
-        }
-
-        protected void OnDestroy()
-        {
-            if (!CardGameManager.IsQuitting)
-                _card?.UnregisterDisplay(this, false);
         }
     }
 }

@@ -441,10 +441,14 @@ namespace Tests.PlayMode
                 var deckPosition = deck.Position;
                 deck.Position = target.Position + new Vector2(0.5f * cell, 0);
                 yield return null;
+                Assert.Less(Vector2.Distance(controller.PlayAreaCardZone.transform.TransformPoint(deck.Position),
+                    art.transform.position), 1f, "The preview is where the stack will be, not where it is moving");
+                // Pieces take a moment to move to their new position
+                yield return new WaitForSeconds(0.3f);
                 AssertSamePose(deck.transform, art.transform);
                 deck.Position = deckPosition;
                 dragged.DropTarget = deck.GetComponent<CardDropArea>();
-                yield return null;
+                yield return new WaitForSeconds(0.3f);
                 AssertSamePose(deck.transform, art.transform);
                 Assert.AreNotEqual(deck.IsTopFaceup, art.sprite == CardGameManager.Current.CardBackImageSprite,
                     "The card is not shown when it goes to a facedown stack");

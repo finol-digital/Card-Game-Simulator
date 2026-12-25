@@ -75,6 +75,16 @@ namespace Cgs.Play.Drawer
 
         public RectTransform GetCardZoneTransform(int handIndex) => cardZoneRectTransforms[handIndex];
 
+        /// <summary>Finds the tab of the hand that is in this row, if it is one of the hands.</summary>
+        public bool TryGetTab(CardZone cardZone, out RectTransform tab)
+        {
+            tab = null;
+            for (var i = 0; i < cardZoneRectTransforms.Count && i < _toggles.Count; i++)
+                if (cardZone.transform.IsChildOf(cardZoneRectTransforms[i]))
+                    tab = (RectTransform)_toggles[i].transform;
+            return tab != null;
+        }
+
         private readonly List<Toggle> _toggles = new();
         private readonly List<Text> _nameTexts = new();
         private readonly List<Text> _countTexts = new();
@@ -83,6 +93,14 @@ namespace Cgs.Play.Drawer
         private int _previousCardStackCount;
         private string _previousCardStackNames = string.Empty;
         private bool _isRefreshingDropdown;
+
+        private const float ExpectedCardSeconds = 5f;
+
+        // Cards that this player moved to the hand, which the server adds
+        private readonly List<(string CardId, CardFlightEnd From, CardFace FromFace, float ExpiryTime)>
+            _expectedCards = new();
+
+        private bool _isHandDirty;
 
         protected void OnEnable()
         {
@@ -125,6 +143,12 @@ namespace Cgs.Play.Drawer
                 if (currentCount != _previousCardStackCount || currentNames != _previousCardStackNames)
                     RefreshCardStackDropdown();
             }
+        }
+
+        protected void LateUpdate()
+        {
+            if (_isHandDirty)
+                SyncShownHand();
         }
 
         private void Resize()
@@ -320,9 +344,18 @@ namespace Cgs.Play.Drawer
             AddCard(card as UnityCard);
         }
 
-        public void AddCard(UnityCard card)
+        public CardModel AddCard(UnityCard card)
         {
-            viewer.AddCard(card);
+            return viewer.AddCard(card);
+        }
+
+        /// <summary>Adds the card to the end of a hand that is not shown, before the table is hosted.</summary>
+        public void AddLocalCard(UnityCard card, int handIndex)
+        {
+            var cardZone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>(true);
+            CreateHandCard(cardZone, card);
+            Localization.LocalizedUiText.SetNumber(_countTexts[handIndex],
+                cardZone.GetComponentsInChildren<CardModel>(true).Length);
         }
 
         private void InputAction0(InputAction.CallbackContext context)
@@ -409,31 +442,28 @@ namespace Cgs.Play.Drawer
             }
 
             for (var i = 0; i < cardZoneRectTransforms.Count; i++)
+            {
+                // Cards that are still landing in the previous hand must land while the viewer still syncs that hand
+                if (i != tabIndex && cardZoneRectTransforms[i].gameObject.activeSelf)
+                    cardZoneRectTransforms[i].GetComponentInChildren<CardZone>().ReleasePlaceHolders();
                 cardZoneRectTransforms[i].gameObject.SetActive(i == tabIndex);
+            }
 
             var cardZone = cardZoneRectTransforms[tabIndex].GetComponentInChildren<CardZone>();
-            var localCardIds = cardZone.GetComponentsInChildren<CardModel>().Select(model => model.ViewerSourceId ?? model.Id).ToList();
             if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline &&
                 CgsNetManager.Instance.LocalPlayer != null)
             {
                 CgsNetManager.Instance.LocalPlayer.RequestUseHand(tabIndex);
-                var handCards = CgsNetManager.Instance.LocalPlayer.HandCards;
-                if (tabIndex >= handCards.Count)
+                if (tabIndex >= CgsNetManager.Instance.LocalPlayer.HandCards.Count)
                 {
                     Debug.Log($"SelectTab {tabIndex} but not on server yet.");
                     cardZone.transform.DestroyAllChildren();
                     return;
                 }
-
-                var serverCards = handCards[tabIndex];
-                var serverCardIds = serverCards.Select(unityCard => unityCard.Id).ToList();
-                if (!localCardIds.SequenceEqual(serverCardIds))
-                {
-                    RebuildHand(cardZone, serverCards);
-                }
             }
 
             viewer.Sync(tabIndex, cardZone, _nameTexts[tabIndex], _countTexts[tabIndex]);
+            SyncShownHand();
 
             if (!_toggles[tabIndex].isOn)
                 _toggles[tabIndex].isOn = true;
@@ -462,31 +492,86 @@ namespace Cgs.Play.Drawer
             if (handIndex < 0 || handIndex >= cardZoneRectTransforms.Count)
                 return;
 
-            SyncHand(handIndex, cardIds);
-            if (handIndex != SelectedHandIndex)
-                return;
-
-            var zone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>();
-            if (zone != null && !zone.GetComponentsInChildren<CardModel>().Select(model => model.ViewerSourceId ?? model.Id)
-                    .SequenceEqual(cardIds.Select(id => (string)id)))
-            {
-                RebuildHand(zone, cardIds.Select(id => CardGameManager.Current.Cards[id]));
-                viewer.Sync(handIndex, zone, _nameTexts[handIndex], _countTexts[handIndex]);
-            }
+            if (handIndex == SelectedHandIndex)
+                _isHandDirty = true;
+            else
+                SyncHand(handIndex, cardIds);
         }
 
-        private void RebuildHand(CardZone cardZone, IEnumerable<UnityCard> cards)
+        /// <summary>Checks the shown hand against the server once the server has seen every change to it.</summary>
+        public void RefreshShownHand()
         {
-            cardZone.transform.DestroyAllChildren();
-            foreach (var card in cards)
+            _isHandDirty = true;
+        }
+
+        private void SyncShownHand()
+        {
+            _isHandDirty = false;
+            var player = CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline
+                ? CgsNetManager.Instance.LocalPlayer
+                : null;
+            if (player == null)
+                return;
+
+            var handIndex = SelectedHandIndex;
+            var cardZone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>();
+            // This hand already shows changes that the server has yet to make, and the result of a move decides which of
+            // the cards leaves
+            if (player.HasUnconfirmedHandEdits || cardZone.HasPendingMove)
             {
-                var model = Instantiate(viewer.CardModelPrefab, cardZone.transform).GetOrAddComponent<CardModel>();
-                model.Value = card;
-                model.ViewerSourceId = card.Id;
-                model.transform.rotation = Quaternion.identity;
-                model.IsFacedown = false;
-                model.DefaultAction = CardActionPanel.Move;
+                _isHandDirty = true;
+                return;
             }
+
+            var handCards = player.HandCards;
+            if (handIndex >= handCards.Count)
+                return;
+
+            cardZone.SyncCards(handCards[handIndex], card => CreateExpectedCard(cardZone, card));
+            viewer.Sync(handIndex, cardZone, _nameTexts[handIndex], _countTexts[handIndex]);
+            Localization.LocalizedUiText.SetNumber(_countTexts[handIndex], handCards[handIndex].Count);
+        }
+
+        /// <summary>Shows a card moving to the shown hand from this place once the server adds it.</summary>
+        public void ExpectCard(string cardId, CardFlightEnd from, CardFace fromFace)
+        {
+            _expectedCards.RemoveAll(expected => expected.ExpiryTime < Time.unscaledTime);
+            _expectedCards.Add((cardId, from, fromFace, Time.unscaledTime + ExpectedCardSeconds));
+        }
+
+        public void StopExpectingCard(CardFlightEnd from)
+        {
+            _expectedCards.RemoveAll(expected => expected.From == from);
+        }
+
+        public void OnMovedAway(CardModel cardModel)
+        {
+            viewer.OnMovedAway(cardModel);
+        }
+
+        private CardModel CreateExpectedCard(CardZone cardZone, UnityCard card)
+        {
+            var model = CreateHandCard(cardZone, card);
+            var index = _expectedCards.FindIndex(expected =>
+                expected.CardId == card.Id && expected.ExpiryTime >= Time.unscaledTime);
+            if (index < 0)
+                return model;
+
+            var (_, from, fromFace, _) = _expectedCards[index];
+            _expectedCards.RemoveAt(index);
+            CardFlight.Launch(from, CardFlightEnd.AtCard(model), fromFace, CardFace.Of(card, false));
+            return model;
+        }
+
+        private CardModel CreateHandCard(CardZone cardZone, UnityCard card)
+        {
+            var model = Instantiate(viewer.CardModelPrefab, cardZone.transform).GetOrAddComponent<CardModel>();
+            model.Value = card;
+            model.ViewerSourceId = card.Id;
+            model.transform.rotation = Quaternion.identity;
+            model.IsFacedown = false;
+            model.DefaultAction = CardActionPanel.Move;
+            return model;
         }
 
         public void SyncHand(int handIndex, CgsNetString[] cardIds)
@@ -535,6 +620,7 @@ namespace Cgs.Play.Drawer
                 if (tabTemplateToEdit.TabIndex >= tabIndex)
                 {
                     tabTemplateToEdit.TabIndex -= 1;
+                    tabTemplateToEdit.TabCardDropArea.Index = tabTemplateToEdit.TabIndex;
                 }
             }
 

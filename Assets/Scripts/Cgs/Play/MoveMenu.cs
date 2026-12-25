@@ -12,6 +12,7 @@ using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
 using Cgs.UI;
 using FinolDigital.Cgs.Json;
+using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -281,7 +282,15 @@ namespace Cgs.Play
                 }
             }
 
-            AddToSelectedCardContainer(_selectedCardModel.Value, _selectedCardModel.IsFacedown);
+            // Cards that were not on the table yet when hosting started, or that only this player has, stay local
+            if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline && _selectedCardModel.IsSpawned)
+            {
+                CgsNetManager.Instance.LocalPlayer.RequestTableMove(_selectedCardModel, _selectedCardContainer);
+                return;
+            }
+
+            AddToSelectedCardContainer(_selectedCardModel.Value, _selectedCardModel.IsFacedown,
+                CardFlightEnd.At(_selectedCardModel.transform));
             // Viewer cards are local copies. Remove the copy before the zone counts and syncs its remaining cards.
             var source = _selectedCardModel.ParentCardZone;
             if (!_selectedCardModel.IsSpawned && source != null && source.OnRemoveCardActions.Count > 0)
@@ -312,26 +321,40 @@ namespace Cgs.Play
                 return;
             }
 
-            AddToSelectedCardContainer(cards[topIndex], !_selectedCardStack.IsTopFaceup);
+            AddToSelectedCardContainer(cards[topIndex], !_selectedCardStack.IsTopFaceup,
+                CardFlightEnd.At(_selectedCardStack.transform));
             _selectedCardStack.RequestRemoveAt(topIndex);
         }
 
         // The card is added to its destination before it is removed from its source,
         // since a card that is briefly duplicated is recoverable but a card that is lost is not
-        private void AddToSelectedCardContainer(Card card, bool isFacedown)
+        private void AddToSelectedCardContainer(UnityCard card, bool isFacedown, CardFlightEnd from)
         {
+            CardModel cardModel = null;
             switch (_selectedCardContainer)
             {
                 case CardZone cardZone:
-                    cardZone.AddCard(card, isFacedown);
+                    cardModel = cardZone.AddCard(card, isFacedown);
                     break;
                 case PlayController playController:
-                    playController.AddCard(card, isFacedown);
+                    cardModel = playController.AddCard(card, isFacedown);
+                    break;
+                case CardDrawer drawer:
+                    cardModel = drawer.AddCard(card);
+                    break;
+                case CardStack cardStack:
+                    cardStack.AddCard(card);
+                    CardFlight.Launch(from, CardFlightEnd.OnStack(cardStack), CardFace.Of(card, isFacedown),
+                        CardFace.Of(card, !cardStack.IsTopFaceup));
                     break;
                 default:
                     _selectedCardContainer.AddCard(card);
                     break;
             }
+
+            if (cardModel != null)
+                CardFlight.Launch(from, CardFlightEnd.AtCard(cardModel), CardFace.Of(card, isFacedown),
+                    CardFace.Of(cardModel.Value, cardModel.IsFacedown));
         }
 
         private void InputCancel(InputAction.CallbackContext callbackContext)
