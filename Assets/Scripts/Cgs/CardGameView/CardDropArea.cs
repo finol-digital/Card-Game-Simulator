@@ -91,6 +91,10 @@ namespace Cgs.CardGameView
             var drawerViewer = DropHandler as DrawerViewer;
             if (drawerViewer != null && Index != null)
             {
+                var face = CardFace.Of(cardModel.Value, cardModel.IsFacedown);
+                CardFlight.Launch(CardFlightEnd.At(cardModel.transform),
+                    CardFlightEnd.AtRect((RectTransform)transform), face, face);
+                cardModel.AnnounceMoveToHand();
                 drawerViewer.AddCard(cardModel.Value, Index ?? 0);
                 cardModel.RequestDelete();
             }

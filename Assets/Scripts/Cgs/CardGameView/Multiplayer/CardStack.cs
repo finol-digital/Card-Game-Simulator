@@ -625,6 +625,7 @@ namespace Cgs.CardGameView.Multiplayer
             if (ToDelete || cardModel.ToDelete)
                 return;
 
+            cardModel.ShowStacking(this, CardFlightEnd.OnStack(this), CardMotionEnd.Of(this));
             cardModel.PlaceHolderCardZone = null;
             RequestInsert(Cards.Count, cardModel.Id);
             cardModel.RequestDelete();
@@ -636,9 +637,20 @@ namespace Cgs.CardGameView.Multiplayer
                 return;
 
             var cards = Cards;
+            ShowJoining(cardStack);
             for (var i = cards.Count - 1; i >= 0; i--)
                 cardStack.RequestInsert(0, cards[i].Id);
             RequestDelete();
+        }
+
+        // One image stands for all of the cards
+        private void ShowJoining(CardStack cardStack)
+        {
+            var face = CardFace.Of(TopCard, !IsTopFaceup);
+            CardFlight.Launch(CardFlightEnd.At(transform), CardFlightEnd.OnStack(cardStack), face, face);
+            if (IsOnline && CgsNetManager.Instance.LocalPlayer != null)
+                CgsNetManager.Instance.LocalPlayer.AnnounceMotion(this, CardMotionEnd.Of(this),
+                    CardMotionEnd.Of(cardStack), cardStack);
         }
 
         public void AddCard(Card card)

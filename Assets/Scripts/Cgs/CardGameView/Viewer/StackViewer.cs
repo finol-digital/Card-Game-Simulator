@@ -216,7 +216,10 @@ namespace Cgs.CardGameView.Viewer
             SyncHandEdit(cardZone, cardModel, cardModels);
 
             if (_cardStack == null)
+            {
+                cardModel.AnnounceMoveToHand();
                 return;
+            }
 
             cardModel.ViewerSourceId = cardModel.Id;
             var cardCount = cardZone.GetComponentsInChildren<CardModel>().Length;

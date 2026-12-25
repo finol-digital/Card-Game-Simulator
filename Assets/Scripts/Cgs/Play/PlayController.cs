@@ -836,6 +836,48 @@ namespace Cgs.Play
             return null;
         }
 
+        /// <summary>
+        /// Finds what takes the cards when a card joins this card or stack: two cards make a new stack, which merges
+        /// into any stack that it overlaps.
+        /// </summary>
+        internal CgsNetPlayable FindStackingTarget(CgsNetPlayable target)
+        {
+            var overlappingStack = target is CardModel
+                ? FindOverlappingStack(target.SettledLocalPosition, target.Rotation)
+                : null;
+            return overlappingStack != null ? overlappingStack : target;
+        }
+
+        /// <summary>
+        /// Shows two cards becoming a stack, or joining the stack that it merges into, and shows the other players.
+        /// </summary>
+        internal void ShowStacking(CardModel card, CardModel target)
+        {
+            var result = FindStackingTarget(target);
+            var to = CardMotionEnd.Of(result);
+            var end = result is CardStack ? CardFlightEnd.OnStack(result) : CardFlightEnd.OnTable(to.Position,
+                Quaternion.Euler(0, 0, to.Rotation));
+            card.ShowStacking(result, end, to);
+            if (result != target)
+                target.ShowStacking(result, end, to);
+        }
+
+        /// <summary>Shows a new stack at this place joining the stack that it merges into, if any.</summary>
+        private void ShowMerging(IReadOnlyList<UnityCard> cards, Vector2 position, Quaternion rotation)
+        {
+            var stack = PlaySettings.AutoStackCards && cards.Count > 0
+                ? FindOverlappingStack(position, rotation)
+                : null;
+            if (stack == null)
+                return;
+
+            var from = CardMotionEnd.OnTable(position, rotation);
+            var back = CardFace.Of(cards[^1], true);
+            CardFlight.Launch(CardFlightEnd.OnTable(position, rotation), CardFlightEnd.OnStack(stack), back, back);
+            if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
+                CgsNetManager.Instance.LocalPlayer.AnnounceMotion(null, from, CardMotionEnd.Of(stack), stack);
+        }
+
         private static bool OverlapsStack(CardStack stack, Vector2 position, Quaternion rotation)
         {
             // Use game dimensions and logical poses: Start may not have sized a newly loaded
@@ -846,7 +888,7 @@ namespace Cgs.Play
             var up = (Vector2)(rotation * Vector3.up);
             var stackRight = (Vector2)(stack.Rotation * Vector3.right);
             var stackUp = (Vector2)(stack.Rotation * Vector3.up);
-            var offset = stack.Position - position;
+            var offset = stack.SettledLocalPosition - position;
 
             return OverlapsOnAxis(right, offset, halfSize, right, up, stackRight, stackUp) &&
                    OverlapsOnAxis(up, offset, halfSize, right, up, stackRight, stackUp) &&
@@ -1145,6 +1187,7 @@ namespace Cgs.Play
         private void DisplayResults(string filters, List<UnityCard> cards)
         {
             var position = Vector2.left * (CardGameManager.PixelsPerInch * CardGameManager.Current.CardSize.X);
+            ShowMerging(cards, position, Quaternion.identity);
             if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
                 CgsNetManager.Instance.LocalPlayer.RequestNewCardStack(filters, cards, position, Quaternion.identity,
                     false);

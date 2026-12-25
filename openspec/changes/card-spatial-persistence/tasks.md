@@ -18,13 +18,13 @@
 ## 3. Stacking, snapping and rotation (8–12, 15)
 
 - [x] 3.1 Expose the landing pose from `CardPlaceHolder` and move to it in a fixed time, including rotation and scale
-- [ ] 3.2 Share the stack landing calculation with `CardPlaceHolder` and fly consumed cards and stacks
-- [ ] 3.3 Add `ApplyPosition` to `CgsNetPlayable` and move settled-position readers to the logical target
-- [ ] 3.4 Tests: still card entering a rotated zone, hosting during a capture, stacking, merging, stack on stack, snapping then acting mid-tween, capture into a rotated zone
+- [x] 3.2 Share the stack landing calculation with `CardPlaceHolder` and fly consumed cards and stacks
+- [x] 3.3 Add `ApplyPosition` to `CgsNetPlayable` and move settled-position readers to the logical target
+- [x] 3.4 Tests: still card entering a rotated zone, hosting during a capture, stacking, merging, stack on stack, snapping then acting mid-tween, capture into a rotated zone
 
 ## 4. Rows, hands and viewers (13, 14)
 
-- [ ] 4.1 Add `CardRowSlide` and use final positions when choosing slots
+- [x] 4.1 Add `CardRowSlide` and use final positions when choosing slots
 - [x] 4.2 Reconcile `CardDrawer.RebuildHand` and `StackViewer.Sync`, holding list changes while a move is pending
 - [ ] 4.3 Tests: sliding, rebuilds during a slide, stable slot choice, duplicates, accepted and rejected moves with the result and list in both orders, an unrelated change in between, an unchanged id sequence, placeholder kept during an update
 

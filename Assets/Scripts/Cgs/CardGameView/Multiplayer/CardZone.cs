@@ -134,6 +134,9 @@ namespace Cgs.CardGameView.Multiplayer
         public List<OnAddCardDelegate> OnAddCardActions { get; } = new();
         public List<OnRemoveCardDelegate> OnRemoveCardActions { get; } = new();
 
+        // Rows and columns only
+        private CardRowSlide _slide;
+
         protected override void OnAwakePlayable()
         {
             _typeNetworkVariable = new NetworkVariable<int>();
@@ -163,6 +166,9 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected override void OnStartPlayable()
         {
+            if (PlayController.Instance != null && TryGetComponent<HorizontalOrVerticalLayoutGroup>(out _))
+                _slide = gameObject.GetOrAddComponent<CardRowSlide>();
+
             if (PlayController.Instance == null ||
                 PlayController.Instance.PlayAreaCardZone.transform != transform.parent)
                 return;
@@ -581,7 +587,10 @@ namespace Cgs.CardGameView.Multiplayer
         {
             for (var i = 0; i < transform.childCount; i++)
             {
-                var childPosition = transform.GetChild(i).position;
+                var child = transform.GetChild(i);
+                // Cards that slide aside must not change which place this finds
+                if (_slide == null || !_slide.TryGetPlace(child, out var childPosition))
+                    childPosition = child.position;
                 if (Type == CardZoneType.Vertical
                         ? targetPosition.y >= childPosition.y
                         : targetPosition.x <= childPosition.x)

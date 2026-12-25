@@ -232,6 +232,76 @@ namespace Cgs.Play.Multiplayer
             AnnounceMotionsClientRpc(motions);
         }
 
+        /// <summary>Keeps showing a dropped card where it lands until the server creates the one that replaces it.</summary>
+        private int ShowUntilReplaced(CardModel cardModel, CardZone cardZone, Vector3 position, Quaternion rotation)
+        {
+            var operation = ++_lastOperation;
+            var art = CardArt.Create("Dropped Card", cardZone.transform,
+                ((RectTransform)cardModel.transform).sizeDelta);
+            art.transform.localPosition = position;
+            art.transform.localRotation = rotation;
+            art.transform.SetSiblingIndex(cardModel.transform.GetSiblingIndex());
+            art.Show(CardFace.Of(cardModel.Value, cardModel.IsFacedown));
+            Table.Arrivals.AddStandIn(NetworkManager, new CardOperation(OwnerClientId, operation), art);
+            return operation;
+        }
+
+        /// <summary>
+        /// Shows the other players a card or stack that this player moved to a stack or their hand. This only
+        /// describes the movement: the server decides what the others may see of the card, and changes nothing.
+        /// </summary>
+        public void AnnounceMotion(CgsNetPlayable source, CardMotionEnd from, CardMotionEnd to, CgsNetPlayable target)
+        {
+            if (!IsSpawned || from.IsSameAs(to))
+                return;
+
+            AnnounceMotionServerRpc(ReferTo(source), from, to, ReferTo(target));
+        }
+
+        private static NetworkObjectReference ReferTo(CgsNetPlayable playable) =>
+            playable != null && playable.IsSpawned ? playable.NetworkObject : default(NetworkObjectReference);
+
+        [ServerRpc]
+        private void AnnounceMotionServerRpc(NetworkObjectReference source, CardMotionEnd from, CardMotionEnd to,
+            NetworkObjectReference target)
+        {
+            if (!IsOnTable(from) || !IsOnTable(to) || from.IsHand && to.IsHand)
+            {
+                Debug.LogWarning("[CgsNet Player] Rejected a card movement that is not on the table.");
+                return;
+            }
+
+            var isPublic = TryGetVisibleCard(source, out var card) & TryGetVisibleCard(target, out _) &&
+                           !from.IsHand && !to.IsHand;
+            AnnounceMotionsClientRpc(new[] { CardMotion.Of(card, isPublic, from, to) });
+        }
+
+        private static bool IsOnTable(CardMotionEnd end)
+        {
+            // Pieces can be partly past the edge of the table
+            var size = ((RectTransform)Table.PlayAreaCardZone.transform).rect.size;
+            return end.IsValid && (end.IsHand || new Rect(-size, 2 * size).Contains(end.Position));
+        }
+
+        // Finds the card that a card or stack on the table shows, and tells whether it is faceup
+        private bool TryGetVisibleCard(NetworkObjectReference reference, out UnityCard card)
+        {
+            card = null;
+            if (!reference.TryGet(out var networkObject, NetworkManager))
+                return false;
+
+            if (networkObject.TryGetComponent<CardStack>(out var stack))
+            {
+                card = stack.Cards.LastOrDefault();
+                return card != null && stack.IsTopFaceup;
+            }
+
+            if (!networkObject.TryGetComponent<CardModel>(out var cardModel))
+                return false;
+            card = cardModel.Value;
+            return !cardModel.IsFacedown;
+        }
+
         [ClientRpc]
         private void AnnounceMotionsClientRpc(CardMotion[] motions)
         {

@@ -54,6 +54,12 @@ namespace Cgs.CardGameView.Multiplayer
         private const float RotationAnimationDuration = 0.25f;
         private const float RotationAnimationMinDegrees = 1f;
 
+        private const float SettleAnimationDuration = 0.15f;
+        // Other players' drags arrive in steps, so each step lasts about until the next
+        private const float RemoteMoveAnimationDuration = 0.1f;
+        private const float MoveAnimationMinDistance = 1f;
+        private const float OwnMoveEchoSeconds = 1f;
+
         private const float StalePointerPruneSeconds = 0.5f;
 
         public CardZone ParentCardZone => transform.parent != null ? transform.parent.GetComponent<CardZone>() : null;
@@ -145,21 +151,32 @@ namespace Cgs.CardGameView.Multiplayer
         public Vector2 Position
         {
             get => IsSpawned ? _positionNetworkVariable.Value : _position;
-            set
-            {
-                _position = value;
-                transform.localPosition = _position;
-                if (!IsSpawned)
-                    return;
-                if (IsServer)
-                    _positionNetworkVariable.Value = _position;
-                else
-                    RequestUpdatePosition(_position);
-            }
+            set => MoveTo(value, SettleAnimationDuration);
+        }
+
+        private void MoveTo(Vector2 position, float duration)
+        {
+            _position = position;
+            ApplyPosition(position, duration);
+            if (!IsSpawned)
+                return;
+            if (IsServer)
+                _positionNetworkVariable.Value = _position;
+            else
+                RequestUpdatePosition(_position);
         }
 
         private Vector2 _position = Vector2.zero;
         private NetworkVariable<Vector2> _positionNetworkVariable;
+
+        private Tween _positionAnimation;
+        private Vector2 _positionAnimationTarget;
+        private Vector2 _requestedPosition;
+        private float _requestedPositionTime = float.MinValue;
+
+        /// <summary>Where this is on its parent, or where it is about to be if it is still moving there.</summary>
+        internal Vector2 SettledLocalPosition =>
+            _positionAnimation.isAlive ? _positionAnimationTarget : transform.localPosition;
 
         public Quaternion Rotation
         {
@@ -390,7 +407,7 @@ namespace Cgs.CardGameView.Multiplayer
         {
             if (IsPoseInTransform)
             {
-                _position = transform.localPosition;
+                _position = SettledLocalPosition;
                 _size = ((RectTransform)transform).sizeDelta;
             }
 
@@ -565,6 +582,7 @@ namespace Cgs.CardGameView.Multiplayer
             TracePointer("pointer-down", eventData);
             CurrentPointerEventData = eventData;
             PointerPositions[eventData.pointerId] = eventData.position;
+            FinishPositionAnimation();
             PointerDragOffsets[eventData.pointerId] = (Vector2)transform.position - eventData.position;
 
             OnPointerDownPlayable(eventData);
@@ -811,7 +829,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected Vector2 CalculateGridPosition()
         {
-            return CalculateGridPosition(transform.localPosition);
+            return CalculateGridPosition(SettledLocalPosition);
         }
 
         internal static Vector2 CalculateGridPosition(Vector2 currentPosition)
@@ -928,6 +946,8 @@ namespace Cgs.CardGameView.Multiplayer
         {
             if (CgsNetDiagnostics.IsRecording)
                 CgsNetDiagnostics.Record("position-send", this, $"position={position}", true);
+            _requestedPosition = position;
+            _requestedPositionTime = Time.unscaledTime;
             UpdatePositionServerRpc(position);
         }
 
@@ -945,7 +965,7 @@ namespace Cgs.CardGameView.Multiplayer
                 return;
             }
 
-            Position = position;
+            MoveTo(position, RemoteMoveAnimationDuration);
             CgsNetDiagnostics.Record("position-applied", this, sampled: true);
         }
 
@@ -954,8 +974,52 @@ namespace Cgs.CardGameView.Multiplayer
         {
             if (CgsNetDiagnostics.IsRecording)
                 CgsNetDiagnostics.Record("position-observed", this, $"position={newValue}", true);
+            // The owner has already moved on from the positions that the server still repeats
+            if (IsOwner && !IsServer && Time.unscaledTime - _requestedPositionTime < OwnMoveEchoSeconds &&
+                Vector2.Distance(newValue, _requestedPosition) > 0.01f)
+                return;
+
             _position = newValue;
-            transform.localPosition = _position;
+            ApplyPosition(_position, RemoteMoveAnimationDuration);
+        }
+
+        /// <summary>Whether this must be shown at its position at once, since something else has moved it there.</summary>
+        protected virtual bool IsPositionInstant => false;
+
+        private void ApplyPosition(Vector2 position, float duration)
+        {
+            // The same position can come from the local setter and then again from the network
+            if (_positionAnimation.isAlive && position == _positionAnimationTarget)
+                return;
+            if (_positionAnimation.isAlive)
+                _positionAnimation.Stop();
+
+            // Instant while the local player holds this, so that it stays under the pointer. Rows place their cards.
+            if (!didStart || !gameObject.activeInHierarchy || PointerPositions.Count > 0 || IsPositionInstant ||
+                ParentCardZone != null && ParentCardZone.Type != CardZoneType.Area ||
+                Vector2.Distance(transform.localPosition, position) < MoveAnimationMinDistance)
+            {
+                transform.localPosition = position;
+                return;
+            }
+
+            _positionAnimationTarget = position;
+            _positionAnimation = Tween.LocalPosition(transform, position, duration);
+        }
+
+        private void FinishPositionAnimation()
+        {
+            if (!_positionAnimation.isAlive)
+                return;
+            _positionAnimation.Stop();
+            transform.localPosition = _positionAnimationTarget;
+        }
+
+        protected void OnTransformParentChanged()
+        {
+            // The target is only a place on the previous parent
+            if (_positionAnimation.isAlive)
+                _positionAnimation.Stop();
         }
 
         private void RequestUpdateRotation(Quaternion rotation)
@@ -1024,6 +1088,7 @@ namespace Cgs.CardGameView.Multiplayer
                 DraggedPlayables.Remove(pointerId);
 
             FinishRotationAnimation();
+            FinishPositionAnimation();
             base.OnDestroy();
         }
 

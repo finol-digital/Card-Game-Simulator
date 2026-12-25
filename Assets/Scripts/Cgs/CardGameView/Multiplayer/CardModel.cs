@@ -246,6 +246,53 @@ namespace Cgs.CardGameView.Multiplayer
                 _arrival.End();
         }
 
+        // Where a dragged card was first lifted, since another card replaces it as it leaves its zone. Null if this is
+        // not being dragged.
+        private CardMotionEnd? _origin;
+        // Cards from hands and stack viewers are not on the table, so the other players do not see them there
+        private bool _isOriginPrivate;
+
+        /// <summary>Where the other players last saw this dragged card, if they did.</summary>
+        public CardMotionEnd? LastSharedPose { get; set; }
+
+        private void RecordOrigin()
+        {
+            var table = PlayController.Instance != null ? PlayController.Instance.PlayAreaCardZone : null;
+            if (table == null)
+                return;
+            _isOriginPrivate = !transform.IsChildOf(table.transform);
+            _origin = CardMotionEnd.Of(this);
+            if (!_isOriginPrivate)
+                return;
+
+            var viewer = GetComponentInParent<StackViewer>();
+            var viewedStack = viewer != null
+                ? PlayController.Instance.AllCardStacks.FirstOrDefault(stack => stack.Viewer == viewer)
+                : null;
+            _origin = viewedStack != null ? CardMotionEnd.Of(viewedStack) : CardMotionEnd.Hand;
+        }
+
+        /// <summary>Shows this card joining a stack, to this player and to the others.</summary>
+        internal void ShowStacking(CgsNetPlayable target, CardFlightEnd end, CardMotionEnd motionEnd)
+        {
+            var isTargetFacedown = target is CardStack stack ? !stack.IsTopFaceup : ((CardModel)target).IsFacedown;
+            CardFlight.Launch(CardFlightEnd.At(transform), end, CardFace.Of(Value, IsFacedown),
+                CardFace.Of(Value, isTargetFacedown));
+
+            var player = CgsNetManager.Instance.IsOnline ? CgsNetManager.Instance.LocalPlayer : null;
+            var from = LastSharedPose ?? _origin ?? CardMotionEnd.Of(this);
+            if (player != null)
+                player.AnnounceMotion(this, from, motionEnd, target);
+        }
+
+        /// <summary>Shows the other players this card moving from the table to this player's hand, if it was there.</summary>
+        public void AnnounceMoveToHand()
+        {
+            var player = CgsNetManager.Instance.IsOnline ? CgsNetManager.Instance.LocalPlayer : null;
+            if (player != null && _origin != null && !_isOriginPrivate)
+                player.AnnounceMotion(this, LastSharedPose ?? _origin.Value, CardMotionEnd.Hand, null);
+        }
+
         /// <summary>The row of the hand or stack viewer that a drop area under the pointer sends this card to.</summary>
         public CardZone DropRow { get; private set; }
 
@@ -345,7 +392,7 @@ namespace Cgs.CardGameView.Multiplayer
             Operation = _operationNetworkVariable.Value;
             _isWaitingToBeReady = Operation.Id != 0 && PlayController.Instance != null;
             if (_isWaitingToBeReady && PlayController.Instance.Arrivals.HasStandIn(NetworkManager, Operation))
-                Visibility.alpha = 0;
+                WaitForStandIn(true);
 
             _isFacedown = _isFacedownNetworkVariable.Value;
             _isCardShared = _isCardSharedNetworkVariable.Value;
@@ -443,6 +490,14 @@ namespace Cgs.CardGameView.Multiplayer
             UpdateForMovingToPlaceHolder();
         }
 
+        // Another image shows this card and keeps its place in its row until this can be shown
+        private void WaitForStandIn(bool isWaiting)
+        {
+            Visibility.alpha = isWaiting ? 0 : 1;
+            if (isWaiting || TryGetComponent<LayoutElement>(out _))
+                gameObject.GetOrAddComponent<LayoutElement>().ignoreLayout = isWaiting;
+        }
+
         // The network values of a card can arrive after the card itself
         private void CheckIsReady()
         {
@@ -454,7 +509,7 @@ namespace Cgs.CardGameView.Multiplayer
             var isReady = !string.IsNullOrEmpty(Id) && CardGameManager.Current.Cards.ContainsKey(Id) &&
                           (container == null || transform.parent == container.transform);
             if (isReady || !arrivals.HasStandIn(NetworkManager, Operation))
-                Visibility.alpha = 1;
+                WaitForStandIn(false);
             if (!isReady)
                 return;
 
@@ -568,6 +623,7 @@ namespace Cgs.CardGameView.Multiplayer
                 return;
             }
 
+            PlayController.Instance.ShowStacking(cardModel, this);
             var cards = new List<UnityCard> { Value, cardModel.Value };
             if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
                 CgsNetManager.Instance.LocalPlayer.RequestNewCardStack(PlayController.DefaultStackName, cards,
@@ -586,6 +642,11 @@ namespace Cgs.CardGameView.Multiplayer
             if (ToDelete || cardStack.ToDelete)
                 return;
 
+            var face = CardFace.Of(Value, IsFacedown);
+            CardFlight.Launch(CardFlightEnd.At(transform), CardFlightEnd.OnStack(cardStack), face, face);
+            if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
+                CgsNetManager.Instance.LocalPlayer.AnnounceMotion(this, CardMotionEnd.Of(this),
+                    CardMotionEnd.Of(cardStack), cardStack);
             cardStack.RequestInsert(0, Id);
             RequestDelete();
         }
@@ -593,6 +654,7 @@ namespace Cgs.CardGameView.Multiplayer
         public static CardModel CreateDrag(PointerEventData eventData, GameObject gameObject, Transform transform,
             UnityCard value, bool isFacedown, bool isCardShared, CardZone placeHolderCardZone = null)
         {
+            var source = transform.GetComponent<CgsNetPlayable>();
             var position = transform.position;
             var newGameObject = Instantiate(gameObject, position, transform.rotation,
                 CardGameManager.Instance.CardCanvas.transform);
@@ -605,6 +667,13 @@ namespace Cgs.CardGameView.Multiplayer
             cardModel.Value = value;
             cardModel.IsCardShared = isCardShared;
             cardModel.IsFacedown = isFacedown;
+            if (source is CardStack)
+                cardModel._origin = CardMotionEnd.Of(source);
+            else if (source is CardModel sourceCard)
+            {
+                cardModel._origin = sourceCard._origin;
+                cardModel._isOriginPrivate = sourceCard._isOriginPrivate;
+            }
             cardModel.PlaceHolderCardZone = placeHolderCardZone;
             cardModel.DoesCloneOnDrag = false;
             cardModel.PointerDragOffsets[eventData.pointerId] = (Vector2)position - eventData.position;
@@ -616,6 +685,9 @@ namespace Cgs.CardGameView.Multiplayer
         {
             if (IsMovePending)
                 return true;
+
+            if (ParentCardZone != null)
+                RecordOrigin();
 
             if (DoesCloneOnDrag)
             {
@@ -760,6 +832,7 @@ namespace Cgs.CardGameView.Multiplayer
                 switch (FindAutoStackTarget(gridPosition))
                 {
                     case CardModel siblingCardModel:
+                        PlayController.Instance.ShowStacking(this, siblingCardModel);
                         var cards = new List<UnityCard> { siblingCardModel.Value, Value };
                         if (CgsNetManager.Instance != null && CgsNetManager.Instance.IsOnline &&
                             CgsNetManager.Instance.LocalPlayer != null)
@@ -792,12 +865,12 @@ namespace Cgs.CardGameView.Multiplayer
             for (var i = 0; i < playAreaTransform.childCount; i++)
             {
                 var siblingTransform = playAreaTransform.GetChild(i);
-                if (siblingTransform == transform ||
-                    Vector2.Distance(siblingTransform.localPosition, gridPosition) > 0.1f)
+                if (siblingTransform == transform)
                     continue;
 
                 if (siblingTransform.TryGetComponent<CgsNetPlayable>(out var sibling) &&
-                    sibling is CardModel or CardStack)
+                    sibling is CardModel or CardStack &&
+                    Vector2.Distance(sibling.SettledLocalPosition, gridPosition) <= 0.1f)
                     return sibling;
             }
 
@@ -1038,11 +1111,20 @@ namespace Cgs.CardGameView.Multiplayer
             Visibility.blocksRaycasts = true;
             IsMovingToPlaceHolder = false;
 
+            // It is already shown where it lands
+            _isLanding = true;
             if (previousParentCardZone != null)
                 previousParentCardZone.OnRemove(this);
             if (ParentCardZone != null)
                 ParentCardZone.OnAdd(this);
+            _isLanding = false;
+            _origin = null;
+            LastSharedPose = null;
         }
+
+        private bool _isLanding;
+
+        protected override bool IsPositionInstant => _isLanding;
 
         private void ParentToCanvas(Vector3 targetPosition)
         {

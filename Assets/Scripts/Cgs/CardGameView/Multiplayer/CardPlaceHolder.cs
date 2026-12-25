@@ -226,20 +226,17 @@ namespace Cgs.CardGameView.Multiplayer
 
         private (Vector3, Quaternion, bool) LandOnStack(CgsNetPlayable target)
         {
-            // Two cards make a new stack, which merges into any stack that it would overlap
-            if (target is CardModel && PlayController.Instance.FindOverlappingStack(target.Position, target.Rotation)
-                    is { } overlappingStack)
-                target = overlappingStack;
-
+            target = PlayController.Instance.FindStackingTarget(target);
             var isTargetFacedown = target switch
             {
                 CardStack cardStack => !cardStack.IsTopFaceup,
                 CardModel cardModel => cardModel.IsFacedown,
                 _ => false
             };
-            // The target can still be turning, so use the rotation that it is turning to
-            var rotation = target.transform.parent.rotation * target.Rotation;
-            return (target.transform.position, rotation, _cardModel.IsFacedown || isTargetFacedown);
+            // The target can still be moving and turning, so use where it is moving and turning to
+            var parent = target.transform.parent;
+            return (parent.TransformPoint(target.SettledLocalPosition), parent.rotation * target.Rotation,
+                _cardModel.IsFacedown || isTargetFacedown);
         }
 
         private void ShareWithOtherPlayers(bool isFacedown)
@@ -254,7 +251,7 @@ namespace Cgs.CardGameView.Multiplayer
                 return;
 
             var artTransform = _art.transform;
-            player.SharePlaceHolder(this, new CardPlaceHolderState
+            var isShared = player.SharePlaceHolder(this, new CardPlaceHolderState
             {
                 IsVisible = true,
                 IsFacedown = isFacedown,
@@ -262,6 +259,8 @@ namespace Cgs.CardGameView.Multiplayer
                 Position = playAreaTransform.InverseTransformPoint(artTransform.position),
                 Rotation = (Quaternion.Inverse(playAreaTransform.rotation) * artTransform.rotation).eulerAngles.z
             });
+            if (isShared)
+                _cardModel.LastSharedPose = CardMotionEnd.At(new CardPose(artTransform));
         }
 
         protected void OnDisable()

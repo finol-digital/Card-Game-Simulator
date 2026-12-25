@@ -1055,11 +1055,12 @@ namespace Cgs.Play.Multiplayer
         [ServerRpc]
         // ReSharper disable once MemberCanBeMadeStatic.Local
         private void SpawnCardInPlayAreaServerRpc(string cardId, Vector3 position, Quaternion rotation,
-            bool isFacedown, bool isCardShared, ServerRpcParams rpcParams = default)
+            bool isFacedown, bool isCardShared, int operation = 0, ServerRpcParams rpcParams = default)
         {
             PlayController.Instance.CreateCardModel(PlayController.Instance.PlayAreaCardZone.gameObject, cardId,
                 position, rotation, isFacedown, isCardShared,
-                new PlayController.CardModelCreationOptions(ownerClientId: rpcParams.Receive.SenderClientId));
+                new PlayController.CardModelCreationOptions(ownerClientId: rpcParams.Receive.SenderClientId,
+                    operation: new CardOperation(OwnerClientId, operation)));
         }
 
         public void MoveCardToServer(CardZone cardZone, CardModel cardModel)
@@ -1076,10 +1077,11 @@ namespace Cgs.Play.Multiplayer
             if (cardModel.ToDelete)
                 return;
 
-            var position = ((RectTransform) cardModelTransform).localPosition;
+            Vector3 position = cardModel.SettledLocalPosition;
             var rotation = cardModelTransform.localRotation;
             var isFacedown = cardModel.IsFacedown && !cardModel.Value.IsBackFaceCard;
             var isCardShared = cardModel.IsCardShared;
+            var operation = ShowUntilReplaced(cardModel, cardZone, position, rotation);
 
             if (cardZone.IsSpawned)
                 SpawnCardInZoneServerRpc(cardZone.gameObject, new CardSpawnParams
@@ -1089,7 +1091,8 @@ namespace Cgs.Play.Multiplayer
                     Rotation = rotation,
                     IsFacedown = isFacedown,
                     IsCardShared = isCardShared,
-                    SiblingIndex = siblingIndex
+                    SiblingIndex = siblingIndex,
+                    Operation = operation
                 });
             else
             {
@@ -1098,17 +1101,22 @@ namespace Cgs.Play.Multiplayer
                 var playAreaTransform = PlayController.Instance.PlayAreaCardZone.transform;
                 if (cardZone.transform != playAreaTransform)
                 {
-                    position = playAreaTransform.InverseTransformPoint(cardModelTransform.position);
+                    position = playAreaTransform.InverseTransformPoint(
+                        cardZone.transform.TransformPoint(position));
                     rotation = Quaternion.Inverse(playAreaTransform.rotation) * cardModelTransform.rotation;
                 }
 
-                SpawnCardInPlayAreaServerRpc(cardModel.Id, position, rotation, isFacedown, isCardShared);
+                SpawnCardInPlayAreaServerRpc(cardModel.Id, position, rotation, isFacedown, isCardShared, operation);
             }
 
             if (cardModel.IsSpawned)
                 DespawnCardServerRpc(cardModel.gameObject);
             else
+            {
+                // Destroy waits until the end of the frame, and only one of these may take up room in a row
+                cardModel.gameObject.SetActive(false);
                 Destroy(cardModel.gameObject);
+            }
         }
 
         public void RequestNewCardInZone(CardZone cardZone, string cardId, Vector2 position, Quaternion rotation,
@@ -1150,20 +1158,23 @@ namespace Cgs.Play.Multiplayer
             PlayController.Instance.CreateCardModel(containerObject.gameObject, cardSpawnParams.CardId,
                 cardSpawnParams.Position, cardSpawnParams.Rotation, cardSpawnParams.IsFacedown,
                 cardSpawnParams.IsCardShared, new PlayController.CardModelCreationOptions(defaultAction,
-                    rpcParams.Receive.SenderClientId, cardSpawnParams.SiblingIndex));
+                    rpcParams.Receive.SenderClientId, cardSpawnParams.SiblingIndex,
+                    new CardOperation(OwnerClientId, cardSpawnParams.Operation)));
         }
 
         /// <summary>
         /// Shows this local player's placeholder to the other players. Only one is shared at a time, so while
         /// multiple cards are dragged at once, the first keeps being shared until it is dropped.
         /// </summary>
-        public void SharePlaceHolder(CardPlaceHolder placeHolder, CardPlaceHolderState state)
+        /// <returns>Whether the other players see this placeholder.</returns>
+        public bool SharePlaceHolder(CardPlaceHolder placeHolder, CardPlaceHolderState state)
         {
             if (!IsSpawned || !IsOwner || (_sharedPlaceHolder != null && _sharedPlaceHolder != placeHolder))
-                return;
+                return false;
 
             _sharedPlaceHolder = placeHolder;
             _placeHolder.Value = state;
+            return true;
         }
 
         public void StopSharingPlaceHolder(CardPlaceHolder placeHolder)

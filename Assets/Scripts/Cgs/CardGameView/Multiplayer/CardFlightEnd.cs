@@ -98,7 +98,7 @@ namespace Cgs.CardGameView.Multiplayer
             var parent = stack.transform.parent;
             // The stack can still be moving and turning, so use where it moves and turns to
             pose = parent != null && parent == Table
-                ? new CardPose(parent.TransformPoint(stack.Position), parent.rotation * stack.Rotation,
+                ? new CardPose(parent.TransformPoint(stack.SettledLocalPosition), parent.rotation * stack.Rotation,
                     parent.lossyScale.y)
                 : new CardPose(stack.transform);
             return true;

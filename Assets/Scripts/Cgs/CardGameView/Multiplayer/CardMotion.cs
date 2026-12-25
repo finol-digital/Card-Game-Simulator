@@ -53,6 +53,10 @@ namespace Cgs.CardGameView.Multiplayer
         public bool IsValid => IsHand || float.IsFinite(Position.x) && float.IsFinite(Position.y) &&
             float.IsFinite(Rotation);
 
+        public bool IsSameAs(CardMotionEnd other) => IsHand == other.IsHand && (IsHand ||
+            Vector2.Distance(Position, other.Position) < 1f &&
+            Mathf.Abs(Mathf.DeltaAngle(Rotation, other.Rotation)) < 1f);
+
         public static CardMotionEnd OnTable(Vector2 position, Quaternion rotation) =>
             new() { Position = position, Rotation = rotation.eulerAngles.z };
 
@@ -61,7 +65,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         /// <summary>Where the card or stack is, or where it is about to be if it is still moving there.</summary>
         public static CardMotionEnd Of(CgsNetPlayable playable) => playable.transform.parent == Table
-            ? OnTable(playable.Position, playable.Rotation)
+            ? OnTable(playable.SettledLocalPosition, playable.Rotation)
             : At(new CardPose(playable.transform));
 
         public CardFlightEnd ToFlightEnd(CgsNetPlayer player) => IsHand

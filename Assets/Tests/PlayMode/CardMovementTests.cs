@@ -307,6 +307,204 @@ namespace Tests.PlayMode
             typeof(PlayController).GetMethod("MoveToPlay", Private).Invoke(Controller, new object[] { cards });
         }
 
+        private static CardModel CreateTableCard(int deckIndex, Vector2 position) => Controller.CreateCardModel(
+            Controller.PlayAreaCardZone.gameObject, Controller.CurrentDeckStack.Cards[deckIndex].Id, position,
+            Quaternion.identity, false, false);
+
+        private static Vector2 OnTable(Component component) =>
+            Controller.PlayAreaCardZone.transform.InverseTransformPoint(component.transform.position);
+
+        [UnityTest]
+        public IEnumerator CardsAndStacksMoveIntoTheStackThatTakesThem()
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            yield return new WaitForSeconds(1);
+
+            // Dropped over the edge of the deck
+            var deck = Controller.CurrentDeckStack;
+            var count = deck.Cards.Count;
+            var card = CreateTableCard(0, deck.Position + new Vector2(150, -200));
+            yield return null;
+            var from = (Vector2)card.transform.position;
+            deck.OnDrop(card);
+            Assert.AreEqual(count + 1, deck.Cards.Count, "The deck has the card at once");
+            Assert.AreEqual(1, CardFlight.Active.Count);
+            Assert.Less(Vector2.Distance(from, StartOf(CardFlight.Active[0])), 1f);
+            var last = Vector2.zero;
+            while (CardFlight.Active.Count > 0)
+            {
+                last = OnTable(CardFlight.Active[0]);
+                yield return null;
+            }
+
+            Assert.Less(Vector2.Distance(deck.Position, last), Vector2.Distance(Vector2.zero, new Vector2(150, 200)) / 2,
+                "The card moves to the deck");
+            AssertSettled();
+
+            // Two cards that make a stack over the deck both join the deck
+            var target = CreateTableCard(1, deck.Position + new Vector2(60, 0));
+            var dropped = CreateTableCard(2, deck.Position + new Vector2(200, 0));
+            yield return null;
+            count = deck.Cards.Count;
+            target.OnDrop(dropped);
+            Assert.AreEqual(count + 2, deck.Cards.Count);
+            Assert.AreEqual(2, CardFlight.Active.Count, "Both cards move");
+            yield return WaitUntil(() => CardFlight.Active.Count == 0, "The cards arrive");
+            AssertSettled();
+
+            // One card stands for a whole stack
+            var stack = Controller.CreateCardStack("Second", deck.Cards.Take(5).ToList(), new Vector2(-600, 300),
+                Quaternion.identity, false);
+            yield return null;
+            count = deck.Cards.Count;
+            from = stack.transform.position;
+            stack.OnDrop(deck);
+            Assert.AreEqual(count + 5, deck.Cards.Count);
+            Assert.AreEqual(1, CardFlight.Active.Count);
+            Assert.Less(Vector2.Distance(from, StartOf(CardFlight.Active[0])), 1f);
+            yield return WaitUntil(() => CardFlight.Active.Count == 0, "The cards arrive");
+            AssertSettled();
+        }
+
+        [UnityTest]
+        public IEnumerator PiecesSettleWhileTheyAreAlreadyInPlace()
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            yield return new WaitForSeconds(1);
+            typeof(UnityCardGame).GetProperty(nameof(UnityCardGame.PlayMatGridCellSize))
+                .SetValue(CardGameManager.Current, new Float2(1, 1));
+
+            var card = CreateTableCard(0, new Vector2(540, -260));
+            yield return null;
+            var cell = new Vector2(500, -300);
+            card.SnapToGrid();
+            Assert.AreEqual(cell, card.Position, "The position changes at once");
+            Assert.Greater(Vector2.Distance(cell, card.transform.localPosition), 1f, "The card still moves there");
+            yield return null;
+
+            // Everything else treats the card as if it were there already
+            card.SnapToGrid();
+            Assert.AreEqual(cell, card.Position);
+            var autoStackCards = PlaySettings.AutoStackCards;
+            PlaySettings.AutoStackCards = true;
+            try
+            {
+                var second = CreateTableCard(1, new Vector2(520, -320));
+                Assert.AreSame(card, second.FindAutoStackTarget(cell));
+                second.SnapToGrid();
+                Assert.IsTrue(Controller.AllCardStacks.Any(stack => stack != Controller.CurrentDeckStack &&
+                    Vector2.Distance(stack.Position, cell) < 1f && stack.Cards.Count == 2), "The cards stack");
+            }
+            finally
+            {
+                PlaySettings.AutoStackCards = autoStackCards;
+            }
+
+            // A pressed card stays where it is held
+            var third = CreateTableCard(2, new Vector2(-440, -260));
+            yield return null;
+            third.SnapToGrid();
+            third.OnPointerDown(new PointerEventData(EventSystem.current)
+                { pointerId = 0, position = third.transform.position });
+            Assert.Less(Vector2.Distance(new Vector2(-400, -300), third.transform.localPosition), 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator ACardDroppedOverARowIsInItOnceEvenIfHostingStarts([Values] bool isHostedMeanwhile)
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            var row = CreateRow(new Vector2(0, 700), FacePreference.Up, 90);
+            yield return new WaitForSeconds(1);
+
+            CardModel tableCard = null;
+            yield return PutCardOnTable(Controller, card => tableCard = card);
+            var id = tableCard.Id;
+            var eventData = BeginDrag(tableCard, Vector2.zero);
+            yield return DragTo(eventData, row.transform.position);
+            var dragged = CardModel.GetPointerDrag(eventData);
+            Drop(eventData);
+            if (isHostedMeanwhile)
+            {
+                CardGameManager.Instance.Messenger.OkClose();
+                yield return WaitForHostedTable();
+            }
+
+            yield return WaitUntil(() => row.GetComponentsInChildren<CardModel>().Length == 1, "The row has the card");
+            yield return new WaitForSeconds(0.5f);
+            var rowCard = row.GetComponentsInChildren<CardModel>().Single();
+            Assert.AreEqual(id, rowCard.Id);
+            Assert.AreEqual(isHostedMeanwhile, rowCard.IsSpawned);
+            if (!isHostedMeanwhile)
+                Assert.AreSame(dragged, rowCard);
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(0, 0, 90), rowCard.transform.localRotation), 1f);
+            Assert.IsEmpty(TableCards(Controller));
+            AssertSettled();
+        }
+
+        [UnityTest]
+        public IEnumerator CardsInAHandSlideToMakeRoom([Values] bool isFull)
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            // A hand that fits is not scrolled, and one that does not is
+            if (isFull)
+                Controller.DealHand(15);
+            yield return new WaitForSeconds(1.5f);
+
+            var card = HandCards.First();
+            var next = HandCards[1];
+            var width = next.transform.position.x - card.transform.position.x;
+            var positions = new List<float>();
+            Controller.DealHand(1);
+            for (var time = 0f; time < 0.6f; time += Time.deltaTime)
+            {
+                positions.Add(card.transform.position.x);
+                yield return new WaitForEndOfFrame();
+            }
+
+            // The row is centered, so half of the room is made on either side
+            Assert.AreEqual(width / 2, positions[^1] - positions[0], 1f, "The cards make room for the new one");
+            Assert.IsTrue(positions.Zip(positions.Skip(1), (a, b) => b - a).All(step => step > -0.1f),
+                "The cards never move back");
+            Assert.IsTrue(positions.Any(x => x > positions[0] + 1 && x < positions[^1] - 1), "The cards slide");
+        }
+
+        [UnityTest]
+        public IEnumerator ACardHeldStillOverAHandKeepsItsSlotWhileTheOthersSlide()
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            yield return new WaitForSeconds(1);
+
+            CardModel tableCard = null;
+            yield return PutCardOnTable(Controller, card => tableCard = card);
+            var row = HandCards.First().ParentCardZone;
+            var eventData = BeginDrag(tableCard, Vector2.zero);
+            for (var i = 1; i < HandCards.Count; i++)
+            {
+                var target = (HandCards[i - 1].transform.position + HandCards[i].transform.position) / 2;
+                yield return DragTo(eventData, target);
+                var dragged = CardModel.GetPointerDrag(eventData);
+                Assert.AreSame(row, dragged.PlaceHolderCardZone);
+                var slots = new List<int>();
+                for (var frame = 0; frame < 20; frame++)
+                {
+                    yield return DragTo(eventData, target);
+                    slots.Add(dragged.PlaceHolder.GetSiblingIndex());
+                }
+
+                Assert.LessOrEqual(slots.Zip(slots.Skip(1), (a, b) => a == b ? 0 : 1).Sum(), 1,
+                    $"The placeholder does not flicker between slots: {string.Join(" ", slots)}");
+            }
+
+            Drop(eventData);
+            yield return new WaitForSeconds(0.6f);
+            AssertSettled();
+        }
+
         [UnityTest]
         public IEnumerator SyncingAHandKeepsItsCardsAndPlaceHolders()
         {
