@@ -48,22 +48,32 @@ Constraints that shape the design:
 
 *Alternative:* move the real card and update state on arrival. Rejected: hosting, the hand count, or a second action during the animation would see a card in neither place.
 
-The one exception is the existing drag landing, where the real card moves to its placeholder. That stays, because the player is already holding it and its state change already waits for landing.
+Two movements still move the real card and commit on arrival: a card the player dropped, and a dropped card captured by a row. There the card visibly belongs to the movement the player started, and the placeholder flow already keeps it in exactly one place. If the table starts hosting or the hand is switched during one, it lands first.
+
+**One owner per movement.** Cards created by a deal, the Move menu or a start-of-game play never use the capture movement: `PlayController` finds the row at the target position *before* creating the card and creates it in that row, at the slot `FindInsertionIndex` gives, with the row's face and rotation. The flight is then the only animation. `CardModel.OnStartPlayable` keeps its capture check as a fallback for cards that arrive another way, and a card with a flight skips it.
 
 ### 2. Endpoints are resolved every frame
 A destination is one of: a card, a pose local to the play area, or a UI rectangle (a hand tab). It is converted to a world pose each frame, so flights stay correct while the drawer opens, the hand scrolls, the table pans, or a layout settles. Sources are captured as poses *before* the source is changed. A play-area pose is stored in play area coordinates.
 
 If the destination card is destroyed mid-flight, the flight ends at once. If a destination card in a hand is outside the hand's visible area, including when the drawer is closed, the flight ends at the hand's tab.
 
-### 3. Timing
-`FlightDuration = 0.3s`, eased out, for any distance. Several cards start `0.06s` apart, with total stagger capped at `0.6s`. The existing move to a placeholder uses the same duration, easing from where the card was dropped, and also interpolates to the placeholder's rotation and world scale (15). Zero-distance moves finish immediately.
+### 3. Timing and landing pose
+`FlightDuration = 0.3s`, eased out, for any distance. When several cards move together they start `0.06s` apart, or closer so that the last starts within `0.6s`. Every card animates; there is no limit after which cards just appear. The count is the number of cards actually dealt, not the number requested.
+
+`CardPlaceHolder` exposes the landing pose it already calculates for its artwork: position, rotation and world scale. Every movement ends at that pose, not at the placeholder's root, which has neither the rotation nor the snapped position. A move finishes at once only if position, rotation *and* scale already match, so a still card entering a rotated row turns.
 
 Pressing a card whose flight is still going completes that flight and handles the press normally. Starting another move of the card also completes it.
 
 ### 4. Drop areas name the row they feed (2, 4)
-`ICardDropHandler` handlers that own a row expose it. When a dragged card enters one of `StackViewer`'s drop areas, `CardDropArea` sets the card's `PlaceHolderCardZone` to that row. `CardDropArea.OnDrop` already ignores cards with a row placeholder, so the existing placeholder flow delivers the card exactly once through `CardZone.OnAdd`.
+`StackViewer` tells its drop areas which row they feed and their slot policy:
+- **pointer**: the row's viewport, including empty space. The slot is found from the raw pointer position, not from the card's center, which can be far away when the card is held by a corner.
+- **leftmost**: the handle, buttons and frame. The slot is always index 0.
 
-A drop area either follows the pointer (the row's own viewport, including empty space) or is pinned to the leftmost slot (handle, buttons, frame). Leaving the area for another part of the same viewer keeps the placeholder in the row. If the viewer closes or the hand changes mid-drag, the placeholder is recovered by the existing lost-placeholder path.
+Setting the row on pointer enter is not enough, because every drag update recalculates the slot, `CardZone`'s own exit handler clears the placeholder, and enter events reach nested areas child first. So one method, `CardModel.ResolveDropRow`, finds the *innermost* drop area under the pointer and applies its row and policy. It runs on each drag update and again on release, before `CardDropArea.OnDrop` decides anything. `CardZone.OnPointerExitPlayable` leaves the placeholder alone if the pointer is still over an area feeding the same row.
+
+`CardDropArea.OnDrop` already ignores cards with a row placeholder, so the placeholder flow delivers the card exactly once through `CardZone.OnAdd`.
+
+**Rows that go away.** Selecting another hand only deactivates the old row, so its placeholders stay valid and lost-placeholder recovery never runs. Before a hand is switched or removed, or a viewer closes, the row *releases its movements*: cards already landing in it finish landing while its callbacks still apply, and held cards lose their placeholder and resolve again on the next drag update.
 
 ### 5. Hand tabs (3)
 The tab of the shown hand behaves as a pinned drop area. Another tab adds the card to the end of that hand, consumes the dragged card exactly once, and flies it into the tab. The suspected duplicate is reproduced with a failing test first. Offline, other tabs' hands exist only as local rows, so the card is added to that row rather than through `LocalPlayer`.
@@ -77,37 +87,58 @@ A card consumed by a stack flies from its last pose to the pose where it stacks,
 Code that needs the settled place must not read a tweening transform. `SnapToGrid`, `MoveCardToServer`, `FindAutoStackTarget`, `SeedLocalState` and stack overlap checks use the logical target while a tween is active. Dropping and grabbing stop the tween.
 
 ### 8. Rows slide without changing layout (13)
-A `CardRowSlide` component on rows implements `ILayoutGroup` and is ordered after the row's layout group, so it runs right after the group assigns final positions. It records those final positions, moves each known child back to where it was drawn, and eases it to its final position. New children start at their final position. Anything choosing a slot (`FindInsertionIndex`, `CalculateLandingPosition`) reads the recorded final positions, so a mid-slide row never flips the chosen slot. Row resizing and scrolling must not trigger slides: positions are compared relative to the row's content.
+A `CardRowSlide` component on rows implements `ILayoutGroup` and is ordered after the row's layout group, so uGUI's `LayoutRebuilder` runs it right after the group assigns final positions. The horizontal pass handles only x and the vertical pass only y, and a rebuild during a slide continues from where the cards are drawn. It records those final positions, moves each known child back to where it was drawn, and eases it to its final position. New children start at their final position. Anything choosing a slot (`FindInsertionIndex`, `CalculateLandingPosition`) reads the recorded final positions, so a mid-slide row never flips the chosen slot. Row resizing and scrolling must not trigger slides: positions are compared relative to the row's content.
 
 ### 9. Hands and viewers are reconciled, not rebuilt (14)
-`RebuildHand` and `StackViewer.Sync` match existing `CardModel`s to the new list by `ViewerSourceId`, keep and reorder matches, remove extras, and create missing ones. Duplicates match from the end, like `TryRebaseHandEdit`, and when one copy of a duplicate must go, a copy with a pending move goes first. Placeholders are not cards and are left alone, so an update during a drag no longer destroys the placeholder. `CardModel.Index` is refreshed for every viewer card.
+`RebuildHand` and `StackViewer.Sync` match existing `CardModel`s to the new list by `ViewerSourceId`, keep and reorder matches, remove extras and create missing ones. Duplicates match from the end, like `TryRebaseHandEdit`. Placeholders are not cards and are left alone, so an update during a drag no longer destroys the placeholder. `CardModel.Index` is refreshed for every viewer card.
 
-A kept model whose move is still pending stays locked until its result arrives.
+**Pending moves.** Today an accepted move leaves the model locked because replication replaces it; reconciling removes that guarantee. A move's result and the replicated list can arrive in either order, and unrelated changes can come between them. So the result decides which *model* leaves, and the list decides the contents:
+- While any move from the row is pending, list changes are recorded but not applied. Results are reliable, so this ends; on disconnect all pending moves are rejected.
+- **Accepted:** that exact model is removed, whatever the list says. If list changes were recorded, the row then reconciles with the latest one. If none were, nothing more happens until the list changes, since the list is still stale.
+- **Rejected:** the model unlocks, then the row reconciles with the latest recorded list, if any.
+- An unchanged id sequence does not skip these steps; only an idle row may return early.
 
-### 10. Multiplayer: the server announces motions (1, 5, 6, 16–18)
-After an accepted deal or move, the server sends one `CardMotion` RPC to every client:
+An unrelated change that arrives between an acceptance and its list update can briefly show the moved card again. The list update that follows removes it.
 
-- actor client id and request id
-- source and destination, each a play-area pose, a network object, or a player's hand
-- cards: a count, and per card a face-up art id only when it is allowed (Decision 11)
+### 10. Multiplayer: every mutation path announces its motion (1, 5–10, 16–18)
+A `CardMotion` has an actor client id, an operation id, a source, a destination, and the cards to show. Endpoints are a play-area pose, a network object, or a player's hand. The server sends it to every client.
 
-RPCs and spawns are both reliable and ordered, so the motion is sent after the spawn. If a destination object still cannot be resolved, the client waits up to 1 second and then uses the pose, or drops the motion. Server-side source poses are read before the source is changed, so a deck emptied by the move still has one.
+The paths do not all pass through one server call, so each states who announces it:
 
-The acting client recorded its own source pose under the request id (for example the card in its hand or stack viewer) and uses it instead of the public one. Its hand destination is the new card in its own drawer; the dealt ids still arrive only in the owner-only `DealClientRpc`. Rejected moves announce nothing and drop the recorded pose, and records also expire.
+| Path | Today's requests | Announced by |
+|---|---|---|
+| Deal, draw | `DealServerRpc` | Server, after dealing, with the actual cards dealt |
+| Move menu from a hand, viewer or stack | `MoveHandCardServerRpc`, `MoveStackCardServerRpc` | Server, when accepted |
+| Move menu from the table or a zone | Separate add and delete | New combined `MoveTableCardServerRpc`, like the two above, so that it is accepted or rejected as a whole |
+| Starting cards | Separate create and remove | `MoveStackCardServerRpc` with a position, one per card |
+| Card stacked by dropping or snapping | `InsertServerRpc` or `CreateCardStackServerRpc`, plus delete | Actor, `AnnounceMotionServerRpc` |
+| Stack dropped on a card or stack | One insert per card, plus delete | Actor, one `AnnounceMotionServerRpc` for the whole stack |
+| Table card dropped into a hand | `EditHandServerRpc` | Actor, `AnnounceMotionServerRpc` |
 
-For 16, `MoveCardToServer` leaves a stand-in at the drop pose showing the card. The spawn request carries a request id, and once the replacement has spawned the server replies to the owner with its object reference, which removes the stand-in. The stand-in is removed after 5 seconds in any case, so a failed spawn cannot leave a phantom card.
+`AnnounceMotionServerRpc` only describes a movement; it never changes cards. The client gives the source object and both poses. The server accepts only finite poses on the play area, and only the sender's own hand as a hand endpoint, and it chooses what to show (Decision 11). If the source object is already gone when the request arrives, the motion shows a card back.
 
-For 18, when a table card is dropped into a hand, the acting client reports the last table pose at which it shared a placeholder, and the server announces it as a motion from there to that player's hand. Cards that never left the hand area announce nothing.
+Server-side source poses are read before the source changes, so a deck emptied by the move still has one. The actor does not play the announced motion for operations it already animated; it recorded its own source pose under the operation id. For the server-run paths it starts its flight when the result or `DealClientRpc` arrives. Dealt ids still arrive only in that owner-only call. Rejected moves announce nothing.
 
-*Alternative:* a source-pose NetworkVariable on every card. Rejected: late joiners would replay old motions, and stacks and hands have no spawned card.
+**Rendezvous.** No order is assumed between a player's RPC, a card's spawn, and its network variables, even though NGO's reliable delivery usually provides one. A created card carries the actor and operation id in a network variable set *before* `Spawn`, so the spawn message itself identifies it. A card is *ready* when it is spawned, its id resolves to a card, it is under its container, and it has started. A small registry pairs operations with ready cards:
+- Either side may arrive first. The registry keeps the first for the second, and pairing twice does nothing.
+- A motion whose card is not ready within 1 second plays to the pose instead, or is dropped if it has none.
+- The operation id is only an actor's pairing key; it carries no meaning to other players and grants nothing.
+
+**Stand-ins (16).** `MoveCardToServer` leaves a stand-in showing the card, moving to its landing pose. It is removed in the frame in which the card with its operation id is ready, which stays hidden until then for the actor. If that takes 5 seconds, the stand-in is removed; a late card then simply appears. Disconnecting, restarting and leaving the table remove all stand-ins, flights and registry entries. The host uses the same path, where the card may be ready before the request returns.
+
+**Table to hand (18).** The original card is deleted when it is lifted, and the shared placeholder may never have existed, for example on a fast drag or while another card is being dragged. So each dragged card keeps its *provenance* across `CreateDrag`: where it was first lifted (table, row, stack or hand) and its table pose there. The motion starts at the last placeholder pose this card shared, or else at the pose where it was lifted. A card lifted from a hand, or from a viewer, announces nothing when dropped into a hand, even if it crossed the table.
+
+*Alternative:* have the server infer motions from deletes and inserts. Rejected: it cannot group a merged stack or tell a move from an unrelated change.
 
 ### 11. Secrecy
-A motion carries an art id only if the card is face up at **both** public endpoints. If either endpoint is a hand or a facedown stack, or the card is facedown, it carries only the custom card back id, under the same rule as `CardPlaceHolderState` (double-faced backs are never sent). The server decides this; clients cannot request a face.
+The guarantee covers **the new motion data and what flights draw**. It does not cover data CGS already replicates: `CardModel` ids and `CardStack` card lists are sent to every client today, whichever way up the cards are. Changing that is a separate, larger change.
+
+A motion carries an art id only if the server finds the card face up at **both** endpoints. If either endpoint is a hand or a facedown stack, the card is facedown, or the server cannot tell, it carries only a custom card back id, using the whitelist of `CardPlaceHolderState`: ids in `CardBackFaceImageSprites`, never the other face of a double-faced card. The server derives this from its own state: the source card's face, the stack's top face, the destination's face rule, and for a merged stack its top card only. A stack card other than the visible top one counts as facedown. Clients never send a face or art id in a motion.
 
 The acting player sees the source face, then the destination face from the midpoint, so cards dealt from a facedown deck turn over on the way to the hand.
 
 ### 12. Other players' hands
-Another player's hand is a point at the play mat edge on their side: from the center, `GamePlayPlayerRotations[seat % count]` applied to "down", clamped to the mat. Flights fade out as they reach it and fade in as they leave it. Games with no player rotations use the bottom edge for everyone.
+A seat's angle turns the *mat* so that the seat's side is at the bottom of its player's screen. The direction toward that player, in mat coordinates, is therefore "down" turned by the **inverse** of `GamePlayPlayerRotations[seat % count]`. Another player's hand is the point where that direction from the center meets the mat's edge, converted to the world with the observer's own mat transform, so it stays right when the observer has turned the mat. Flights fade out as they reach it and fade in as they leave it. Games with no player rotations use the bottom edge for everyone.
 
 ### 13. Phasing
 The work ships in five steps, each with tests: drop previews; flights for the local player; stacking, snapping and rotation; rows; multiplayer. Until the last step, online games keep today's behavior for other players.
@@ -119,7 +150,9 @@ The work ships in five steps, each with tests: drop previews; flights for the lo
 - [Slides interfere with a row's own drag reordering] → The held card is excluded from sliding, and slots use final positions.
 - [Reconciling keeps a stale card] → Tests cover duplicates, pending moves, rejected moves, flipped viewer cards and reordering.
 - [A motion reveals a secret] → Decision 11 is applied only on the server; tests inspect the serialized payload.
-- [Large deals or deck merges create many flights] → A merged stack is one flight; a deal shows at most 20 flights and the rest appear directly.
+- [Large deals or deck merges create many flights] → A merged stack is one flight, and flights are single images that are destroyed on landing.
+- [Held list changes make a row lag while a move is pending] → It lasts one round trip, and ends on disconnect.
+- [An actor announces a false motion] → It is only a picture: endpoints are checked and the server chooses the art.
 - [Face-up stacks show the new top card before the flight lands] → Accepted: the stack is the placeholder.
 - [Mixed CGS versions at one table] → RPC changes already require matching versions; stated in the proposal.
 

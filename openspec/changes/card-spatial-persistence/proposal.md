@@ -12,7 +12,7 @@ Cards often "teleport": they vanish from one place and appear in another with no
 - Cards that join a stack, are captured by a zone, or snap to the grid move and turn into place instead of jumping.
 - The other cards in a hand, row or stack viewer slide to their new slots. Hands and stack viewers keep their existing cards when their contents change, rather than recreating all of them.
 - In multiplayer, a dropped card stays visible until the server's copy replaces it, and all players see where moved cards came from and went. Cards going to or from another player's hand fly to or from that player's side of the table.
-- Cards that are not public stay secret: only their back is shown, and their identity is not sent.
+- The new movement data keeps cards secret: unless a card is face up in public at both ends, only its back is shown and the movement does not identify it.
 - Movement takes a fixed, short time at any distance, replacing the fixed speed that is slow on large screens.
 - Fix dropping a table card on a hand tab, which appears to add the card to that hand and also return it to the table (to be confirmed by a test first).
 
@@ -23,12 +23,12 @@ Cards often "teleport": they vanish from one place and appear in another with no
 - `card-drop-preview`: Where a card dropped on a hand, hand tab or stack viewer lands, and the placeholder that shows it.
 
 ### Modified Capabilities
-- `card-zone-capture`: The capture movement now also turns the card to its final rotation and has a fixed duration.
+- `card-zone-capture`: The capture movement also turns the card and has a fixed duration. Cards that are created over a zone, rather than dropped, start inside it and are shown moving there from their source.
 
 ## Impact
 
 - `Assets/Scripts/Cgs/CardGameView/Multiplayer/` — new `CardFlight`; changes to `CardModel`, `CardPlaceHolder`, `CardStack`, `CardZone` and `CgsNetPlayable`.
 - `Assets/Scripts/Cgs/CardGameView/` — `CardDropArea`, `Viewer/StackViewer`.
 - `Assets/Scripts/Cgs/Play/` — `PlayController`, `MoveMenu`, `Drawer/CardDrawer`, `Drawer/DrawerViewer`, `Multiplayer/CgsNetPlayer`.
-- Multiplayer: new and changed RPC signatures, so all players at a table need the same CGS version. No NetworkVariable or saved-data changes.
+- Multiplayer: new and changed RPC signatures, so all players at a table need the same CGS version. Spawned cards gain one network variable that pairs them with the move that created them. No saved-data changes.
 - The demo video's timing may need adjusting, since it waits for dealt cards.

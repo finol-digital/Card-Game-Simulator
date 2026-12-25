@@ -24,7 +24,7 @@ When a card moves from one visible container to another without being carried th
 - **THEN** the card moves to that hand's tab
 
 ### Requirement: Movement does not delay state
-Card movement SHALL be presentation only. Except for a card the player drags and drops, the source and destination SHALL change immediately, and any action taken during the movement SHALL see the card at its destination.
+Card movement SHALL be presentation only. Except for a card the player drops, including one that a card zone then captures, the source and destination SHALL change immediately, and any action taken during the movement SHALL see the card at its destination.
 
 #### Scenario: Hosting starts while cards are being dealt
 - **WHEN** a solo table starts hosting while dealt cards are still moving
@@ -33,6 +33,10 @@ Card movement SHALL be presentation only. Except for a card the player drags and
 #### Scenario: Card pressed while arriving
 - **WHEN** a player presses a card that is still arriving
 - **THEN** the movement completes at once and the card responds to the press
+
+#### Scenario: Hosting starts while a dropped card is landing
+- **WHEN** a solo table starts hosting while a dropped or captured card is still moving to its place
+- **THEN** the hosted table contains that card exactly once, at its destination
 
 #### Scenario: Destination removed
 - **WHEN** the destination card is deleted before the movement completes
@@ -47,7 +51,11 @@ Card movement SHALL take the same time regardless of distance or screen size, an
 
 #### Scenario: Large deal
 - **WHEN** a player deals 30 cards
-- **THEN** all cards have settled within one second of the deal arriving
+- **THEN** every card moves, and all have settled within one second of the deal arriving
+
+#### Scenario: Dealing more cards than remain
+- **WHEN** a player deals 7 cards from a deck of 3
+- **THEN** exactly 3 cards move
 
 ### Requirement: Cards move into stacks
 When a card or stack joins another card or stack, it SHALL visibly move to the pose of the stack that takes it.
@@ -89,6 +97,14 @@ When the contents of a shown hand or viewed stack change, cards that remain SHAL
 - **WHEN** a hand holds two copies of a card and one is moved elsewhere
 - **THEN** the moved copy leaves and the other stays in place
 
+#### Scenario: Another change before a rejected move
+- **WHEN** a player moves one of two identical cards, another change removes a card from the hand, and the move is then rejected
+- **THEN** the hand matches the server's hand and none of its cards stay locked
+
+#### Scenario: Result and contents arrive in either order
+- **WHEN** a move is accepted, whether its result arrives before or after the changed contents, and even if the contents end up with the same cards
+- **THEN** the hand matches the server's hand and none of its cards stay locked
+
 #### Scenario: Stack changes during a drag
 - **WHEN** another player changes a stack while a player holds a card over its open viewer
 - **THEN** the placeholder remains and the drop still works
@@ -102,7 +118,19 @@ In multiplayer, every player SHALL see cards that another player deals, draws, m
 
 #### Scenario: Another player takes a card from the table
 - **WHEN** player A drags a table card into their hand
-- **THEN** player B sees it move from its last shared position to player A's side of the table
+- **THEN** player B sees it move from where they last saw it to player A's side of the table
+
+#### Scenario: Fast or simultaneous drags
+- **WHEN** player A flicks a table card into their hand, or does so while dragging another card
+- **THEN** player B sees it move from where it lay on the table
+
+#### Scenario: Card moved between hands
+- **WHEN** player A drags a card from one of their hands across the table into another
+- **THEN** no movement into the hand is announced
+
+#### Scenario: Each side of the table
+- **WHEN** players sit at seats turned by 0, 90, 180 and 270 degrees
+- **THEN** each player's cards move toward the side at which that player sees the bottom of the table, however the observer has turned their view
 
 #### Scenario: Joining in progress
 - **WHEN** a player joins a game
@@ -115,16 +143,32 @@ In multiplayer, a dropped card SHALL stay visible at its landing place until its
 - **WHEN** a client drops a card on the table over a slow connection
 - **THEN** the card is continuously visible and appears exactly once after syncing
 
+#### Scenario: Either message first
+- **WHEN** the replacement appears before or after the reply to the request, including on the host
+- **THEN** the card is shown exactly once throughout
+
+#### Scenario: Leaving the table
+- **WHEN** the player disconnects or restarts while a card is syncing
+- **THEN** no leftover image remains
+
 #### Scenario: Server does not create the card
 - **WHEN** the server does not create the replacement
 - **THEN** the leftover image disappears within a few seconds
 
 ### Requirement: Movement keeps secrets
-Movement shown or sent to other players SHALL identify a card only if it is face up in public at both its source and its destination. Otherwise only its card back SHALL be shown, and its identity SHALL NOT be sent for that movement.
+The movement data sent to other players, and the images it shows, SHALL identify a card only if it is face up in public at both its source and its destination. Otherwise only its card back SHALL be shown, and its identity SHALL NOT be sent for that movement.
 
 #### Scenario: Dealing from a face-up deck
 - **WHEN** player A draws the visible top card of a face-up deck
 - **THEN** the movement sent to player B contains no card identity
+
+#### Scenario: Merging a stack with one visible card
+- **WHEN** a face-up stack joins another stack
+- **THEN** the movement identifies at most its visible top card
+
+#### Scenario: Source already removed
+- **WHEN** the server can no longer see the source when the movement is announced
+- **THEN** the movement shows a card back
 
 #### Scenario: Double-faced card
 - **WHEN** a facedown double-faced card moves
