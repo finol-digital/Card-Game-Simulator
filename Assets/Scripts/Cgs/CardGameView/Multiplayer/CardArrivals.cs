@@ -34,6 +34,9 @@ namespace Cgs.CardGameView.Multiplayer
         private readonly Dictionary<(NetworkManager, CardOperation), (CardModel Card, float ExpiryTime)> _cards = new();
         private readonly Dictionary<(NetworkManager, CardOperation), (CardArt Art, float ExpiryTime)> _standIns = new();
 
+        // Cards of other players that are shown moving without the card itself, which can still appear
+        private readonly Dictionary<(NetworkManager, CardOperation), CardFlight> _fallbacks = new();
+
         /// <summary>Shows a card that this player moves coming from here, once the server creates it.</summary>
         public void ExpectOwn(NetworkManager network, CardOperation operation, CardFlightEnd from, CardFace face,
             float delay = 0)
@@ -87,6 +90,8 @@ namespace Cgs.CardGameView.Multiplayer
                 DestroyArt(standIn.Art);
             else if (_origins.Remove(key, out var origin))
                 Launch(origin, card);
+            else if (_fallbacks.Remove(key, out var fallback))
+                fallback.RedirectTo(card);
             else
                 _cards[key] = (card, Time.unscaledTime + OthersWaitSeconds);
         }
@@ -112,13 +117,20 @@ namespace Cgs.CardGameView.Multiplayer
                     _standIns.Remove(key);
                 }
 
+            if (_fallbacks.Count > 0)
+                foreach (var key in _fallbacks.Where(pair => pair.Value == null).Select(pair => pair.Key).ToList())
+                    _fallbacks.Remove(key);
+
             if (_origins.Count == 0)
                 return;
             foreach (var key in _origins.Where(pair => pair.Value.ExpiryTime < now).Select(pair => pair.Key).ToList())
             {
                 _origins.Remove(key, out var origin);
-                if (origin.Fallback != null)
-                    CardFlight.Launch(origin.From, origin.Fallback, origin.Face, origin.Face, origin.Delay);
+                if (origin.Fallback == null)
+                    continue;
+                var flight = CardFlight.Launch(origin.From, origin.Fallback, origin.Face, origin.Face, origin.Delay);
+                if (flight != null)
+                    _fallbacks[key] = flight;
             }
         }
 
@@ -129,6 +141,7 @@ namespace Cgs.CardGameView.Multiplayer
             _standIns.Clear();
             _origins.Clear();
             _cards.Clear();
+            _fallbacks.Clear();
         }
 
         private static void DestroyArt(CardArt art)

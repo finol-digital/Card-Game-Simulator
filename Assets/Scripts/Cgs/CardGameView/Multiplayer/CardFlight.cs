@@ -72,6 +72,16 @@ namespace Cgs.CardGameView.Multiplayer
             return flight;
         }
 
+        /// <summary>Brings a card that was not there yet when this started, unless this has ended.</summary>
+        public void RedirectTo(CardModel card)
+        {
+            if (!Flights.Contains(this))
+                return;
+
+            _to = CardFlightEnd.AtCard(card);
+            card.StartArriving(this);
+        }
+
         public static void EndAll()
         {
             for (var i = Flights.Count - 1; i >= 0; i--)

@@ -116,7 +116,7 @@ The paths do not all pass through one server call, so each states who announces 
 | Stack dropped on a card or stack | One insert per card, plus delete | Actor, one `AnnounceMotionServerRpc` for the whole stack |
 | Table card dropped into a hand | `EditHandServerRpc` | Actor, `AnnounceMotionServerRpc` |
 
-`PlayStackCardsServerRpc` takes all of a stack's starting cards at once, each with its index, card id, position and rotation. One request per card would fail, because each names the stack's contents version and the first success changes it. The server checks the version and every index and id once, then creates the cards and removes them from the stack in descending index order. It accepts all of them or none, and announces one motion with a source and destination per card.
+`PlayStackCardsServerRpc` takes all of a stack's starting cards at once, each with its index, card id, position and rotation. One request per card would shift the indices of the others. If another player changed the stack in the meantime, the server finds each card again by its id, since copies of a card are interchangeable. It then creates the cards and removes them from the stack in descending index order. It plays none of them if one is no longer in the stack, and announces one motion with a source and destination per card.
 
 `AnnounceMotionServerRpc` only describes a movement; it never changes cards. The client gives the source object and both poses. The server accepts only finite poses on the play area, and only the sender's own hand as a hand endpoint, and it chooses what to show (Decision 11). If the source object is already gone when the request arrives, the motion shows a card back.
 

@@ -541,7 +541,7 @@ namespace Cgs.CardGameView.Multiplayer
                     next = card;
                 }
                 else
-                    placeHolders.Add((child, next));
+                    placeHolders.Insert(0, (child, next));
             }
 
             // New cards usually go first, so match from the end to keep the original occurrence of a duplicate

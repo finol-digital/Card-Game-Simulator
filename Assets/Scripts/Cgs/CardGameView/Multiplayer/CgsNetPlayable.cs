@@ -173,6 +173,7 @@ namespace Cgs.CardGameView.Multiplayer
         private Vector2 _positionAnimationTarget;
         private Vector2 _requestedPosition;
         private float _requestedPositionTime = float.MinValue;
+        private bool _hasIgnoredPosition;
 
         /// <summary>Where this is on its parent, or where it is about to be if it is still moving there.</summary>
         internal Vector2 SettledLocalPosition =>
@@ -491,6 +492,11 @@ namespace Cgs.CardGameView.Multiplayer
                 HoldTime += Time.deltaTime;
             else
                 HoldTime = 0;
+
+            // What was ignored as a repeated position may have been someone else moving this
+            if (_hasIgnoredPosition && IsSpawned && PointerPositions.Count == 0 &&
+                Time.unscaledTime - _requestedPositionTime >= OwnMoveEchoSeconds)
+                OnChangePosition(_position, _positionNetworkVariable.Value);
 
             OnUpdatePlayable();
         }
@@ -903,6 +909,9 @@ namespace Cgs.CardGameView.Multiplayer
             return isOwner || IsAdditionalClientAuthorized(clientId);
         }
 
+        /// <summary>Whether the server lets this client move this somewhere else, which deletes it here.</summary>
+        internal bool CanBeMovedBy(ulong clientId) => IsClientAuthorized(clientId);
+
         protected virtual bool IsAdditionalClientAuthorized(ulong clientId)
         {
             return false;
@@ -975,8 +984,10 @@ namespace Cgs.CardGameView.Multiplayer
             if (CgsNetDiagnostics.IsRecording)
                 CgsNetDiagnostics.Record("position-observed", this, $"position={newValue}", true);
             // The owner has already moved on from the positions that the server still repeats
-            if (IsOwner && !IsServer && Time.unscaledTime - _requestedPositionTime < OwnMoveEchoSeconds &&
-                Vector2.Distance(newValue, _requestedPosition) > 0.01f)
+            _hasIgnoredPosition = IsOwner && !IsServer &&
+                                  Time.unscaledTime - _requestedPositionTime < OwnMoveEchoSeconds &&
+                                  Vector2.Distance(newValue, _requestedPosition) > 0.01f;
+            if (_hasIgnoredPosition)
                 return;
 
             _position = newValue;

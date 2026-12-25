@@ -1040,8 +1040,10 @@ namespace Cgs.Play
             if (row != null)
             {
                 isFacedown = row.GetFacedown(card, isFacedown);
-                if (row.DefaultCardRotation != 0)
-                    rotation = Quaternion.Euler(0, 0, row.DefaultCardRotation);
+                // Without its own rotation for cards, the row leaves the card as it is turned on the table
+                rotation = row.DefaultCardRotation != 0
+                    ? Quaternion.Euler(0, 0, row.DefaultCardRotation)
+                    : Quaternion.Inverse(row.transform.rotation) * playAreaCardZone.transform.rotation * rotation;
                 cardModel = CreateCardModel(row.gameObject, card.Id, row.transform.InverseTransformPoint(worldPosition),
                     rotation, isFacedown, isCardShared, new CardModelCreationOptions(row.DefaultAction.ToString(),
                         ownerClientId, row.FindInsertionIndex(worldPosition), operation));

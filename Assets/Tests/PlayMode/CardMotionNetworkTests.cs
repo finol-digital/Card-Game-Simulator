@@ -92,10 +92,16 @@ namespace Tests.PlayMode
         {
             yield return OpenSoloTable();
             yield return WaitForHostedTable();
+            yield return new WaitForSeconds(1);
+            yield return WaitForCards();
+            var isReplayed = false;
+            var frameEnd = new GameObject("Frame End").AddComponent<FrameEnd>();
+            frameEnd.Check = () => isReplayed |= CardFlight.Active.Count > 0;
             yield return JoinAsAnotherPlayer();
             yield return WaitUntil(() => Replica<CardStack>(Controller.CurrentDeckStack) != null, "The deck is shared");
-            yield return new WaitForSeconds(1);
-            Assert.IsEmpty(CardFlight.Active, "Joining does not replay what happened before");
+            yield return new WaitForSeconds(CardArrivals.OthersWaitSeconds + 0.5f);
+            Object.Destroy(frameEnd.gameObject);
+            Assert.IsFalse(isReplayed, "Joining does not replay what happened before");
         }
 
         private static IEnumerator WaitForCards()
@@ -201,25 +207,35 @@ namespace Tests.PlayMode
                 Index = index, CardId = expected[index], Position = new Vector2(-400 + 400 * i, -300)
             }).ToArray();
             joined.RequestPlayStackCards(replica, plays);
-            var played = plays.Select(play => play.CardId.ToString()).ToList();
-            foreach (var play in plays)
-                expected.RemoveAt(play.Index);
+            var playedIds = plays.Select(played => played.CardId.ToString()).ToList();
+            foreach (var index in plays.Select(played => played.Index))
+                expected.RemoveAt(index);
             yield return WaitUntil(() => HostCards(Controller.PlayAreaCardZone).Count == 3, "Every card is played");
-            CollectionAssert.AreEquivalent(played, HostCards(Controller.PlayAreaCardZone).Select(card => card.Id));
+            CollectionAssert.AreEquivalent(playedIds, HostCards(Controller.PlayAreaCardZone).Select(card => card.Id));
             CollectionAssert.AreEqual(expected, deck.Cards.Select(card => card.Id), "Exactly these cards left the deck");
             // Three for the player who plays them, and three for the host
             yield return WaitUntil(() => CardFlight.Active.Count == 6, "Both players see each card move once");
             yield return WaitForCards();
 
-            // The deck has changed since, so none of these can be played
-            var count = deck.Cards.Count;
-            var version = replica.ContentsVersion;
-            typeof(CgsNetPlayer).GetMethod("PlayStackCardsServerRpc", Private).Invoke(joined,
-                new object[] { new NetworkObjectReference(replica.NetworkObject), "old", plays });
+            // Another player has changed the deck, so the card is no longer where the request says
+            var moved = deck.Cards[4].Id;
+            expected.Remove(moved);
+            var play = new StackCardPlay { Index = 0, CardId = moved, Position = new Vector2(400, 300) };
+            var request = typeof(CgsNetPlayer).GetMethod("PlayStackCardsServerRpc", Private);
+            var source = new NetworkObjectReference(replica.NetworkObject);
+            request.Invoke(joined, new object[] { source, new[] { play } });
+            yield return WaitUntil(() => HostCards(Controller.PlayAreaCardZone).Count == 4, "The card is found");
+            Assert.IsTrue(HostCards(Controller.PlayAreaCardZone).Any(card => card.Id == moved));
+            CollectionAssert.AreEqual(expected, deck.Cards.Select(card => card.Id));
             yield return new WaitForSeconds(0.5f);
-            Assert.AreEqual(version, deck.ContentsVersion);
-            Assert.AreEqual(count, deck.Cards.Count);
-            Assert.AreEqual(3, HostCards(Controller.PlayAreaCardZone).Count);
+            yield return WaitForCards();
+
+            // It is gone now, so the other card is not played either
+            var other = new StackCardPlay { Index = 1, CardId = deck.Cards[1].Id, Position = new Vector2(0, 300) };
+            request.Invoke(joined, new object[] { source, new[] { other, play } });
+            yield return new WaitForSeconds(0.5f);
+            CollectionAssert.AreEqual(expected, deck.Cards.Select(card => card.Id));
+            Assert.AreEqual(4, HostCards(Controller.PlayAreaCardZone).Count);
             Assert.IsEmpty(CardFlight.Active, "Nothing moves if the server refuses");
             Object.Destroy(prefab.gameObject);
         }
@@ -371,7 +387,11 @@ namespace Tests.PlayMode
             yield return new WaitForSecondsRealtime(CardArrivals.OthersWaitSeconds - 0.3f);
             Assert.IsEmpty(CardFlight.Active);
             yield return WaitUntil(() => CardFlight.Active.Count == 1, "It is shown without the card");
+            arrivals.OnCardReady(card, new CardOperation(77, 2));
+            Assert.IsTrue(card.IsArriving, "The card comes after all, and is not shown twice");
+            Assert.AreEqual(1, CardFlight.Active.Count);
             yield return WaitForCards();
+            Assert.IsFalse(card.IsArriving);
 
             // The replacement of a dropped card never comes, and then it does
             var late = new CardOperation(77, 3);
@@ -518,6 +538,27 @@ namespace Tests.PlayMode
 
             Assert.IsTrue(isBetween, "The stack moves there");
             Assert.Less(Vector2.Distance(target, replica.transform.localPosition), 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator APieceEndsUpWhereItsOwnerSeesItIfSomeoneElseMovesIt()
+        {
+            yield return OpenSharedTable();
+            var deck = Controller.CurrentDeckStack;
+            var replica = Replica<CardStack>(deck);
+            deck.NetworkObject.ChangeOwnership(Client.LocalClientId);
+            yield return WaitUntil(() => replica.IsOwner, "The other player holds the deck");
+
+            var requested = deck.Position + new Vector2(-400, 0);
+            replica.Position = requested;
+            yield return WaitUntil(() => deck.Position == requested, "The host sees it move");
+            // Not from the owner, and soon after they moved it
+            var final = requested + new Vector2(0, 200);
+            deck.Position = final;
+            yield return WaitUntil(() => replica.Position == final, "The new position arrives");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.Less(Vector2.Distance(final, replica.transform.localPosition), 1f);
+            Assert.Less(Vector2.Distance(final, deck.transform.localPosition), 1f);
         }
 
         [UnityTest]

@@ -118,6 +118,7 @@ namespace Cgs.Play.Multiplayer
         {
             var accepted = source.TryGet(out var sourceObject, NetworkManager) &&
                            sourceObject.TryGetComponent<CardModel>(out var model) && !model.ToDelete &&
+                           model.CanBeMovedBy(OwnerClientId) &&
                            CardGameManager.Current.Cards.TryGetValue(model.Id, out var card) &&
                            AddToDestination(null, card, model.IsFacedown, destination, CardMotionEnd.Of(model),
                                !model.IsFacedown);
@@ -148,17 +149,16 @@ namespace Cgs.Play.Multiplayer
                     CardFlight.GetDelay(i, plays.Length));
             }
 
-            PlayStackCardsServerRpc(stack.NetworkObject, stack.ContentsVersion, plays);
+            PlayStackCardsServerRpc(stack.NetworkObject, plays);
         }
 
         [ServerRpc]
-        private void PlayStackCardsServerRpc(NetworkObjectReference source, string version, StackCardPlay[] plays)
+        private void PlayStackCardsServerRpc(NetworkObjectReference source, StackCardPlay[] plays)
         {
             if (!source.TryGet(out var sourceObject, NetworkManager) ||
-                !sourceObject.TryGetComponent<CardStack>(out var stack) || stack.ContentsVersion != version ||
-                !CanPlay(stack.Cards, plays))
+                !sourceObject.TryGetComponent<CardStack>(out var stack) || !TryLocatePlays(stack.Cards, plays))
             {
-                Debug.LogWarning("[CgsNet Player] Rejected cards to play, since their stack has changed.");
+                Debug.LogWarning("[CgsNet Player] Rejected cards to play, since they are not in their stack.");
                 CancelPlaysClientRpc(plays.Select(play => play.Operation).ToArray(), OwnerClientRpcParams);
                 return;
             }
@@ -183,14 +183,27 @@ namespace Cgs.Play.Multiplayer
             AnnounceMotionsClientRpc(motions);
         }
 
-        private static bool CanPlay(IReadOnlyList<UnityCard> cards, StackCardPlay[] plays)
+        // Another player can change the stack before the request arrives, so find the cards again if they have moved
+        private static bool TryLocatePlays(IReadOnlyList<UnityCard> cards, StackCardPlay[] plays)
         {
-            return plays.Length > 0 && plays.Select(play => play.Index).Distinct().Count() == plays.Length &&
-                   plays.All(play => play.Index >= 0 && play.Index < cards.Count &&
-                                     cards[play.Index].Id == play.CardId &&
-                                     CardGameManager.Current.Cards.ContainsKey(play.CardId) &&
-                                     float.IsFinite(play.Position.x) && float.IsFinite(play.Position.y) &&
-                                     float.IsFinite(play.Rotation));
+            var located = new HashSet<int>();
+            for (var i = 0; i < plays.Length; i++)
+            {
+                var play = plays[i];
+                string id = play.CardId;
+                if (!CardGameManager.Current.Cards.ContainsKey(id) || !float.IsFinite(play.Position.x) ||
+                    !float.IsFinite(play.Position.y) || !float.IsFinite(play.Rotation))
+                    return false;
+
+                if (play.Index < 0 || play.Index >= cards.Count || cards[play.Index].Id != id ||
+                    located.Contains(play.Index))
+                    plays[i].Index = Enumerable.Range(0, cards.Count)
+                        .Where(index => cards[index].Id == id && !located.Contains(index)).DefaultIfEmpty(-1).First();
+                if (!located.Add(plays[i].Index) || plays[i].Index < 0)
+                    return false;
+            }
+
+            return plays.Length > 0;
         }
 
         [ClientRpc]

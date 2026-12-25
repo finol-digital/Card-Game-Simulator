@@ -333,6 +333,24 @@ namespace Tests.PlayMode
             typeof(PlayController).GetMethod("MoveToPlay", Private).Invoke(Controller, new object[] { cards });
         }
 
+        [UnityTest]
+        public IEnumerator ACardPlayedOntoATurnedRowStaysAsItIsTurnedOnTheTable([Values(0, 180)] float cardRotation)
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            var row = CreateRow(new Vector2(0, 700), cardRotation: cardRotation);
+            row.Rotation = Quaternion.Euler(0, 0, 90);
+            yield return new WaitForSeconds(1);
+
+            var card = Controller.CreateCardAt(Controller.CurrentDeckStack.Cards[0], new Vector2(0, 700),
+                Quaternion.identity, false, false);
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreSame(row, card.ParentCardZone);
+            var expected = cardRotation == 0 ? 0 : 90 + cardRotation;
+            var onTable = Quaternion.Inverse(Controller.PlayAreaCardZone.transform.rotation) * card.transform.rotation;
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(0, 0, expected), onTable), 1f);
+        }
+
         private static CardModel CreateTableCard(int deckIndex, Vector2 position) => Controller.CreateCardModel(
             Controller.PlayAreaCardZone.gameObject, Controller.CurrentDeckStack.Cards[deckIndex].Id, position,
             Quaternion.identity, false, false);
@@ -610,6 +628,17 @@ namespace Tests.PlayMode
             CollectionAssert.AreEqual(children, row.transform.Cast<Transform>());
             yield return null;
             Assert.IsTrue(models[0] == null && models[3] == null, "Cards that left are destroyed");
+
+            // Two placeholders in the same gap keep their order
+            var second = CardPlaceHolder.Create(models[1], row);
+            placeHolder.transform.SetSiblingIndex(0);
+            second.transform.SetSiblingIndex(1);
+            for (var i = 0; i < 2; i++)
+            {
+                row.SyncCards(new[] { a, a, b }, Create);
+                Assert.AreEqual(0, placeHolder.transform.GetSiblingIndex());
+                Assert.AreEqual(1, second.transform.GetSiblingIndex());
+            }
         }
     }
 }
