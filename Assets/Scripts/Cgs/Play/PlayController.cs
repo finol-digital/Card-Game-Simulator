@@ -812,7 +812,7 @@ namespace Cgs.Play
             playAreaCardZone.GetComponentsInChildren(_cardStacks);
             foreach (var existingStack in _cardStacks)
                 if (!existingStack.ToDelete && existingStack.transform.parent == playAreaCardZone.transform &&
-                    existingStack.Cards.Count > 0 && OverlapsStack(existingStack, position, rotation))
+                    existingStack.HasCards && OverlapsStack(existingStack, position, rotation))
                     return existingStack;
 
             return null;

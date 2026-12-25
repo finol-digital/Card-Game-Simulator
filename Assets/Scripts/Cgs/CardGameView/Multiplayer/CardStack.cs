@@ -195,6 +195,9 @@ namespace Cgs.CardGameView.Multiplayer
             }
         }
 
+        // Cards rebuilds its list while online, so this is the cheaper check
+        public bool HasCards => IsOnline ? _cardIds.Count > 0 : _cards.Count > 0;
+
         private List<UnityCard> _cards = new();
         private NetworkList<CgsNetString> _cardIds;
 
