@@ -70,6 +70,8 @@ namespace Cgs.CardGameView.Multiplayer
         // Null when this shows another player's placeholder
         private CardModel _cardModel;
 
+        public CardModel MovingCard => _cardModel;
+
         // The art is a child, so that it can be turned and snapped to the grid without affecting the zone's layout
         private Image _art;
         private UnityCardGame _game;
@@ -137,12 +139,37 @@ namespace Cgs.CardGameView.Multiplayer
             Refresh();
         }
 
+        /// <summary>Where the card will be shown once it lands, which can differ from where it is dropped.</summary>
+        public CardPose Landing
+        {
+            get
+            {
+                Refresh();
+                return new CardPose(_art.transform);
+            }
+        }
+
+        /// <summary>
+        /// Finds the row that will capture the card once it is dropped on the open table, if any.
+        /// </summary>
+        public bool TryGetCaptureRow(out CardZone row, out Vector3 position)
+        {
+            Refresh();
+            row = _captureRow;
+            position = _capturePosition;
+            return row != null;
+        }
+
+        private CardZone _captureRow;
+        private Vector3 _capturePosition;
+
         private void Refresh()
         {
             if (_cardModel == null || transform.parent == null ||
                 !transform.parent.TryGetComponent<CardZone>(out var cardZone))
                 return;
 
+            _captureRow = null;
             var landing = FindLanding(cardZone);
             ShowCard(landing.IsFacedown ? null : _cardModel.Value, _cardModel.Value.BackFaceId);
             _art.transform.SetPositionAndRotation(landing.Position, landing.Rotation);
@@ -192,6 +219,8 @@ namespace Cgs.CardGameView.Multiplayer
 
         private (Vector3, Quaternion, bool) LandInRow(CardZone row, Vector2 position)
         {
+            _captureRow = row;
+            _capturePosition = position;
             return LandInZone(row, row.CalculateLandingPosition(((RectTransform)transform).sizeDelta, position));
         }
 

@@ -41,6 +41,13 @@ namespace Cgs.CardGameView.Viewer
 
         public void RemoveDropArea(CardDropArea dropArea) => drops.Remove(dropArea);
 
+        /// <summary>Finds the row that takes cards dropped on this viewer, or on the tab of the hand it shows.</summary>
+        public bool TryGetRow(int? handIndex, out CardZone row)
+        {
+            row = contentCardZone;
+            return row != null && (handIndex == null || handIndex == (_handIndex ?? 0));
+        }
+
         public bool IsNew { get; private set; }
 
         private CardStack _cardStack;
@@ -234,6 +241,17 @@ namespace Cgs.CardGameView.Viewer
         [UsedImplicitly]
         public void Close()
         {
+            // Cards that are still landing here must land while they can still be added to the stack
+            if (contentCardZone != null)
+                contentCardZone.ReleasePlaceHolders();
+            Destroy(gameObject);
+        }
+
+        /// <summary>Closes this viewer when its stack is gone, so cards that are still landing go to the table.</summary>
+        public void CloseWithoutStack()
+        {
+            if (contentCardZone != null)
+                contentCardZone.ReleasePlaceHolders(false);
             Destroy(gameObject);
         }
 

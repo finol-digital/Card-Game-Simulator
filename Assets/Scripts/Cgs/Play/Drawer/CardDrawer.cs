@@ -325,6 +325,15 @@ namespace Cgs.Play.Drawer
             viewer.AddCard(card);
         }
 
+        /// <summary>Adds the card to the end of a hand that is not shown, before the table is hosted.</summary>
+        public void AddLocalCard(UnityCard card, int handIndex)
+        {
+            var cardZone = cardZoneRectTransforms[handIndex].GetComponentInChildren<CardZone>(true);
+            CreateHandCard(cardZone, card);
+            Localization.LocalizedUiText.SetNumber(_countTexts[handIndex],
+                cardZone.GetComponentsInChildren<CardModel>(true).Length);
+        }
+
         private void InputAction0(InputAction.CallbackContext context)
         {
             if (IsBlocked)
@@ -409,7 +418,12 @@ namespace Cgs.Play.Drawer
             }
 
             for (var i = 0; i < cardZoneRectTransforms.Count; i++)
+            {
+                // Cards that are still landing in the previous hand must land while the viewer still syncs that hand
+                if (i != tabIndex && cardZoneRectTransforms[i].gameObject.activeSelf)
+                    cardZoneRectTransforms[i].GetComponentInChildren<CardZone>().ReleasePlaceHolders();
                 cardZoneRectTransforms[i].gameObject.SetActive(i == tabIndex);
+            }
 
             var cardZone = cardZoneRectTransforms[tabIndex].GetComponentInChildren<CardZone>();
             var localCardIds = cardZone.GetComponentsInChildren<CardModel>().Select(model => model.ViewerSourceId ?? model.Id).ToList();
@@ -479,14 +493,18 @@ namespace Cgs.Play.Drawer
         {
             cardZone.transform.DestroyAllChildren();
             foreach (var card in cards)
-            {
-                var model = Instantiate(viewer.CardModelPrefab, cardZone.transform).GetOrAddComponent<CardModel>();
-                model.Value = card;
-                model.ViewerSourceId = card.Id;
-                model.transform.rotation = Quaternion.identity;
-                model.IsFacedown = false;
-                model.DefaultAction = CardActionPanel.Move;
-            }
+                CreateHandCard(cardZone, card);
+        }
+
+        private CardModel CreateHandCard(CardZone cardZone, UnityCard card)
+        {
+            var model = Instantiate(viewer.CardModelPrefab, cardZone.transform).GetOrAddComponent<CardModel>();
+            model.Value = card;
+            model.ViewerSourceId = card.Id;
+            model.transform.rotation = Quaternion.identity;
+            model.IsFacedown = false;
+            model.DefaultAction = CardActionPanel.Move;
+            return model;
         }
 
         public void SyncHand(int handIndex, CgsNetString[] cardIds)
@@ -535,6 +553,7 @@ namespace Cgs.Play.Drawer
                 if (tabTemplateToEdit.TabIndex >= tabIndex)
                 {
                     tabTemplateToEdit.TabIndex -= 1;
+                    tabTemplateToEdit.TabCardDropArea.Index = tabTemplateToEdit.TabIndex;
                 }
             }
 

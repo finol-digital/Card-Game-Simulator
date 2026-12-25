@@ -3,9 +3,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using Cgs.CardGameView.Multiplayer;
+using Cgs.CardGameView.Viewer;
 using Cgs.Play.Drawer;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace Cgs.CardGameView
 {
@@ -26,6 +28,23 @@ namespace Cgs.CardGameView
         {
             get => isBlocker;
             set => isBlocker = value;
+        }
+
+        /// <summary>
+        /// Finds the row that a card dropped here goes to, if this area belongs to a hand or a stack viewer.
+        /// </summary>
+        /// <param name="row">The row that takes the card.</param>
+        /// <param name="isLeftmost">Whether the card goes to the leftmost slot, instead of the one at the pointer.</param>
+        public bool TryGetRow(out CardZone row, out bool isLeftmost)
+        {
+            row = null;
+            isLeftmost = false;
+            if (DropHandler is not StackViewer viewer || viewer == null || !viewer.TryGetRow(Index, out row))
+                return false;
+
+            // The scroll area that shows the row, including the empty space beside its cards, follows the pointer
+            isLeftmost = !TryGetComponent<ScrollRect>(out _) || !row.transform.IsChildOf(transform);
+            return true;
         }
 
         protected void OnTriggerEnter2D(Collider2D other)
@@ -60,6 +79,9 @@ namespace Cgs.CardGameView
             // The event system and PostDragPlayable can both deliver the same drop,
             // so a card that a drop has already consumed must not be added again
             var cardModel = CardModel.GetPointerDrag(eventData);
+            // The pointer can reach this area in the same frame as the drop. A card that has a row moves to it.
+            if (cardModel != null)
+                cardModel.ResolveDropRow(eventData);
             if (cardModel == null || cardModel.ToDelete
                 || cardModel.ParentCardZone != null && cardModel.ParentCardZone.Type != CardZoneType.Area
                 || cardModel.PlaceHolderCardZone != null && cardModel.PlaceHolderCardZone.Type != CardZoneType.Area
@@ -68,7 +90,10 @@ namespace Cgs.CardGameView
 
             var drawerViewer = DropHandler as DrawerViewer;
             if (drawerViewer != null && Index != null)
+            {
                 drawerViewer.AddCard(cardModel.Value, Index ?? 0);
+                cardModel.RequestDelete();
+            }
             else
             {
                 if (GetComponent<CardStack>() != null)

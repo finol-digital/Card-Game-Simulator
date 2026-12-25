@@ -858,7 +858,7 @@ namespace Cgs.CardGameView.Multiplayer
             TopCard?.UnregisterDisplay(this, false);
 
             if (Viewer != null)
-                Viewer.Close();
+                Viewer.CloseWithoutStack();
 
             base.OnDestroy();
         }

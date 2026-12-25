@@ -328,7 +328,8 @@ namespace Cgs.CardGameView.Multiplayer
         protected override void OnPointerExitPlayable(PointerEventData eventData)
         {
             var cardModel = CardModel.GetPointerDrag(eventData);
-            if (cardModel != null && cardModel.PlaceHolderCardZone == this)
+            // A drop area around this zone can still send the card here, which the card checks as it is dragged
+            if (cardModel != null && cardModel.PlaceHolderCardZone == this && cardModel.DropRow != this)
                 cardModel.PlaceHolderCardZone = null;
 
             OnLayout?.Invoke();
@@ -469,6 +470,27 @@ namespace Cgs.CardGameView.Multiplayer
             }
 
             OnLayout?.Invoke();
+        }
+
+        /// <summary>Puts the child in the first slot of this row or column.</summary>
+        public void PlaceFirst(RectTransform child)
+        {
+            if (child == null)
+                return;
+
+            child.SetSiblingIndex(0);
+            OnLayout?.Invoke();
+        }
+
+        /// <summary>
+        /// Lets go of the placeholders in this zone before it stops taking cards. Cards that a player still holds find
+        /// a new place as they are dragged, and cards that are already landing here do so at once.
+        /// </summary>
+        public void ReleasePlaceHolders(bool canLand = true)
+        {
+            foreach (var placeHolder in GetComponentsInChildren<CardPlaceHolder>(true))
+                if (placeHolder.MovingCard != null)
+                    placeHolder.MovingCard.ReleasePlaceHolder(canLand);
         }
 
         private int FindInsertionIndex(Vector2 targetPosition)

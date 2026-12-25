@@ -13,14 +13,17 @@ namespace Cgs.Play.Drawer
     {
         public void AddCard(UnityCard card, int handIndex)
         {
-            if (handIndex == CgsNetManager.Instance.LocalPlayer.CurrentHand)
+            if (TryGetRow(handIndex, out _))
             {
                 AddCard(card);
                 return;
             }
 
             Debug.Log($"[DrawerViewer] Add {card.Id} to tab {handIndex}!");
-            CgsNetManager.Instance.LocalPlayer.RequestHandEdit(handIndex, card.Id, -1, int.MaxValue);
+            if (CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null)
+                CgsNetManager.Instance.LocalPlayer.RequestHandEdit(handIndex, card.Id, -1, int.MaxValue);
+            else
+                PlayController.Instance.Drawer.AddLocalCard(card, handIndex);
         }
     }
 }

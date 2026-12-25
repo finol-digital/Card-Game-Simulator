@@ -37,7 +37,8 @@ namespace Cgs.CardGameView.Multiplayer
         protected override bool IsAdditionalClientAuthorized(ulong clientId) => true;
 
         private const float ZoomHoldTime = 0.5f;
-        private const float MovementSpeed = 600f;
+        /// <summary>How long a card takes to move to its place, however far that is.</summary>
+        public const float MoveDuration = 0.3f;
         private const float FlipHalfDuration = 0.125f;
 
         public int Index { get; set; }
@@ -195,7 +196,71 @@ namespace Cgs.CardGameView.Multiplayer
 
         private CardZone _placeHolderCardZone;
 
-        private bool IsMovingToPlaceHolder { get; set; }
+        private bool IsMovingToPlaceHolder
+        {
+            get => _isMovingToPlaceHolder;
+            set
+            {
+                if (value && !_isMovingToPlaceHolder)
+                {
+                    _moveStart = new CardPose(transform);
+                    _moveProgress = 0;
+                }
+
+                _isMovingToPlaceHolder = value;
+            }
+        }
+
+        private bool _isMovingToPlaceHolder;
+        private CardPose _moveStart;
+        private float _moveProgress;
+
+        /// <summary>The row of the hand or stack viewer that a drop area under the pointer sends this card to.</summary>
+        public CardZone DropRow { get; private set; }
+
+        /// <summary>
+        /// Shows this dragged card in the row that the innermost drop area under the pointer sends it to, if any.
+        /// </summary>
+        public bool ResolveDropRow(PointerEventData eventData)
+        {
+            // Once dragged out of a zone, another card takes over the drag
+            if (ToDelete || ParentCardZone != null || IsMovingToPlaceHolder || eventData.pointerDrag != gameObject)
+                return false;
+
+            var dropArea = eventData.pointerEnter != null
+                ? eventData.pointerEnter.GetComponentInParent<CardDropArea>()
+                : null;
+            if (dropArea == null || !dropArea.TryGetRow(out var row, out var isLeftmost))
+            {
+                if (DropRow != null && PlaceHolderCardZone == DropRow)
+                    PlaceHolderCardZone = null;
+                DropRow = null;
+                return false;
+            }
+
+            DropRow = row;
+            DropTarget = dropArea;
+            if (PlaceHolderCardZone != row)
+                PlaceHolderCardZone = row;
+            if (isLeftmost)
+                row.PlaceFirst(PlaceHolder);
+            else
+                row.UpdateLayout(PlaceHolder, eventData.position);
+            return true;
+        }
+
+        /// <summary>Lets go of this card's placeholder, whose zone will stop taking cards.</summary>
+        public void ReleasePlaceHolder(bool canLand)
+        {
+            if (canLand && IsMovingToPlaceHolder && !ToDelete)
+            {
+                FinishMovingToPlaceHolder();
+                return;
+            }
+
+            DropRow = null;
+            PlaceHolderCardZone = null;
+        }
 
         private void SetIsNameVisible(bool value)
         {
@@ -530,7 +595,10 @@ namespace Cgs.CardGameView.Multiplayer
             }
 
             // A drop that the event system already delivered has consumed this card
-            if (!ToDelete && DropTarget != null && DropTarget.gameObject != gameObject)
+            if (ToDelete)
+                return;
+
+            if (DropTarget != null && DropTarget.gameObject != gameObject)
             {
                 var dropTargetCardModel = DropTarget.GetComponent<CardModel>();
 
@@ -577,7 +645,18 @@ namespace Cgs.CardGameView.Multiplayer
                 PlaceHolderCardZone.UpdateLayout(PlaceHolder, transform.position);
             }
 
+            var placeHolder = PlaceHolder != null ? PlaceHolder.GetComponent<CardPlaceHolder>() : null;
+            var captureRow = default(CardZone);
+            var capturePosition = Vector3.zero;
+            var isCaptured = placeHolder != null &&
+                             placeHolder.TryGetCaptureRow(out captureRow, out capturePosition);
             DropTarget = null;
+            // The row would capture this card once it lands on the table, so move it straight there
+            if (isCaptured)
+            {
+                PlaceHolderCardZone = captureRow;
+                captureRow.UpdateLayout(PlaceHolder, capturePosition);
+            }
 
             if (PlaceHolder != null)
                 IsMovingToPlaceHolder = true;
@@ -730,7 +809,7 @@ namespace Cgs.CardGameView.Multiplayer
                 CurrentPointerEventData.hovered.Contains(PlayController.Instance.PlayAreaCardZone.gameObject))
                 PlaceHolderCardZone = PlayController.Instance.PlayAreaCardZone;
 
-            if (PlaceHolderCardZone != null)
+            if (!ResolveDropRow(CurrentPointerEventData) && PlaceHolderCardZone != null)
                 PlaceHolderCardZone.UpdateLayout(PlaceHolder, targetPosition);
 
             if (IsSpawned && IsOwner)
@@ -828,13 +907,25 @@ namespace Cgs.CardGameView.Multiplayer
             if (!IsMovingToPlaceHolder)
                 return;
 
-            if (PlaceHolder != null && Vector3.Distance(transform.position, PlaceHolder.position) > 1)
+            if (PlaceHolder == null)
             {
-                var distance = MovementSpeed * Time.deltaTime;
-                transform.position = Vector3.MoveTowards(transform.position, PlaceHolder.position, distance);
-            }
-            else
                 FinishMovingToPlaceHolder();
+                return;
+            }
+
+            // A new placeholder in a row has no place until the row is laid out
+            if (_moveProgress <= 0 && PlaceHolderCardZone.Type != CardZoneType.Area)
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)PlaceHolderCardZone.transform);
+            var landing = PlaceHolder.GetComponent<CardPlaceHolder>().Landing;
+            _moveProgress += Time.deltaTime / MoveDuration;
+            if (_moveProgress >= 1 || _moveStart.IsSameAs(landing))
+            {
+                FinishMovingToPlaceHolder();
+                return;
+            }
+
+            FinishFlipAnimation();
+            _moveStart.EaseTo(landing, _moveProgress).ApplyTo(transform);
         }
 
         private void RecoverLostPlaceholder()
@@ -866,6 +957,9 @@ namespace Cgs.CardGameView.Multiplayer
 
             var previousParentCardZone = ParentCardZone;
             var cachedTransform = transform;
+            // The card was shown as it will be after it lands, but it has to land where and how it was dropped
+            if (IsMovingToPlaceHolder)
+                cachedTransform.SetPositionAndRotation(PlaceHolder.position, _moveStart.Rotation);
             cachedTransform.SetParent(PlaceHolder.parent);
             cachedTransform.SetSiblingIndex(PlaceHolder.GetSiblingIndex());
             cachedTransform.localScale = Vector3.one;
