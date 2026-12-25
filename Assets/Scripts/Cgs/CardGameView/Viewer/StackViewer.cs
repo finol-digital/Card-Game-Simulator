@@ -137,6 +137,7 @@ namespace Cgs.CardGameView.Viewer
 
         private void BindCardZone(CardZone zone)
         {
+            zone.DoesStraightenCards = true;
             if (!zone.OnAddCardActions.Contains(OnAddCardModel))
                 zone.OnAddCardActions.Add(OnAddCardModel);
             if (!zone.OnRemoveCardActions.Contains(OnRemoveCardModel))

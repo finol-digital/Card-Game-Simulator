@@ -124,6 +124,9 @@ namespace Cgs.CardGameView.Multiplayer
 
         public bool DoesImmediatelyRelease { get; set; }
 
+        // Hands and stack viewers show their cards upright, however those cards were turned on the table
+        public bool DoesStraightenCards { get; set; }
+
         public UnityAction OnLayout { get; set; }
 
         public List<OnAddCardDelegate> OnAddCardActions { get; } = new();

@@ -156,6 +156,26 @@ namespace Tests.PlayMode
             yield return null;
             Assert.AreNotSame(sprite, art.sprite, "A facedown card must not reveal its face");
 
+            cardZone.DefaultFace = FacePreference.Up;
+            yield return null;
+            Assert.AreNotSame(sprite, art.sprite, "A facedown card must stay secret until it is dropped");
+
+            cardZone.DefaultFace = FacePreference.Any;
+            var backFaceCard = new UnityCard(_game, "back_face", "Back face", Set.DefaultCode,
+                new Dictionary<string, PropertyDefValuePair>(), false, true, "search_result");
+            _game.Add(backFaceCard, false);
+            var backFaceSprite = Sprite.Create(new Texture2D(2, 3), new Rect(0, 0, 2, 3), Vector2.zero);
+            backFaceCard.ImageSprite = backFaceSprite;
+            cardModel.Value = backFaceCard;
+            yield return null;
+            Assert.AreNotSame(backFaceSprite, art.sprite, "A facedown double-faced card must stay secret too");
+            cardModel.Value = _game.Cards["search_result"];
+
+            cardZone.DoesStraightenCards = true;
+            yield return null;
+            Assert.Less(Quaternion.Angle(Quaternion.identity, art.transform.rotation), 0.1f,
+                "Hands and stack viewers turn cards upright");
+
             cardModel.IsFacedown = false;
             cardZone.DefaultFace = FacePreference.Down;
             yield return null;

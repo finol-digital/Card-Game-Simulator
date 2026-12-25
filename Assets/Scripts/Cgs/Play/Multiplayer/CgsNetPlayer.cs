@@ -236,10 +236,9 @@ namespace Cgs.Play.Multiplayer
 
         protected void Update()
         {
-            // A joining player may still be loading the host's game, and loading it resets the play area, so keep
-            // trying to show a placeholder that is held still
-            if (IsSpawned && !IsOwner && _placeHolder.Value.IsVisible &&
-                (_remotePlaceHolder == null || !_remotePlaceHolder.IsUpToDate))
+            // A joining player may still be loading the host's game, which changes the available art and resets the
+            // play area, so keep a placeholder up to date even while it is held still
+            if (IsSpawned && !IsOwner && _placeHolder.Value.IsVisible)
                 ShowRemotePlaceHolder(_placeHolder.Value);
         }
 

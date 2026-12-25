@@ -133,7 +133,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         private Sprite CardBackImageSprite => GetCardBackImageSprite(Value.BackFaceId);
 
-        private static Sprite GetCardBackImageSprite(string backFaceId)
+        internal static Sprite GetCardBackImageSprite(string backFaceId)
         {
             if (!string.IsNullOrEmpty(backFaceId) &&
                 CardGameManager.Current.CardBackFaceImageSprites.TryGetValue(backFaceId,
@@ -328,6 +328,8 @@ namespace Cgs.CardGameView.Multiplayer
                 RequestZoomOnThis();
 
             UpdateCheckForPlaceHolder();
+
+            UpdateHeldPlaceHolder();
 
             UpdateForMovingToPlaceHolder();
         }
@@ -715,6 +717,12 @@ namespace Cgs.CardGameView.Multiplayer
                 PlaceHolderCardZone = null;
             // end check
 
+            // The play area gets no new pointer enter when the pointer leaves a card zone inside of it
+            if (PlaceHolderCardZone == null && ParentCardZone == null && DropTarget == null &&
+                PlayController.Instance != null &&
+                CurrentPointerEventData.hovered.Contains(PlayController.Instance.PlayAreaCardZone.gameObject))
+                PlaceHolderCardZone = PlayController.Instance.PlayAreaCardZone;
+
             if (PlaceHolderCardZone != null)
                 PlaceHolderCardZone.UpdateLayout(PlaceHolder, targetPosition);
 
@@ -797,6 +805,14 @@ namespace Cgs.CardGameView.Multiplayer
             }
 
             IsMovingToPlaceHolder = true;
+        }
+
+        // The table can scroll or zoom under a card that is held still, and the drop goes by where the card is held
+        private void UpdateHeldPlaceHolder()
+        {
+            if (CurrentDragPhase == DragPhase.Drag && PointerPositions.Count > 0 && !IsMovingToPlaceHolder &&
+                ParentCardZone == null && PlaceHolder != null && PlaceHolderCardZone.Type == CardZoneType.Area)
+                PlaceHolder.position = transform.position;
         }
 
         private void UpdateForMovingToPlaceHolder()

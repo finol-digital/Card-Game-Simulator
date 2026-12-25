@@ -304,6 +304,41 @@ namespace Tests.PlayMode
             AssertSameArt(handCard.PlaceHolder, remote);
             Assert.IsEmpty(SharedState().ArtId.ToString(), "The other player is not told which card is facedown");
 
+            // Loading the host's game can replace the card back after the placeholder already shows
+            var game = CardGameManager.Current;
+            var backProperty = typeof(UnityCardGame).GetProperty(nameof(UnityCardGame.CardBackImageSprite));
+            var loadedBack = Sprite.Create(new Texture2D(2, 3), new Rect(0, 0, 2, 3), Vector2.zero);
+            backProperty.SetValue(game, loadedBack);
+            yield return WaitUntil(() => remote.GetComponentInChildren<Image>().sprite == loadedBack);
+            backProperty.SetValue(game, null);
+
+            // A row turns the card facedown when it captures the card by its center, even though the pointer, and so
+            // the placeholder, is still on the open table
+            handCard.IsFacedown = false;
+            yield return WaitUntil(() => !SharedState().IsFacedown);
+            controller.CreateZone(new GamePlayZoneParams
+            {
+                Type = nameof(GamePlayZoneType.Horizontal), Name = "Row", Position = new Vector2(0, 250),
+                Rotation = Quaternion.identity, Size = new Vector2(600, 400), Face = nameof(FacePreference.Down),
+                Action = string.Empty, DefaultCardRotation = 90
+            });
+            var row = controller.AllCardZones.First(zone => zone.Type == CardZoneType.Horizontal);
+            handCard.PlaceHolder.position = row.transform.position + new Vector3(20, 0);
+            yield return WaitUntil(() => SharedState().IsFacedown);
+            Assert.AreSame(controller.PlayAreaCardZone, handCard.PlaceHolderCardZone);
+            Assert.IsEmpty(SharedState().ArtId.ToString(), "The row keeps the card secret before it is dropped");
+            yield return WaitUntil(() => Vector2.Distance(row.transform.position,
+                handCard.PlaceHolder.GetComponentInChildren<Image>().transform.position) < 1f);
+            yield return WaitUntil(() =>
+                Vector2.Distance(row.transform.position, remote.transform.position) < 1f);
+            AssertSameArt(handCard.PlaceHolder, remote);
+            Assert.Less(Quaternion.Angle(row.transform.rotation * Quaternion.Euler(0, 0, 90),
+                remote.transform.rotation), 1f, "The placeholder is turned as the row will turn the card");
+
+            handCard.PlaceHolder.localPosition = new Vector2(-600, -300);
+            yield return WaitUntil(() => !SharedState().IsFacedown);
+            Assert.IsNull(GameObject.Find("Capture Slot"), "The row no longer holds a place for the card");
+
             // Loading the host's game resets the joining player's play area
             Object.DestroyImmediate(remote.gameObject);
             yield return WaitUntil(() => FindRemotePlaceHolder() != null);
@@ -382,7 +417,9 @@ namespace Tests.PlayMode
             var cardId = controller.CurrentDeckStack.Cards[0].Id;
             CgsNetManager.Instance.LocalPlayer.RequestNewCard(cardId, new Vector2(-100, 150), Quaternion.identity, false,
                 false);
-            yield return new WaitForSeconds(0.5f);
+            yield return WaitUntil(() => TableCards(controller).Any(cardModel => cardModel.Id == cardId));
+            // The card gets its table behaviors when it starts, the frame after it spawns
+            yield return null;
             var tableCard = TableCards(controller).Single(cardModel => cardModel.Id == cardId);
 
             var eventData = new PointerEventData(EventSystem.current)
@@ -402,15 +439,29 @@ namespace Tests.PlayMode
             Assert.IsNotNull(remote, "The other player sees the placeholder");
             Assert.AreEqual(2, Object.FindObjectsByType<CardPlaceHolder>().Length,
                 "Each player has one placeholder for the card");
+
+            // Zooming the table under a card that is held still changes where on the table it will land
+            var playArea = controller.PlayAreaCardZone.transform;
+            playArea.localScale *= 1.1f;
+            playArea.position += new Vector3(30, 20);
+            yield return null;
+            Assert.Less(Vector2.Distance(dragged.transform.position, dragged.PlaceHolder.position), 5f,
+                "The placeholder stays under the card that is held still");
+            yield return WaitUntil(() => Vector2.Distance(remote.transform.position,
+                dragged.PlaceHolder.GetComponentInChildren<Image>().transform.position) < 1f);
             AssertSameArt(dragged.PlaceHolder, remote);
-            var landing = remote.transform.position;
+
             dragged.OnEndDrag(eventData);
-            for (var frame = 0; frame < TimeoutFrames && remote != null; frame++)
-                yield return null;
-            yield return new WaitForSeconds(0.5f);
+            // The placeholder is gone by the next frame, so show the final landing spot now. The table can still move,
+            // so compare positions on the table itself.
+            dragged.PlaceHolder.SendMessage("LateUpdate");
+            var landing = playArea.InverseTransformPoint(
+                dragged.PlaceHolder.GetComponentInChildren<Image>().transform.position);
+            yield return WaitUntil(() => remote == null &&
+                                         TableCards(controller).Count(cardModel => cardModel.Id == cardId) == 1);
             Assert.IsEmpty(Object.FindObjectsByType<CardPlaceHolder>(), "No placeholder is left after the drop");
             var dropped = TableCards(controller).Single(cardModel => cardModel.Id == cardId);
-            Assert.Less(Vector2.Distance(landing, dropped.transform.position), 1f,
+            Assert.Less(Vector2.Distance(landing, dropped.transform.localPosition), 1f,
                 "The card lands where the placeholder was");
         }
 
