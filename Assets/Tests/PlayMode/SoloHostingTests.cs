@@ -419,7 +419,6 @@ namespace Tests.PlayMode
                 yield return null;
                 target.Position = new Vector2(3 * cell, -2 * cell);
                 target.Rotation = Quaternion.Euler(0, 0, 90);
-                yield return new WaitForSeconds(0.5f);
                 var dragged = controller.CreateCardModel(table.gameObject, deck.Cards[1].Id, Vector2.zero,
                     Quaternion.identity, false, false);
                 dragged.PlaceHolderCardZone = table;
@@ -432,6 +431,18 @@ namespace Tests.PlayMode
                 dragged.DropTarget = target.GetComponent<CardDropArea>();
                 yield return null;
                 AssertSamePose(target.transform, art.transform);
+                target.Rotation = Quaternion.Euler(0, 0, 180);
+                yield return null;
+                Assert.Less(Quaternion.Angle(table.transform.rotation * Quaternion.Euler(0, 0, 180),
+                    art.transform.rotation), 1f, "The preview is turned as the target will be, not as it is turning");
+                yield return WaitUntil(() => Quaternion.Angle(target.transform.localRotation, target.Rotation) < 0.1f);
+
+                // Two cards make a new stack, which merges into a stack that it overlaps
+                var deckPosition = deck.Position;
+                deck.Position = target.Position + new Vector2(0.5f * cell, 0);
+                yield return null;
+                AssertSamePose(deck.transform, art.transform);
+                deck.Position = deckPosition;
                 dragged.DropTarget = deck.GetComponent<CardDropArea>();
                 yield return null;
                 AssertSamePose(deck.transform, art.transform);
@@ -523,6 +534,20 @@ namespace Tests.PlayMode
             yield return WaitUntil(() => held.PlaceHolder.GetSiblingIndex() == 0);
             playArea.position -= new Vector3(6000, 0);
             yield return WaitUntil(() => held.PlaceHolder.GetSiblingIndex() >= 2);
+            playArea.position += new Vector3(3000, 0);
+
+            // Straight from the row to a stack, as the event system reports it: the play area contains both, so it gets
+            // no new pointer enter
+            deck.transform.position = row.transform.position + new Vector3(0, -2000);
+            eventData.position = deck.transform.position;
+            eventData.hovered.Add(controller.PlayAreaCardZone.gameObject);
+            row.OnPointerExit(eventData);
+            Assert.IsNull(held.PlaceHolder);
+            deck.GetComponent<CardDropArea>().OnPointerEnter(eventData);
+            held.OnDrag(eventData);
+            Assert.AreSame(controller.PlayAreaCardZone, held.PlaceHolderCardZone);
+            held.PlaceHolder.SendMessage("LateUpdate");
+            AssertSamePose(deck.transform, held.PlaceHolder.GetComponentInChildren<Image>().transform);
             Object.Destroy(held.gameObject);
         }
 

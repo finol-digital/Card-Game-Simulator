@@ -769,12 +769,9 @@ namespace Cgs.Play
             // the returned stack remains valid for drawing cards and multiplayer deck callbacks.
             if ((options.AutoStackCards ?? PlaySettings.AutoStackCards) && cards != null && cards.Count > 0)
             {
-                foreach (var existingStack in AllCardStacks)
+                var existingStack = FindOverlappingStack(position, rotation);
+                if (existingStack != null)
                 {
-                    if (existingStack.ToDelete || existingStack.transform.parent != playAreaCardZone.transform ||
-                        existingStack.Cards.Count == 0 || !OverlapsStack(existingStack, position, rotation))
-                        continue;
-
                     foreach (var card in cards)
                         existingStack.OwnerInsert(existingStack.Cards.Count, card.Id);
                     return existingStack;
@@ -804,6 +801,19 @@ namespace Cgs.Play
                 cardStack.IsTopFaceup = true;
 
             return cardStack;
+        }
+
+        /// <summary>
+        /// Finds the stack that takes the cards of a new stack created at this pose, when cards stack automatically.
+        /// </summary>
+        internal CardStack FindOverlappingStack(Vector2 position, Quaternion rotation)
+        {
+            foreach (var existingStack in AllCardStacks)
+                if (!existingStack.ToDelete && existingStack.transform.parent == playAreaCardZone.transform &&
+                    existingStack.Cards.Count > 0 && OverlapsStack(existingStack, position, rotation))
+                    return existingStack;
+
+            return null;
         }
 
         private static bool OverlapsStack(CardStack stack, Vector2 position, Quaternion rotation)

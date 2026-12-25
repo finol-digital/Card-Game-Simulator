@@ -8,6 +8,7 @@ using System.Reflection;
 using Cgs;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.CardGameView.Viewer;
+using Cgs.GameContent;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using NUnit.Framework;
@@ -121,6 +122,31 @@ namespace Tests.PlayMode
             Assert.IsTrue(clone != null);
             Assert.AreSame(zone.transform, clone.transform.parent);
         }
+
+        [UnityTest]
+        public IEnumerator PlaceHolderCanShowLocalizedArtWithoutOtherArt()
+        {
+            var cardModel = CreateCardModel(_results);
+            var zone = Child("Area zone");
+            zone.AddComponent<NetworkObject>().AutoObjectParentSync = false;
+            var cardZone = zone.AddComponent<CardZone>();
+            cardZone.Type = CardZoneType.Area;
+            yield return null;
+            Assert.IsNull(cardModel.Value.ImageSprite);
+
+            cardModel.PlaceHolderCardZone = cardZone;
+            var image = cardModel.PlaceHolder.GetComponentInChildren<GameContentImage>();
+            CollectionAssert.AreEqual(new[] { "cardImages", "search_result" }, ImagePath(image));
+            Assert.AreEqual(_game.CardBackImageSprite, image.GetComponent<Image>().sprite);
+
+            cardModel.IsFacedown = true;
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "cardBackImageUrl" }, ImagePath(image),
+                "A facedown card must not show its localized face");
+        }
+
+        private static string[] ImagePath(GameContentImage image) =>
+            (string[])typeof(GameContentImage).GetField("_path", PrivateInstance).GetValue(image);
 
         [UnityTest]
         public IEnumerator PlaceHolderShowsSemiTransparentCardArtWhereTheCardWillLand()

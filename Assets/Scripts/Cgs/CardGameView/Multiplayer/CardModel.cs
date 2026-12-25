@@ -722,9 +722,11 @@ namespace Cgs.CardGameView.Multiplayer
                 PlaceHolderCardZone = null;
             // end check
 
-            // The play area gets no new pointer enter when the pointer leaves a card zone inside of it
-            if (PlaceHolderCardZone == null && ParentCardZone == null && DropTarget == null &&
-                PlayController.Instance != null &&
+            // The play area gets no new pointer enter when the pointer leaves a card zone inside of it, even if the
+            // pointer goes straight to a card or stack
+            if (PlaceHolderCardZone == null && ParentCardZone == null && PlayController.Instance != null &&
+                (DropTarget == null ||
+                 DropTarget.transform.IsChildOf(PlayController.Instance.PlayAreaCardZone.transform)) &&
                 CurrentPointerEventData.hovered.Contains(PlayController.Instance.PlayAreaCardZone.gameObject))
                 PlaceHolderCardZone = PlayController.Instance.PlayAreaCardZone;
 

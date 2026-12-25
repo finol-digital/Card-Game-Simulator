@@ -211,13 +211,20 @@ namespace Cgs.CardGameView.Multiplayer
 
         private (Vector3, Quaternion, bool) LandOnStack(CgsNetPlayable target)
         {
+            // Two cards make a new stack, which merges into any stack that it would overlap
+            if (target is CardModel && PlayController.Instance.FindOverlappingStack(target.Position, target.Rotation)
+                    is { } overlappingStack)
+                target = overlappingStack;
+
             var isTargetFacedown = target switch
             {
                 CardStack cardStack => !cardStack.IsTopFaceup,
                 CardModel cardModel => cardModel.IsFacedown,
                 _ => false
             };
-            return (target.transform.position, target.transform.rotation, _cardModel.IsFacedown || isTargetFacedown);
+            // The target can still be turning, so use the rotation that it is turning to
+            var rotation = target.transform.parent.rotation * target.Rotation;
+            return (target.transform.position, rotation, _cardModel.IsFacedown || isTargetFacedown);
         }
 
         private void ShareWithOtherPlayers(bool isFacedown)
@@ -277,12 +284,16 @@ namespace Cgs.CardGameView.Multiplayer
         public void SetImageCard(UnityCard card)
         {
             _imageCard = card;
+            // Localized art can show even when the card has no other art to load
+            if (card != null)
+                SetImageSprite(card.OrientedImageSprite);
         }
 
         public void SetImageSprite(Sprite imageSprite)
         {
-            if (_imageCard != null && imageSprite != null)
-                GameContentImage.Set(_art, _imageCard.Game, imageSprite, true, "cardImages", _imageCard.Id);
+            if (_imageCard != null)
+                GameContentImage.Set(_art, _imageCard.Game, imageSprite != null ? imageSprite : _backSprite, true,
+                    "cardImages", _imageCard.Id);
             else
                 CardModel.SetCardBackImage(_art, _backFaceId);
         }
