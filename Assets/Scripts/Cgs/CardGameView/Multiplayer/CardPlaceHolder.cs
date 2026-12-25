@@ -95,7 +95,7 @@ namespace Cgs.CardGameView.Multiplayer
             rectTransform.localPosition = Vector2.zero;
 
             var art = CardArt.Create("Art", rectTransform, size);
-            art.Opacity = Opacity;
+            art.SetOpacity(Opacity);
 
             var placeHolder = rectTransform.gameObject.AddComponent<CardPlaceHolder>();
             placeHolder._art = art;

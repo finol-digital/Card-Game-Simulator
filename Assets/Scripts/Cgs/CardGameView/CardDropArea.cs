@@ -39,7 +39,8 @@ namespace Cgs.CardGameView
         {
             row = null;
             isLeftmost = false;
-            if (DropHandler is not StackViewer viewer || viewer == null || !viewer.TryGetRow(Index, out row))
+            var viewer = DropHandler as StackViewer;
+            if (viewer == null || !viewer.TryGetRow(Index, out row))
                 return false;
 
             // The scroll area that shows the row, including the empty space beside its cards, follows the pointer

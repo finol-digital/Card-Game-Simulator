@@ -18,6 +18,7 @@ using FinolDigital.Cgs.Json.Unity;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -156,6 +157,30 @@ namespace Tests.PlayMode
             CollectionAssert.AreEqual(hand, HandCards.Select(card => card.Id));
             yield return WaitUntil(() => CardFlight.Active.Count == 0, "The cards arrive");
             AssertSettled();
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingTheTableEndsEveryMovement()
+        {
+            yield return OpenSoloTable();
+            yield return WaitForLocalTable();
+            yield return new WaitForSeconds(1);
+
+            Controller.DealHand(5);
+            Assert.AreEqual(5, CardFlight.Active.Count);
+            var from = CardFlightEnd.At(Controller.CurrentDeckStack.transform);
+            var to = CardFlightEnd.OnTable(Vector2.zero, Quaternion.identity);
+            var face = CardFace.Back(string.Empty);
+            Controller.gameObject.SetActive(false);
+            Assert.IsEmpty(CardFlight.Active);
+            Assert.IsNull(CardFlight.Launch(from, to, face, face), "Nothing moves on a table that is closing");
+            Controller.gameObject.SetActive(true);
+            yield return null;
+
+            Controller.DealHand(5);
+            Assert.AreEqual(5, CardFlight.Active.Count);
+            yield return SceneManager.LoadSceneAsync(Tags.MainMenuSceneIndex);
+            Assert.IsEmpty(CardFlight.Active);
         }
 
         [UnityTest]
@@ -445,6 +470,9 @@ namespace Tests.PlayMode
             AssertSettled();
         }
 
+        [TearDown]
+        public void ResetTime() => Time.captureDeltaTime = 0;
+
         [UnityTest]
         public IEnumerator CardsInAHandSlideToMakeRoom([Values] bool isFull)
         {
@@ -459,11 +487,13 @@ namespace Tests.PlayMode
             var next = HandCards[1];
             var width = next.transform.position.x - card.transform.position.x;
             var positions = new List<float>();
+            // One slow frame would be longer than the whole slide
+            Time.captureDeltaTime = 1 / 60f;
             Controller.DealHand(1);
             for (var time = 0f; time < 0.6f; time += Time.deltaTime)
             {
                 positions.Add(card.transform.position.x);
-                yield return new WaitForEndOfFrame();
+                yield return null;
             }
 
             // The row is centered, so half of the room is made on either side

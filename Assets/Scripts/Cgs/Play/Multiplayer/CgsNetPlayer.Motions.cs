@@ -271,8 +271,8 @@ namespace Cgs.Play.Multiplayer
                 return;
             }
 
-            var isPublic = TryGetVisibleCard(source, out var card) & TryGetVisibleCard(target, out _) &&
-                           !from.IsHand && !to.IsHand;
+            var isSourcePublic = TryGetVisibleCard(source, out var card);
+            var isPublic = isSourcePublic && TryGetVisibleCard(target, out _) && !from.IsHand && !to.IsHand;
             AnnounceMotionsClientRpc(new[] { CardMotion.Of(card, isPublic, from, to) });
         }
 
@@ -323,9 +323,8 @@ namespace Cgs.Play.Multiplayer
 
         private void EndMotions()
         {
-            foreach (var move in _pendingMoves.Values)
-                if (move.Model != null)
-                    move.Model.SetMovePending(false);
+            foreach (var model in _pendingMoves.Values.Select(move => move.Model).Where(model => model != null))
+                model.SetMovePending(false);
             _pendingMoves.Clear();
             if (IsOwner && Table != null)
                 Table.EndCardMovement();

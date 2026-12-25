@@ -32,6 +32,15 @@ namespace Tests.PlayMode
     {
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
+        // Runs after everything else in a frame, also in batch mode, which never gets to WaitForEndOfFrame
+        [DefaultExecutionOrder(32000)]
+        private sealed class FrameEnd : MonoBehaviour
+        {
+            public Action Check { get; set; }
+
+            private void LateUpdate() => Check?.Invoke();
+        }
+
         private class JoinedPlayerHandler : INetworkPrefabInstanceHandler
         {
             public NetworkObject Prefab { get; set; }
@@ -311,19 +320,23 @@ namespace Tests.PlayMode
             Drop(eventData);
 
             var isReplaced = false;
-            for (var time = 0f; time < 1.5f; time += Time.deltaTime)
+            var counts = new List<int>();
+            var frameEnd = new GameObject("Frame End").AddComponent<FrameEnd>();
+            // What is on the screen for the host, just before it is drawn
+            frameEnd.Check = () =>
             {
-                // What is on the screen for the host, just before it is drawn
-                yield return new WaitForEndOfFrame();
                 var isDraggedVisible = dragged != null && dragged.gameObject.activeInHierarchy;
                 var standIns = Object.FindObjectsByType<CardArt>().Count(art => art.name == "Dropped Card");
                 var replacements = HostCards(Controller.PlayAreaCardZone)
                     .Where(card => card != dragged && card.GetComponent<CanvasGroup>().alpha > 0.9f).ToList();
-                Assert.AreEqual(1, (isDraggedVisible ? 1 : 0) + standIns + replacements.Count,
-                    "The card is visible exactly once");
+                counts.Add((isDraggedVisible ? 1 : 0) + standIns + replacements.Count);
                 isReplaced |= replacements.Count == 1;
-            }
-
+            };
+            yield return new WaitForSeconds(1.5f);
+            Object.Destroy(frameEnd.gameObject);
+            Assert.IsNotEmpty(counts);
+            Assert.IsTrue(counts.All(count => count == 1),
+                $"The card is visible exactly once in every frame: {string.Join(" ", counts)}");
             Assert.IsTrue(isReplaced);
             var replacement = HostCards(Controller.PlayAreaCardZone).Single();
             Assert.AreEqual(id, replacement.Id);

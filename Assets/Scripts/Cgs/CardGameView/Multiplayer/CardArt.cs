@@ -55,11 +55,6 @@ namespace Cgs.CardGameView.Multiplayer
 
         public bool UsesOrientedImage => true;
 
-        public float Opacity
-        {
-            set => _image.color = new Color(1, 1, 1, value);
-        }
-
         public static Vector2 CardSize => CardGameManager.PixelsPerInch *
                                           new Vector2(CardGameManager.Current.CardSize.X,
                                               CardGameManager.Current.CardSize.Y);
@@ -73,6 +68,11 @@ namespace Cgs.CardGameView.Multiplayer
             var art = image.gameObject.AddComponent<CardArt>();
             art._image = image;
             return art;
+        }
+
+        public void SetOpacity(float opacity)
+        {
+            _image.color = new Color(1, 1, 1, opacity);
         }
 
         public void Show(CardFace face)

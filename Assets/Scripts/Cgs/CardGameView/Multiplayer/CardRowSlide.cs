@@ -23,9 +23,9 @@ namespace Cgs.CardGameView.Multiplayer
             // All positions are from the pivot of the row, which stays where it is as the row grows and shrinks.
             // Layouts handle each axis on its own, and a new card starts at its place on both.
             public readonly bool[] IsPlaced = new bool[2];
-            public Vector3 Place;
-            public Vector3 Start;
-            public Vector3 Shown;
+            public Vector3 Place = Vector3.zero;
+            public Vector3 Start = Vector3.zero;
+            public Vector3 Shown = Vector3.zero;
             public Vector2 Progress = Vector2.one;
         }
 

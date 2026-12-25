@@ -42,5 +42,5 @@
 
 - [ ] 6.1 Run the full PlayMode and EditMode suites and scan the Editor log
 - [ ] 6.2 Play a solo game and a two-player LAN game, checking each situation in the design's table
-- [ ] 6.3 Check the demo storyboard still finds the dealt card, and adjust its timing if needed
-- [ ] 6.4 Run `openspec validate card-spatial-persistence --strict`
+- [x] 6.3 Check the demo storyboard still finds the dealt card, and adjust its timing if needed
+- [x] 6.4 Run `openspec validate card-spatial-persistence --strict`

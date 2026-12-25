@@ -49,7 +49,7 @@ namespace Cgs.CardGameView.Multiplayer
             float delay = 0)
         {
             // The same canvas that dragged cards are on
-            if (from == null || PlayController.Instance == null ||
+            if (from == null || PlayController.Instance == null || !PlayController.Instance.isActiveAndEnabled ||
                 !PlayController.Instance.TryGetComponent<Canvas>(out var canvas) || !from.TryGetPose(out var start))
                 return null;
 
@@ -64,7 +64,7 @@ namespace Cgs.CardGameView.Multiplayer
             flight._delay = delay;
             art.Show(fromFace);
             // Cards that wait for their turn have not left yet
-            art.Opacity = delay > 0 || from.IsHidden ? 0 : 1;
+            art.SetOpacity(delay > 0 || from.IsHidden ? 0 : 1);
             start.ApplyTo(art.transform);
             Flights.Add(flight);
             if (to.Card != null)
@@ -94,7 +94,7 @@ namespace Cgs.CardGameView.Multiplayer
                     return;
                 if (_from.TryGetPose(out var start))
                     _start = start;
-                _art.Opacity = _from.IsHidden ? 0 : 1;
+                _art.SetOpacity(_from.IsHidden ? 0 : 1);
             }
 
             _progress += Time.deltaTime / Duration;
@@ -107,7 +107,7 @@ namespace Cgs.CardGameView.Multiplayer
             var pose = _start.EaseTo(end, _progress);
             pose.ApplyTo(transform);
             if (_from.IsHidden || _to.IsHidden)
-                _art.Opacity = Mathf.Clamp01(2 * (_from.IsHidden ? _progress : 1 - _progress));
+                _art.SetOpacity(Mathf.Clamp01(2 * (_from.IsHidden ? _progress : 1 - _progress)));
             if (_fromFace.IsSameAs(_toFace))
                 return;
 

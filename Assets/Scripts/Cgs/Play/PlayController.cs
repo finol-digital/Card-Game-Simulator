@@ -1530,6 +1530,7 @@ namespace Cgs.Play
             CardViewer.Created = null;
             PlayableViewer.Create = null;
             StopNetworking();
+            EndCardMovement();
 
             InputSystem.actions.FindAction(Tags.PlayGameMenu).performed -= InputPlayGameMenu;
             InputSystem.actions.FindAction(Tags.PlayGameHelp).performed -= InputPlayHelp;

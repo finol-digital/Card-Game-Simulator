@@ -133,15 +133,6 @@ namespace Cgs.CardGameView.Viewer
             Localization.LocalizedUiText.SetNumber(countLabel, cards.Count);
         }
 
-        private CardModel CreateStackCard(UnityCard card)
-        {
-            var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
-            cardModel.Value = card;
-            cardModel.ViewerSourceId = card.Id;
-            cardModel.DefaultAction = CardActionPanel.Move;
-            return cardModel;
-        }
-
         public void Sync(int handIndex, CardZone cardZone, Text nameText, Text countText)
         {
             _handIndex = handIndex;
@@ -150,6 +141,15 @@ namespace Cgs.CardGameView.Viewer
             contentCardZone = cardZone;
             nameLabel = nameText;
             countLabel = countText;
+        }
+
+        private CardModel CreateStackCard(UnityCard card)
+        {
+            var cardModel = Instantiate(cardModelPrefab, contentCardZone.transform).GetOrAddComponent<CardModel>();
+            cardModel.Value = card;
+            cardModel.ViewerSourceId = card.Id;
+            cardModel.DefaultAction = CardActionPanel.Move;
+            return cardModel;
         }
 
         /// <summary>Forgets a card that the server moved out of the hand that this shows, if it was in it.</summary>

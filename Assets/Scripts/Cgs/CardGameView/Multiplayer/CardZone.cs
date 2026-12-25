@@ -5,6 +5,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Cgs.CardGameView.Viewer;
 using Cgs.Play;
 using Cgs.Play.Multiplayer;
@@ -400,11 +401,6 @@ namespace Cgs.CardGameView.Multiplayer
             // Nothing
         }
 
-        public void AddCard(Card card)
-        {
-            AddCard(card, false);
-        }
-
         /// <summary>Whether this zone shows the card facedown, same as when the card is dropped into the zone.</summary>
         public bool GetFacedown(Card card, bool isFacedown)
         {
@@ -414,6 +410,11 @@ namespace Cgs.CardGameView.Multiplayer
                 FacePreference.Up => false,
                 _ => isFacedown
             } && !card.IsBackFaceCard;
+        }
+
+        public void AddCard(Card card)
+        {
+            AddCard(card, false);
         }
 
         /// <returns>The new card, or null if the server creates it.</returns>
@@ -505,9 +506,9 @@ namespace Cgs.CardGameView.Multiplayer
         /// </summary>
         public void ReleasePlaceHolders(bool canLand = true)
         {
-            foreach (var placeHolder in GetComponentsInChildren<CardPlaceHolder>(true))
-                if (placeHolder.MovingCard != null)
-                    placeHolder.MovingCard.ReleasePlaceHolder(canLand);
+            foreach (var movingCard in GetComponentsInChildren<CardPlaceHolder>(true)
+                         .Select(placeHolder => placeHolder.MovingCard).Where(movingCard => movingCard != null))
+                movingCard.ReleasePlaceHolder(canLand);
         }
 
         /// <summary>Whether a card here waits to hear if it could be moved, so this row cannot be synced yet.</summary>
