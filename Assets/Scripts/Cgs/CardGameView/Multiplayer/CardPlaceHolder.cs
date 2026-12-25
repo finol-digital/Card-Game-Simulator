@@ -79,9 +79,6 @@ namespace Cgs.CardGameView.Multiplayer
         private string _backFaceId;
         private Sprite _backSprite;
 
-        // Holds this card's place in a row or column that will capture it from the open table
-        private RectTransform _captureSlot;
-
         public bool UsesOrientedImage => true;
 
         public static CardPlaceHolder Create(CardModel cardModel, CardZone cardZone)
@@ -147,15 +144,16 @@ namespace Cgs.CardGameView.Multiplayer
                 return;
 
             // The card has not been added to a zone yet, so anticipate which zone it lands in and what that does to it
-            var landing = (RectTransform)transform;
-            var captureZone = FindCaptureZone(cardZone, out var capturePosition);
+            var landingPosition = cardZone.Type == CardZoneType.Area
+                ? cardZone.transform.TransformPoint(CgsNetPlayable.CalculateGridPosition(transform.localPosition))
+                : transform.position;
+            var captureZone = FindCaptureZone(cardZone, landingPosition, out var capturePosition);
             if (captureZone != null)
             {
                 cardZone = captureZone;
-                landing = HoldCaptureSlot(captureZone, capturePosition);
+                landingPosition =
+                    captureZone.CalculateLandingPosition(((RectTransform)transform).sizeDelta, capturePosition);
             }
-            else
-                ReleaseCaptureSlot();
 
             // A facedown card stays secret until it is actually dropped, even if the zone will turn it faceup
             var isFacedown = _cardModel.IsFacedown ||
@@ -170,16 +168,14 @@ namespace Cgs.CardGameView.Multiplayer
                     cardZone.transform.rotation * Quaternion.Euler(0, 0, cardZone.DefaultCardRotation);
             else
                 artTransform.rotation = _cardModel.transform.rotation;
-            artTransform.position = cardZone.Type == CardZoneType.Area
-                ? cardZone.transform.TransformPoint(CgsNetPlayable.CalculateGridPosition(landing.localPosition))
-                : landing.position;
+            artTransform.position = landingPosition;
 
             ShareWithOtherPlayers(isFacedown);
         }
 
         // A card dropped on the open table is captured by a row or column under its center, before or after it snaps
         // to the grid, even while the pointer itself is outside of that zone (see CardModel.MoveToOverlappingCardZone)
-        private CardZone FindCaptureZone(CardZone cardZone, out Vector2 position)
+        private CardZone FindCaptureZone(CardZone cardZone, Vector2 snappedPosition, out Vector2 position)
         {
             position = transform.position;
             if (PlayController.Instance == null || cardZone != PlayController.Instance.PlayAreaCardZone)
@@ -195,30 +191,8 @@ namespace Cgs.CardGameView.Multiplayer
             if (captureZone != null)
                 return captureZone;
 
-            position = cardZone.transform.TransformPoint(
-                CgsNetPlayable.CalculateGridPosition(transform.localPosition));
+            position = snappedPosition;
             return PlayController.Instance.FindCardZoneAt(position);
-        }
-
-        private RectTransform HoldCaptureSlot(CardZone captureZone, Vector2 position)
-        {
-            if (_captureSlot == null || _captureSlot.parent != captureZone.transform)
-            {
-                ReleaseCaptureSlot();
-                _captureSlot = (RectTransform)new GameObject("Capture Slot", typeof(RectTransform)).transform;
-                _captureSlot.SetParent(captureZone.transform, false);
-                _captureSlot.sizeDelta = ((RectTransform)transform).sizeDelta;
-            }
-
-            captureZone.UpdateLayout(_captureSlot, position);
-            return _captureSlot;
-        }
-
-        private void ReleaseCaptureSlot()
-        {
-            if (_captureSlot != null)
-                Destroy(_captureSlot.gameObject);
-            _captureSlot = null;
         }
 
         private void ShareWithOtherPlayers(bool isFacedown)
@@ -282,7 +256,6 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected void OnDisable()
         {
-            ReleaseCaptureSlot();
             // The card may already be destroyed, eg when stacked, but the other players must still stop seeing this
             if (CgsNetManager.Instance != null && CgsNetManager.Instance.LocalPlayer != null)
                 CgsNetManager.Instance.LocalPlayer.StopSharingPlaceHolder(this);

@@ -188,6 +188,44 @@ namespace Tests.PlayMode
             Assert.IsTrue(placeHolder == null);
         }
 
+        [Test]
+        public void LandingPositionMatchesTheLayout([Values] bool isVertical, [Values] bool doesExpand,
+            [Values(400, 800)] int zoneSize,
+            [Values(TextAnchor.UpperLeft, TextAnchor.UpperCenter, TextAnchor.MiddleCenter, TextAnchor.LowerRight)]
+            TextAnchor alignment, [Values(-160, -30, 20, 170)] int offset)
+        {
+            var zone = Child("Row");
+            var rectTransform = (RectTransform)zone.transform;
+            rectTransform.sizeDelta = new Vector2(zoneSize, zoneSize);
+            rectTransform.localScale = 1.5f * Vector3.one;
+            zone.AddComponent<NetworkObject>().AutoObjectParentSync = false;
+            HorizontalOrVerticalLayoutGroup layout = isVertical
+                ? zone.AddComponent<VerticalLayoutGroup>()
+                : zone.AddComponent<HorizontalLayoutGroup>();
+            layout.childControlWidth = layout.childControlHeight = false;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = doesExpand;
+            layout.childAlignment = alignment;
+            layout.spacing = -40;
+            layout.padding = new RectOffset(5, 10, 15, 20);
+            var cardZone = zone.AddComponent<CardZone>();
+            cardZone.Type = isVertical ? CardZoneType.Vertical : CardZoneType.Horizontal;
+            var size = new Vector2(100, 150);
+            for (var i = 0; i < 3; i++)
+                ((RectTransform)Child($"Card {i}", zone.transform).transform).sizeDelta = size;
+            Child("Label", zone.transform).AddComponent<LayoutElement>().ignoreLayout = true;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
+            var target = rectTransform.TransformPoint(new Vector2(offset, offset));
+
+            var landing = cardZone.CalculateLandingPosition(size, target);
+            Assert.AreEqual(4, zone.transform.childCount);
+
+            var card = (RectTransform)Child("Dropped card", zone.transform).transform;
+            card.sizeDelta = size;
+            cardZone.UpdateLayout(card, target);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
+            Assert.Less(Vector2.Distance(landing, card.position), 0.1f);
+        }
+
         [UnityTest]
         public IEnumerator MovingWithoutRecoverablePlaceHolderDeletesCard()
         {

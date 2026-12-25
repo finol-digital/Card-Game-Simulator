@@ -306,11 +306,22 @@ namespace Tests.PlayMode
 
             // Loading the host's game can replace the card back after the placeholder already shows
             var game = CardGameManager.Current;
-            var backProperty = typeof(UnityCardGame).GetProperty(nameof(UnityCardGame.CardBackImageSprite));
-            var loadedBack = Sprite.Create(new Texture2D(2, 3), new Rect(0, 0, 2, 3), Vector2.zero);
-            backProperty.SetValue(game, loadedBack);
-            yield return WaitUntil(() => remote.GetComponentInChildren<Image>().sprite == loadedBack);
-            backProperty.SetValue(game, null);
+            var backField = typeof(UnityCardGame).GetField("_cardBackImageSprite",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            var previousBack = backField.GetValue(game);
+            var texture = new Texture2D(2, 3);
+            var loadedBack = Sprite.Create(texture, new Rect(0, 0, 2, 3), Vector2.zero);
+            try
+            {
+                backField.SetValue(game, loadedBack);
+                yield return WaitUntil(() => remote.GetComponentInChildren<Image>().sprite == loadedBack);
+            }
+            finally
+            {
+                backField.SetValue(game, previousBack);
+                Object.Destroy(loadedBack);
+                Object.Destroy(texture);
+            }
 
             // A row turns the card facedown when it captures the card by its center, even though the pointer, and so
             // the placeholder, is still on the open table
@@ -323,9 +334,14 @@ namespace Tests.PlayMode
                 Action = string.Empty, DefaultCardRotation = 90
             });
             var row = controller.AllCardZones.First(zone => zone.Type == CardZoneType.Horizontal);
+            // The row adds its count label when it starts
+            yield return null;
+            var rowChildCount = row.transform.childCount;
             handCard.PlaceHolder.position = row.transform.position + new Vector3(20, 0);
             yield return WaitUntil(() => SharedState().IsFacedown);
             Assert.AreSame(controller.PlayAreaCardZone, handCard.PlaceHolderCardZone);
+            Assert.AreEqual(rowChildCount, row.transform.childCount,
+                "The row's synced order must not be disturbed by a preview");
             Assert.IsEmpty(SharedState().ArtId.ToString(), "The row keeps the card secret before it is dropped");
             yield return WaitUntil(() => Vector2.Distance(row.transform.position,
                 handCard.PlaceHolder.GetComponentInChildren<Image>().transform.position) < 1f);
@@ -337,7 +353,6 @@ namespace Tests.PlayMode
 
             handCard.PlaceHolder.localPosition = new Vector2(-600, -300);
             yield return WaitUntil(() => !SharedState().IsFacedown);
-            Assert.IsNull(GameObject.Find("Capture Slot"), "The row no longer holds a place for the card");
 
             // Loading the host's game resets the joining player's play area
             Object.DestroyImmediate(remote.gameObject);
@@ -432,11 +447,11 @@ namespace Tests.PlayMode
             Assert.AreNotSame(tableCard, dragged, "The dragged card replaces the table card");
             eventData.position += new Vector2(80, 40);
             dragged.OnDrag(eventData);
-            // The table ends a drag whose pointer is not pressed after half a second, so this must not wait any longer
-            for (var frame = 0; frame < TimeoutFrames && FindRemotePlaceHolder() == null; frame++)
-                yield return null;
+            // No real pointer is pressed, so keep the table from ending this drag as stale while the test holds the card
+            typeof(CgsNetPlayable).GetField("_stalePointerTime", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(dragged, float.MinValue);
+            yield return WaitUntil(() => FindRemotePlaceHolder() != null);
             var remote = FindRemotePlaceHolder();
-            Assert.IsNotNull(remote, "The other player sees the placeholder");
             Assert.AreEqual(2, Object.FindObjectsByType<CardPlaceHolder>().Length,
                 "Each player has one placeholder for the card");
 

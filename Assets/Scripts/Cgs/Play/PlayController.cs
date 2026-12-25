@@ -231,9 +231,13 @@ namespace Cgs.Play
 
         public IEnumerable<CardZone> AllCardZones => playAreaCardZone.GetComponentsInChildren<CardZone>();
 
+        private readonly List<CardZone> _cardZones = new();
+
         public CardZone FindCardZoneAt(Vector2 worldPosition)
         {
-            foreach (var cardZone in AllCardZones)
+            // Placeholders look for a card zone every frame, so reuse the list
+            playAreaCardZone.GetComponentsInChildren(_cardZones);
+            foreach (var cardZone in _cardZones)
             {
                 if (cardZone == playAreaCardZone ||
                     cardZone.Type is not (CardZoneType.Horizontal or CardZoneType.Vertical))
