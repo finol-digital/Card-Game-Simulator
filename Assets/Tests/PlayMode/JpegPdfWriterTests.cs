@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
 using FinolDigital.Cgs.Json;
@@ -127,6 +128,10 @@ namespace Tests.PlayMode
                 var pdf = Latin1(File.ReadAllBytes(deck.PrintPdf().LocalPath));
 
                 Assert.AreEqual(pageCount, Regex.Matches(pdf, @"/Type\s*/Page\b").Count);
+                // Same centered grid as the JPEG layout, filled left to right from the top of each page.
+                var expected = Enumerable.Range(0, cardCount).Select(card =>
+                    "180 0 0 252 " + (36 + card % 9 % 3 * 180) + " " + (522 - card % 9 / 3 * 252)).ToList();
+                CollectionAssert.AreEqual(expected, DrawnImagePlacements(pdf));
             }
             finally
             {
@@ -196,6 +201,32 @@ namespace Tests.PlayMode
             var texture = new Texture2D(2, 2);
             Assert.IsTrue(texture.LoadImage(bytes));
             return texture;
+        }
+
+        // Reads the placement of each drawn image, in order, from plain or compressed page contents.
+        private static List<string> DrawnImagePlacements(string pdf)
+        {
+            var placements = new List<string>();
+            foreach (Match stream in Regex.Matches(pdf, @"stream\r?\n(.*?)\r?\nendstream", RegexOptions.Singleline))
+            {
+                var contents = stream.Groups[1].Value;
+                if (contents.StartsWith("x", StringComparison.Ordinal))
+                    contents = Inflate(contents);
+                foreach (Match draw in Regex.Matches(contents, @"q ([-\d. ]+) cm /\w+ Do Q"))
+                    placements.Add(draw.Groups[1].Value);
+            }
+
+            return placements;
+        }
+
+        private static string Inflate(string zlib)
+        {
+            // Skip the two-byte zlib header, which DeflateStream does not read.
+            var bytes = zlib.Skip(2).Select(c => (byte)c).ToArray();
+            using var inflater = new DeflateStream(new MemoryStream(bytes), CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            inflater.CopyTo(output);
+            return Latin1(output.ToArray());
         }
 
         private static void AssertCrossReferencesPointToObjects(string pdf)
