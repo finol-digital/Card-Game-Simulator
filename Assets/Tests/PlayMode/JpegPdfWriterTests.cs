@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
 using FinolDigital.Cgs.Json;
@@ -75,8 +76,8 @@ namespace Tests.PlayMode
             {
                 var ace = CardWithImage(game, "ace", new Color32(255, 0, 0, 255));
                 var king = CardWithImage(game, "king", new Color32(0, 0, 255, 0)); // Fully transparent.
-                // A letter page fits 3 x 2 poker-size cards, so 7 cards need 2 pages.
-                var cards = new List<UnityCard> { ace, ace, ace, ace, king, king, king };
+                // A letter page fits 3 x 3 poker-size cards, so 10 cards need 2 pages.
+                var cards = new List<UnityCard> { ace, ace, ace, ace, king, king, king, king, king, ace };
                 var deck = new UnityDeck(game, "Jpeg Pdf Test", DeckFileType.Txt, cards);
 
                 var uri = deck.PrintJpegPdf();
@@ -86,12 +87,14 @@ namespace Tests.PlayMode
                 AssertCrossReferencesPointToObjects(pdf);
                 Assert.AreEqual(2, Regex.Matches(pdf, @"/Type /Page\b").Count);
                 Assert.AreEqual(2, Regex.Matches(pdf, "/Subtype /Image").Count, "Repeated cards share an image.");
-                Assert.AreEqual(7, Regex.Matches(pdf, " Do Q").Count);
-                // Same positions as the PdfSharp layout: 0.5 inch margins, then one card width or height apart.
-                StringAssert.Contains("q 180 0 0 252 36 504 cm /Im0 Do Q", pdf);
-                StringAssert.Contains("q 180 0 0 252 396 504 cm /Im0 Do Q", pdf);
-                StringAssert.Contains("q 180 0 0 252 36 252 cm /Im0 Do Q", pdf);
-                StringAssert.Contains("q 180 0 0 252 216 252 cm /Im1 Do Q", pdf);
+                Assert.AreEqual(10, Regex.Matches(pdf, " Do Q").Count);
+                // The grid is centered: 0.5 inch side margins and 0.25 inch top and bottom margins.
+                Assert.AreEqual(2, Regex.Matches(pdf, "q 180 0 0 252 36 522 cm /Im0 Do Q").Count,
+                    "Each page starts at the top left.");
+                StringAssert.Contains("q 180 0 0 252 396 522 cm /Im0 Do Q", pdf);
+                StringAssert.Contains("q 180 0 0 252 36 270 cm /Im0 Do Q", pdf);
+                StringAssert.Contains("q 180 0 0 252 216 270 cm /Im1 Do Q", pdf);
+                StringAssert.Contains("q 180 0 0 252 396 18 cm /Im1 Do Q", pdf);
 
                 // Transparent areas print as white paper rather than black.
                 var kingImage = DecodeImage(pdf, 1);
@@ -100,6 +103,35 @@ namespace Tests.PlayMode
                 Assert.Greater(pixel.r, 0.9f);
                 Assert.Greater(pixel.g, 0.9f);
                 Assert.Greater(pixel.b, 0.9f);
+            }
+            finally
+            {
+                if (Directory.Exists(game.GameDirectoryPath))
+                    Directory.Delete(game.GameDirectoryPath, true);
+            }
+        }
+
+        [TestCase(9, 1)]
+        [TestCase(10, 2)]
+        public void DeckPrintsNinePokerCardsPerPage(int cardCount, int pageCount)
+        {
+            var game = new UnityCardGame(null, "pdf_pages_" + Guid.NewGuid())
+            {
+                CardProperties = new List<PropertyDef>(), CardSize = new Float2(2.5f, 3.5f)
+            };
+            try
+            {
+                var ace = CardWithImage(game, "ace", new Color32(255, 0, 0, 255));
+                var deck = new UnityDeck(game, "Pdf Test", DeckFileType.Txt,
+                    Enumerable.Repeat(ace, cardCount).ToList());
+
+                var pdf = Latin1(File.ReadAllBytes(deck.PrintPdf().LocalPath));
+
+                Assert.AreEqual(pageCount, Regex.Matches(pdf, @"/Type\s*/Page\b").Count);
+                // Same centered grid as the JPEG layout, filled left to right from the top of each page.
+                var expected = Enumerable.Range(0, cardCount).Select(card =>
+                    "180 0 0 252 " + (36 + card % 9 % 3 * 180) + " " + (522 - card % 9 / 3 * 252)).ToList();
+                CollectionAssert.AreEqual(expected, DrawnImagePlacements(pdf));
             }
             finally
             {
@@ -169,6 +201,32 @@ namespace Tests.PlayMode
             var texture = new Texture2D(2, 2);
             Assert.IsTrue(texture.LoadImage(bytes));
             return texture;
+        }
+
+        // Reads the placement of each drawn image, in order, from plain or compressed page contents.
+        private static List<string> DrawnImagePlacements(string pdf)
+        {
+            var placements = new List<string>();
+            foreach (Match stream in Regex.Matches(pdf, @"stream\r?\n(.*?)\r?\nendstream", RegexOptions.Singleline))
+            {
+                var contents = stream.Groups[1].Value;
+                if (contents.StartsWith("x", StringComparison.Ordinal))
+                    contents = Inflate(contents);
+                foreach (Match draw in Regex.Matches(contents, @"q ([-\d. ]+) cm /\w+ Do Q"))
+                    placements.Add(draw.Groups[1].Value);
+            }
+
+            return placements;
+        }
+
+        private static string Inflate(string zlib)
+        {
+            // Skip the two-byte zlib header, which DeflateStream does not read.
+            var bytes = zlib.Skip(2).Select(c => (byte)c).ToArray();
+            using var inflater = new DeflateStream(new MemoryStream(bytes), CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            inflater.CopyTo(output);
+            return Latin1(output.ToArray());
         }
 
         private static void AssertCrossReferencesPointToObjects(string pdf)

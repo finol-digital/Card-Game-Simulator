@@ -22,7 +22,8 @@ namespace FinolDigital.Cgs.Json.Unity
     {
         private const float PrintPdfWidth = 8.5f;
         private const float PrintPdfHeight = 11f;
-        private const float PrintPdfMargin = 0.5f;
+        // Most printers can print to within a quarter inch of the edge, which leaves room for 3 x 3 poker-size cards.
+        private const float PrintPdfMinMargin = 0.25f;
         private const int PrintPdfPixelsPerInch = 72;
 
         private AuthoredDeckFiles.Binding _authoredBinding;
@@ -357,6 +358,39 @@ namespace FinolDigital.Cgs.Json.Unity
             _cards.Sort();
         }
 
+        /// <summary>
+        /// Fits as many actual-size cards as possible on a letter-size page and centers the grid. Sizes are in points.
+        /// </summary>
+        private readonly struct PrintPdfLayout
+        {
+            public readonly int CardsPerPage;
+            public readonly double CardWidth;
+            public readonly double CardHeight;
+            private readonly int _cardsPerRow;
+            private readonly double _leftMargin;
+            private readonly double _topMargin;
+
+            public PrintPdfLayout(Float2 cardSize)
+            {
+                _cardsPerRow = (int) Math.Floor((PrintPdfWidth - PrintPdfMinMargin * 2) / cardSize.X);
+                var rowsPerPage = (int) Math.Floor((PrintPdfHeight - PrintPdfMinMargin * 2) / cardSize.Y);
+                CardsPerPage = _cardsPerRow * rowsPerPage;
+                if (CardsPerPage < 1)
+                    throw new InvalidOperationException("The cards are too large to print on a letter-size page.");
+
+                CardWidth = cardSize.X * PrintPdfPixelsPerInch;
+                CardHeight = cardSize.Y * PrintPdfPixelsPerInch;
+                _leftMargin = (PrintPdfWidth * PrintPdfPixelsPerInch - _cardsPerRow * CardWidth) / 2;
+                _topMargin = (PrintPdfHeight * PrintPdfPixelsPerInch - rowsPerPage * CardHeight) / 2;
+            }
+
+            public double Left(int cardNumber) =>
+                _leftMargin + cardNumber % CardsPerPage % _cardsPerRow * CardWidth;
+
+            public double Top(int cardNumber) =>
+                _topMargin + cardNumber % CardsPerPage / _cardsPerRow * CardHeight;
+        }
+
         // NOTE: CAN THROW EXCEPTION
         public Uri PrintPdf()
         {
@@ -370,21 +404,16 @@ namespace FinolDigital.Cgs.Json.Unity
             var pdfDocument = new PdfDocument();
             pdfDocument.Info.Title = Name;
 
-            var cardsPerRow = (int) Math.Floor((PrintPdfWidth - PrintPdfMargin * 2) / SourceGame.CardSize.X);
-            var rowsPerPage = (int) Math.Floor((PrintPdfHeight - PrintPdfMargin * 2) / SourceGame.CardSize.Y);
-            var cardsPerPage = cardsPerRow * rowsPerPage;
-            PdfPage page = null;
+            var layout = new PrintPdfLayout(SourceGame.CardSize);
             XGraphics gfx = null;
-            double px = PrintPdfMargin * PrintPdfPixelsPerInch, py = PrintPdfMargin * PrintPdfPixelsPerInch;
             var webpPngCache = new Dictionary<string, byte[]>();
             for (var cardNumber = 0; cardNumber < Cards.Count; cardNumber++)
             {
-                if (page == null || cardNumber % cardsPerPage == 0)
+                if (cardNumber % layout.CardsPerPage == 0)
                 {
-                    page = pdfDocument.AddPage();
+                    var page = pdfDocument.AddPage();
                     page.Size = PageSize.Letter;
                     gfx = XGraphics.FromPdfPage(page);
-                    py = PrintPdfMargin * PrintPdfPixelsPerInch;
                 }
 
                 var imageFilePath = _cards[cardNumber].ImageFilePath;
@@ -420,15 +449,8 @@ namespace FinolDigital.Cgs.Json.Unity
                     Debug.LogError(FileOpErrorMessage + imageFilePath + " - " + e.Message);
                     throw;
                 }
-                gfx.DrawImage(xImage, px, py, SourceGame.CardSize.X * PrintPdfPixelsPerInch,
-                    SourceGame.CardSize.Y * PrintPdfPixelsPerInch);
-                px += SourceGame.CardSize.X * PrintPdfPixelsPerInch;
-
-                if ((cardNumber + 1) % cardsPerRow != 0)
-                    continue;
-
-                px = PrintPdfMargin * PrintPdfPixelsPerInch;
-                py += SourceGame.CardSize.Y * PrintPdfPixelsPerInch;
+                gfx.DrawImage(xImage, layout.Left(cardNumber), layout.Top(cardNumber), layout.CardWidth,
+                    layout.CardHeight);
             }
 
             pdfDocument.Save(PrintPdfFilePath);
@@ -468,18 +490,11 @@ namespace FinolDigital.Cgs.Json.Unity
             if (!Directory.Exists(PrintPdfDirectory))
                 Directory.CreateDirectory(PrintPdfDirectory);
 
-            var cardWidth = SourceGame.CardSize.X;
-            var cardHeight = SourceGame.CardSize.Y;
-            var cardsPerRow = (int) Math.Floor((PrintPdfWidth - PrintPdfMargin * 2) / cardWidth);
-            var rowsPerPage = (int) Math.Floor((PrintPdfHeight - PrintPdfMargin * 2) / cardHeight);
-            var cardsPerPage = cardsPerRow * rowsPerPage;
-            if (cardsPerPage < 1)
-                throw new InvalidOperationException("The cards are too large to print on a letter-size page.");
-
+            var layout = new PrintPdfLayout(SourceGame.CardSize);
             var pdf = new JpegPdfWriter(PrintPdfWidth * PrintPdfPixelsPerInch, PrintPdfHeight * PrintPdfPixelsPerInch);
             for (var cardNumber = 0; cardNumber < _cards.Count; cardNumber++)
             {
-                if (cardNumber % cardsPerPage == 0)
+                if (cardNumber % layout.CardsPerPage == 0)
                     pdf.AddPage();
 
                 var imageFilePath = _cards[cardNumber].ImageFilePath;
@@ -489,11 +504,8 @@ namespace FinolDigital.Cgs.Json.Unity
                     yield return null;
                 }
 
-                var slot = cardNumber % cardsPerPage;
-                pdf.DrawImage(imageFilePath,
-                    (PrintPdfMargin + slot % cardsPerRow * cardWidth) * PrintPdfPixelsPerInch,
-                    (PrintPdfMargin + slot / cardsPerRow * cardHeight) * PrintPdfPixelsPerInch,
-                    cardWidth * PrintPdfPixelsPerInch, cardHeight * PrintPdfPixelsPerInch);
+                pdf.DrawImage(imageFilePath, layout.Left(cardNumber), layout.Top(cardNumber), layout.CardWidth,
+                    layout.CardHeight);
             }
 
             if (pdf.PageCount == 0)
