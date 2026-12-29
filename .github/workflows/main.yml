@@ -17,6 +17,8 @@ on:
       - 'Assets/**'
       - 'Packages/**'
       - 'ProjectSettings/**'
+      - '.editorconfig'
+      - '.config/dotnet-tools.json'
       - '.github/workflows/main.yml'
       - '.github/workflows/unity-linux-build.yml'
       - 'tools/ci/**'
@@ -35,6 +37,8 @@ on:
       - 'Assets/**'
       - 'Packages/**'
       - 'ProjectSettings/**'
+      - '.editorconfig'
+      - '.config/dotnet-tools.json'
       - '.github/workflows/main.yml'
       - '.github/workflows/unity-linux-build.yml'
       - 'tools/ci/**'
@@ -227,7 +231,7 @@ jobs:
     container:
       image: unityci/editor:ubuntu-6000.7.0f1-linux-il2cpp-4
       options: --shm-size=1025m
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -256,6 +260,22 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         run: unity-editor -quit -batchmode -nographics -logFile /dev/stdout -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD"
+      # Runs before SonarQube, which moves and edits the solution. Its result is enforced at the end of the job.
+      - name: Rider Inspections
+        id: inspections
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
+          FrameworkPathOverride: /opt/unity/Editor/Data/MonoBleedingEdge/
+        run: |
+          apt-get update
+          apt-get install -y python3
+          curl --proto "=https" -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --channel 10.0 --install-dir "$RUNNER_TEMP/dotnet"
+          export DOTNET_ROOT="$RUNNER_TEMP/dotnet" PATH="$RUNNER_TEMP/dotnet:$PATH"
+          python3 tools/ci/rider_inspections.py --caches-home "$RUNNER_TEMP/inspectcode"
       - name: Download Code Coverage
         if: needs.tests.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -313,6 +333,11 @@ jobs:
           scanMetadataReportFile: ../.sonarqube/out/.sonar/report-task.txt
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Require Clean Rider Inspections
+        if: ${{ !cancelled() && steps.inspections.outcome == 'failure' }}
+        run: |
+          echo "::error title=Rider inspections::Fix the problems that the Rider Inspections step lists"
+          exit 1
 
   buildAndroid:
     name: Build for Android
