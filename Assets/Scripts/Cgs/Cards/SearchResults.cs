@@ -198,7 +198,7 @@ namespace Cgs.Cards
                 cardModel.Value = cardToShow;
                 cardModel.IsStatic = !isInteractable;
                 cardModel.DoesCloneOnDrag = isInteractable;
-                cardModel.DefaultAction = DoubleClickAction ?? CardViewer.Instance.MaximizeOn;
+                cardModel.DefaultAction = DoubleClickAction ?? CardViewer.Instance.ZoomOn;
             }
 
             Cgs.Localization.LocalizedUiText.Set(countText, Cgs.Localization.UiMessage.With("cards.page",

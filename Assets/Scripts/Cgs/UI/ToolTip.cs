@@ -30,6 +30,7 @@ namespace Cgs.UI
         [SerializeField] string inputActionId;
         [SerializeField] Transform parentTransform;
         [SerializeField] RectTransform singleLineBounds;
+        [SerializeField] bool hideWithoutSelectedCard;
 
         private GameObject ToolTipGameObject => _toolTipGameObject ??= Instantiate(tooltipPrefab,
             parentTransform == null ? transform : parentTransform);
@@ -62,6 +63,9 @@ namespace Cgs.UI
         {
             get
             {
+                if (hideWithoutSelectedCard && !CardViewer.HasSelectedCard)
+                    return string.Empty;
+
                 var inputActionBinding = InputActionBinding;
                 if (EventSystem.current == null
                     || (EventSystem.current.currentSelectedGameObject != gameObject && !_isOver))
