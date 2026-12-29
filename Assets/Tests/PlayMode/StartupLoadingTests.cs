@@ -17,6 +17,7 @@ using Cgs.Menu;
 using Cgs.Play;
 using FinolDigital.Cgs.Json.Unity;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using Unity.Netcode;
 using UnityEngine;
@@ -435,6 +436,55 @@ namespace Tests.PlayMode
                 .GetProperty("SavedDeck", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(deckEditor);
             Assert.AreEqual("Saved", savedDeck?.Name);
             Assert.AreEqual(1, loads.Count, "Loading a deck must not reload the cards");
+        }
+
+        [UnityTest]
+        public IEnumerator DeckEditorOffersBuiltInDecksWithoutSavedDecks()
+        {
+            yield return ColdStart();
+            var gameId = CreateFixture("StartupLoadingBuiltInDecks", 1, 1);
+            yield return ColdStart();
+            yield return WaitUntil(() => CardGameManager.IsCurrentContentReady);
+
+            // Make the fixture a default game as a new web visit downloads it, with its decks outside the decks
+            // directory. Its cached ID keeps the test out of the player's own default games.
+            var game = CardGameManager.Current;
+            var package = JObject.Parse(Resources.Load<TextAsset>("DefaultGameContent/Standard").text);
+            var manifest = JObject.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath,
+                Tags.StandardPlayingCardsDirectoryName, "cgs.json")));
+            var definition = new JObject
+            {
+                ["name"] = package["name"],
+                ["autoUpdateUrl"] = package["url"],
+                ["deckUrls"] = manifest["deckUrls"],
+                ["localization"] = package["localization"]
+            };
+            JsonConvert.PopulateObject(definition.ToString(), game);
+            typeof(BuiltInGameContent).GetMethod("EnsureDecks", BindingFlags.Static | BindingFlags.NonPublic)
+                ?.Invoke(null, new object[] { game });
+            Assert.AreEqual(gameId, game.Id);
+            Assert.IsNotEmpty(BuiltInGameContent.DeckPaths(game));
+            Assert.IsTrue(!Directory.Exists(game.DecksDirectoryPath) ||
+                          Directory.GetFiles(game.DecksDirectoryPath).Length == 0, "The player has no saved decks");
+
+            CardGameManager.Instance.OnDeepLinkActivated("cardgamesim://link/decks");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().buildIndex == Tags.DeckEditorSceneIndex);
+            yield return WaitUntil(IsDeckLoadMenuShowing);
+        }
+
+        [UnityTest]
+        public IEnumerator DeckEditorStaysOpenWithoutAnyDecks()
+        {
+            yield return ColdStart();
+            CreateFixture("StartupLoadingNoDecks", 1, 1);
+            yield return ColdStart();
+            CardGameManager.Instance.OnDeepLinkActivated("cardgamesim://link/decks");
+            yield return WaitUntil(() => SceneManager.GetActiveScene().buildIndex == Tags.DeckEditorSceneIndex);
+            yield return CardGameManager.WaitForCurrentContent();
+            for (var frame = 0; frame < 10; frame++)
+                yield return null;
+            Assert.IsTrue(CardGameManager.IsCurrentContentReady);
+            Assert.IsFalse(IsDeckLoadMenuShowing(), "There are no decks to offer");
         }
 
         [UnityTest]
