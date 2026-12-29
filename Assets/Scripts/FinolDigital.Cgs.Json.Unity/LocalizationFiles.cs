@@ -139,12 +139,10 @@ namespace FinolDigital.Cgs.Json.Unity
                 if (ExistingPhysicalPath(gameDirectory, gameDirectory) == null || ExistingPhysicalPath(documentPath, gameDirectory) == null)
                     return null;
                 var unavailable = Path.Combine(gameDirectory, "cgs.json.origin-unavailable");
-                if (File.Exists(unavailable))
-                {
-                    if (ExistingPhysicalPath(unavailable, gameDirectory) == null ||
-                        File.ReadAllText(unavailable) == Digest(documentPath))
-                        return null;
-                }
+                if (File.Exists(unavailable) &&
+                    (ExistingPhysicalPath(unavailable, gameDirectory) == null ||
+                     File.ReadAllText(unavailable) == Digest(documentPath)))
+                    return null;
                 var statePath = Path.Combine(gameDirectory, "localization", "state.json");
                 if (File.Exists(statePath))
                 {
@@ -213,9 +211,10 @@ namespace FinolDigital.Cgs.Json.Unity
                         Debug.LogWarning("Ignoring unsupported game-content state: " + error.Message);
                     }
                 }
+                var remoteKind = result.FinalDocumentUri == null ? "unavailable" : "remote";
                 state["definitionOrigin"] = new JObject
                 {
-                    ["kind"] = !result.IsRemote ? "bundled" : result.FinalDocumentUri == null ? "unavailable" : "remote",
+                    ["kind"] = result.IsRemote ? remoteKind : "bundled",
                     ["url"] = result.FinalDocumentUri?.AbsoluteUri,
                     ["documentSha256"] = Digest(downloadedDocument)
                 };

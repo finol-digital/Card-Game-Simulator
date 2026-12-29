@@ -174,22 +174,24 @@ namespace Cgs.Editor.Localization
             // Validate against the installed formatter, including representative zero/one/many counts.
             var formatter = Unity.SmartStrings.Smart.CreateDefaultSmartFormat();
             foreach (var language in languages)
-            foreach (var source in result.English.Properties())
             {
-                if (!(bool)source.Value["smart"])
-                    continue;
-                foreach (var count in new[] { 0, 1, 2, 5, 21 })
+                foreach (var source in result.English.Properties())
                 {
-                    var arguments = ((JObject)source.Value["arguments"]).Properties().ToDictionary(argument => argument.Name,
-                        argument => SampleArgument(argument.Name, (string)argument.Value, count));
-                    try
+                    if (!(bool)source.Value["smart"])
+                        continue;
+                    foreach (var count in new[] { 0, 1, 2, 5, 21 })
                     {
-                        formatter.Format(CultureInfo.GetCultureInfo(language.Code),
-                            (string)result.Entries[language.Code][source.Name]["text"], new object[] { arguments });
-                    }
-                    catch (Exception error)
-                    {
-                        throw new BuildFailedException(CatalogError + language.Code + " / " + source.Name + ": " + error.Message);
+                        var arguments = ((JObject)source.Value["arguments"]).Properties().ToDictionary(argument => argument.Name,
+                            argument => SampleArgument(argument.Name, (string)argument.Value, count));
+                        try
+                        {
+                            formatter.Format(CultureInfo.GetCultureInfo(language.Code),
+                                (string)result.Entries[language.Code][source.Name]["text"], new object[] { arguments });
+                        }
+                        catch (Exception error)
+                        {
+                            throw new BuildFailedException(CatalogError + language.Code + " / " + source.Name + ": " + error.Message);
+                        }
                     }
                 }
             }

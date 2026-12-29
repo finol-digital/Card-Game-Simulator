@@ -1,10 +1,18 @@
 <Project>
 
   <!--
+    The scanner mistakes any project that references NUnit for a test project, and Unity adds that reference to
+    assemblies whose asmdef doesn't override its references. Sonar skips most rules, and coverage, for test projects.
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Cgs')) Or $(MSBuildProjectName.StartsWith('FinolDigital.Cgs')) Or '$(MSBuildProjectName)' == 'UnityExtensionMethods'">
+    <SonarQubeTestProject>false</SonarQubeTestProject>
+  </PropertyGroup>
+
+  <!--
     Local Sonar scan wiring.
 
     Injects SonarAnalyzer.CSharp as a Roslyn analyzer into every C# project so that
-    `dotnet build Card-Game-Simulator.sln` surfaces the same csharpsquid rules that the
+    `dotnet build Card-Game-Simulator.slnx` surfaces the same csharpsquid rules that the
     SonarCloud quality gate enforces (e.g. S2219). This lets a local build catch code
     smells before they ever reach the CI Sonar scan.
 

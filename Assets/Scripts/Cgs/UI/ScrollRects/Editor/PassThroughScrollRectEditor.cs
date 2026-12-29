@@ -13,8 +13,7 @@ namespace Cgs.UI.ScrollRects.Editor
     {
         private SerializedProperty _parentScrollRectProp;
 
-        // ReSharper disable once FieldCanBeMadeReadOnly.Local
-        private GUIContent _parentScrollRectGuiContent = new GUIContent("Parent ScrollRect");
+        private readonly GUIContent _parentScrollRectGuiContent = new GUIContent("Parent ScrollRect");
 
         protected override void OnEnable()
         {

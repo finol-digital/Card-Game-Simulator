@@ -28,13 +28,13 @@ namespace Cgs.Localization
 
         public string Code => code;
         public string NativeName => nativeName;
-        public IReadOnlyList<string> Aliases => aliases;
+        public IReadOnlyList<string> Aliases => aliases ?? Array.Empty<string>();
 
         public SupportedLanguage(string code, string nativeName, string[] aliases)
         {
             this.code = code;
             this.nativeName = nativeName;
-            this.aliases = aliases ?? Array.Empty<string>();
+            this.aliases = aliases;
         }
     }
 

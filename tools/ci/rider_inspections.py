@@ -31,6 +31,8 @@ def inspect(solution, caches_home, report):
     subprocess.run(['dotnet', 'tool', 'restore'], cwd=ROOT, check=True)
     subprocess.run(
         ['dotnet', 'jb', 'inspectcode', str(solution), '--no-build', f'--caches-home={caches_home}',
+         # A local `dotnet build` leaves NuGet files behind that make InspectCode apply the wrong naming rules.
+         f'--properties:ProjectAssetsFile={report.with_name("ignored.assets.json")}',
          f'--include={INCLUDE}', '--severity=SUGGESTION', '--format=Sarif', f'--output={report}'],
         cwd=ROOT, check=True)
 

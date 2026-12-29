@@ -491,6 +491,11 @@ namespace FinolDigital.Cgs.Json.Unity
         {
             if (printed == null)
                 throw new ArgumentNullException(nameof(printed));
+            return PrintJpegPdfPages(printed);
+        }
+
+        private System.Collections.IEnumerator PrintJpegPdfPages(Action<Uri> printed)
+        {
             if (!Directory.Exists(PrintPdfDirectory))
                 Directory.CreateDirectory(PrintPdfDirectory);
 

@@ -182,10 +182,15 @@ namespace FinolDigital.Cgs.Json.Unity
 
         private Sprite _bannerImageSprite;
 
-        private static Sprite DefaultBannerImageSprite =>
-            _defaultBannerImageSprite != null
-                ? _defaultBannerImageSprite
-                : _defaultBannerImageSprite = Resources.Load<Sprite>("Banner");
+        private static Sprite DefaultBannerImageSprite
+        {
+            get
+            {
+                if (_defaultBannerImageSprite == null)
+                    _defaultBannerImageSprite = Resources.Load<Sprite>("Banner");
+                return _defaultBannerImageSprite;
+            }
+        }
 
         private static Sprite _defaultBannerImageSprite;
 
@@ -209,10 +214,15 @@ namespace FinolDigital.Cgs.Json.Unity
 
         private Sprite _cardBackImageSprite;
 
-        private static Sprite DefaultCardBackImageSprite =>
-            _defaultCardBackImageSprite != null
-                ? _defaultCardBackImageSprite
-                : _defaultCardBackImageSprite = Resources.Load<Sprite>("CardBack");
+        private static Sprite DefaultCardBackImageSprite
+        {
+            get
+            {
+                if (_defaultCardBackImageSprite == null)
+                    _defaultCardBackImageSprite = Resources.Load<Sprite>("CardBack");
+                return _defaultCardBackImageSprite;
+            }
+        }
 
         private static Sprite _defaultCardBackImageSprite;
 
@@ -353,9 +363,10 @@ namespace FinolDigital.Cgs.Json.Unity
             else
                 HasPreviewImages = false;
 
-            if (DefinitionChanged == null)
+            var definitionChanged = DefinitionChanged;
+            if (definitionChanged == null)
                 return;
-            foreach (var handler in DefinitionChanged.GetInvocationList().Cast<Action<UnityCardGame>>())
+            foreach (var handler in definitionChanged.GetInvocationList().Cast<Action<UnityCardGame>>())
             {
                 try
                 {

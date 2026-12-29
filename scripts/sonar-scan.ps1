@@ -38,7 +38,12 @@ Set-Location $repoRoot
 $AnalyzerVersion = '10.28.0.143324'
 $AnalyzerDir = Join-Path $repoRoot '.sonar/analyzers'
 $AnalyzerDll = Join-Path $AnalyzerDir 'SonarAnalyzer.CSharp.dll'
-$Solution    = Join-Path $repoRoot 'Card-Game-Simulator.sln'
+# Newer Unity versions generate a .slnx, and can leave an outdated .sln behind.
+$Solution    = @('Card-Game-Simulator.slnx', 'Card-Game-Simulator.sln') |
+    ForEach-Object { Join-Path $repoRoot $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+# On by default in the analyzer, but off in the project's SonarCloud quality profile.
+$InactiveRules = @('S127', 'S1104', 'S2094', 'S2325', 'S2701', 'S3458', 'S4052', 'S6608', 'S6610', 'S8367')
 
 # Paths excluded by the CI Sonar scan (sonar.exclusions in .github/workflows/main.yml).
 $ExcludedPatterns = @('*/Assets/Plugins/*', '*/docs/*', '*.css', '*.scss', '*.sass')
@@ -119,8 +124,8 @@ function Test-Excluded([string]$path) {
 
 # --- main -------------------------------------------------------------------
 
-if (-not (Test-Path $Solution)) {
-    Show-Note "Sonar scan skipped: Card-Game-Simulator.sln not found. Generate it from Unity (Assets > Open C# Project, or RiderScriptEditor.SyncSolution)."
+if (-not $Solution) {
+    Show-Note "Sonar scan skipped: no Card-Game-Simulator.slnx or .sln found. Generate it from Unity (Assets > Open C# Project, or RiderScriptEditor.SyncSolution)."
     exit 0
 }
 
@@ -135,7 +140,14 @@ if (-not $All -and $changedCs.Count -eq 0) {
 Confirm-Analyzer
 
 Show-Note "Running local Sonar analysis (dotnet build)..."
-$buildOutput = & dotnet build $Solution -v q -clp:NoSummary --tl:off 2>&1
+$buildOutput = & dotnet build $Solution --no-incremental -v q -clp:NoSummary --tl:off 2>&1
+
+# A failed build still analyzes most projects, so only give up when there was no analysis at all.
+if ($LASTEXITCODE -ne 0 -and -not ($buildOutput -match 'warning S\d+:')) {
+    Show-Note "Sonar scan skipped: the build failed. Run 'dotnet build $Solution' to see why."
+    if ($Hook) { exit 0 }
+    exit 1
+}
 
 $regex = [regex]'\((?<line>\d+),\d+\):\s+warning\s+(?<rule>S\d+):\s+(?<msg>.+?)\s+\['
 $findings = @()
@@ -145,6 +157,7 @@ foreach ($line in $buildOutput) {
     if (-not $m.Success) { continue }
     $file = ($clean -split '\(', 2)[0]
     if (Test-Excluded $file) { continue }
+    if ($InactiveRules -contains $m.Groups['rule'].Value) { continue }
     $rel = ($file -replace [regex]::Escape($repoRoot), '').TrimStart('\', '/') -replace '\\', '/'
     $lineNo = [int]$m.Groups['line'].Value
     if (-not $All) {

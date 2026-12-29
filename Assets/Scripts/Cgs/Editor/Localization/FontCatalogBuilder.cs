@@ -42,22 +42,22 @@ namespace Cgs.Editor.Localization
                 ["mixed"] = Picker
             };
             foreach (var locale in locales)
-            foreach (var pair in sources)
             {
-                var path = pair.Key == "mixed"
-                    ? (locale.Identifier.Code == "zh-Hans" ? Chinese : Picker)
-                    : locale.Identifier.Code switch
+                foreach (var pair in sources)
                 {
-                    "zh-Hans" => Chinese,
-                    "ko" => Korean,
-                    "ja" => Japanese,
-                    _ => pair.Value
-                };
-                var font = AssetDatabase.LoadAssetAtPath<Font>(path);
-                if (font == null)
-                    throw new System.InvalidOperationException("Missing bundled font: " + path);
-                collection.AddAssetToTable(locale.Identifier, pair.Key, font);
-                collection.AddAssetToTable(locale.Identifier, "tmp." + pair.Key, GetTmp(font));
+                    var path = locale.Identifier.Code switch
+                    {
+                        "zh-Hans" => Chinese,
+                        "ko" when pair.Key != "mixed" => Korean,
+                        "ja" when pair.Key != "mixed" => Japanese,
+                        _ => pair.Value
+                    };
+                    var font = AssetDatabase.LoadAssetAtPath<Font>(path);
+                    if (font == null)
+                        throw new System.InvalidOperationException("Missing bundled font: " + path);
+                    collection.AddAssetToTable(locale.Identifier, pair.Key, font);
+                    collection.AddAssetToTable(locale.Identifier, "tmp." + pair.Key, GetTmp(font));
+                }
             }
             foreach (var table in collection.AssetTables)
             {

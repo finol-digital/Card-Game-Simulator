@@ -48,9 +48,13 @@ namespace FinolDigital.Cgs.Json.Unity
             {
                 try
                 {
-                    var bytes = candidate.Uri.IsFile
-                        ? LocalizationFiles.ExistingPhysicalPath(candidate.Uri.LocalPath, _root) == null ? null : File.ReadAllBytes(candidate.Uri.LocalPath)
-                        : _cache.Read(_cache.Begin(candidate.Locale, candidate.Uri, target))?.Payload;
+                    byte[] bytes;
+                    if (!candidate.Uri.IsFile)
+                        bytes = _cache.Read(_cache.Begin(candidate.Locale, candidate.Uri, target))?.Payload;
+                    else if (LocalizationFiles.ExistingPhysicalPath(candidate.Uri.LocalPath, _root) != null)
+                        bytes = File.ReadAllBytes(candidate.Uri.LocalPath);
+                    else
+                        continue;
                     if (bytes == null)
                         continue;
                     var sprite = UnityFileMethods.CreateSprite(bytes);

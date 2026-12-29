@@ -14,6 +14,7 @@ using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Drawer;
 using FinolDigital.Cgs.Json.Unity;
+using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -33,7 +34,7 @@ namespace Cgs.Demo
         {
             public string id = "";
             public string game = "";
-            public bool browse;
+            [UsedImplicitly(ImplicitUseKindFlags.Assign)] public bool browse;
             public Gesture[] steps = Array.Empty<Gesture>();
         }
 
@@ -42,7 +43,7 @@ namespace Cgs.Demo
         {
             public string action = "";
             public string target = "";
-            public int frames;
+            [UsedImplicitly(ImplicitUseKindFlags.Assign)] public int frames;
             public string expect = "";
         }
 
