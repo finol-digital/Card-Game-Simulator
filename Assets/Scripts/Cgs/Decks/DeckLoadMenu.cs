@@ -171,15 +171,24 @@ namespace Cgs.Decks
             HideNewDeckPanel();
         }
 
+        /// <summary>
+        /// The decks this menu offers for <paramref name="game"/>: the player's saved decks and the game's built-in decks,
+        /// which are stored outside the decks directory.
+        /// </summary>
+        internal static IEnumerable<string> GetDeckFilePaths(UnityCardGame game)
+        {
+            var filePaths = Directory.Exists(game.DecksDirectoryPath)
+                ? Directory.GetFiles(game.DecksDirectoryPath)
+                : Array.Empty<string>();
+            return BuiltInGameContent.DeckChoices(game,
+                filePaths.Where(path => GetFileTypeFromPath(path) == game.DeckFileType));
+        }
+
         private void BuildDeckFileSelectionOptions()
         {
             _deckFiles.Clear();
-            var filePaths = Directory.Exists(CardGameManager.Current.DecksDirectoryPath)
-                ? Directory.GetFiles(CardGameManager.Current.DecksDirectoryPath)
-                : Array.Empty<string>();
             var game = CardGameManager.Current;
-            foreach (var filePath in BuiltInGameContent.DeckChoices(game,
-                         filePaths.Where(path => GetFileTypeFromPath(path) == game.DeckFileType)))
+            foreach (var filePath in GetDeckFilePaths(game))
                 _deckFiles[filePath] = GetNameFromPath(filePath);
 
             if (!_deckFiles.ContainsKey(_selectedFilePath))
