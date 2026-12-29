@@ -264,7 +264,7 @@ namespace Tests.PlayMode
         public void SteamWaitsForTheFirstUsableScreen()
         {
             double now = 0;
-            var session = new StartupTimelineSession(() => now, _ => { }, 30_000, 60_000);
+            var session = new StartupTimelineSession(() => now, _ => { });
             session.Mark(StartupMilestone.FirstSceneLoaded);
             Assert.IsFalse(SteamLaunch.IsReadyToStart(session, Tags.MainMenuSceneIndex));
 
@@ -279,7 +279,7 @@ namespace Tests.PlayMode
             session.Mark(StartupMilestone.MainMenuInteractive);
             Assert.IsTrue(SteamLaunch.IsReadyToStart(session, Tags.MainMenuSceneIndex));
 
-            var stuck = new StartupTimelineSession(() => now, _ => { }, 30_000, 60_000);
+            var stuck = new StartupTimelineSession(() => now, _ => { });
             now = 30_000;
             stuck.Tick();
             Assert.IsTrue(SteamLaunch.IsReadyToStart(stuck, Tags.MainMenuSceneIndex),

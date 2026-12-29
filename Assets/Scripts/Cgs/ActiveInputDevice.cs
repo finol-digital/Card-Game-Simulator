@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using System;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -25,6 +26,7 @@ namespace Cgs
         private static IDisposable _buttonListener;
         private static float _ignoreKeysUntil;
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
@@ -39,6 +41,7 @@ namespace Cgs
             UseGamepad = false;
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {

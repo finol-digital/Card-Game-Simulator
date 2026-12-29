@@ -209,8 +209,8 @@ namespace Cgs.Cards
                 config.StringInputField.text = storedFilter;
             GameContentText.SetMessage(config.StringPlaceHolderText, CardGameManager.Current, display =>
             {
-                var name = display.PropertyLabel(propertyName, propertyName);
-                return UiMessage.With("input.property", "Enter " + name + "...", ("propertyName", name));
+                var label = display.PropertyLabel(propertyName, propertyName);
+                return UiMessage.With("input.property", "Enter " + label + "...", ("propertyName", label));
             });
             config.StringInputField.onValueChanged.AddListener(text => SetStringPropertyFilter(propertyName, text));
 

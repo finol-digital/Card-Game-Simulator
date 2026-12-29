@@ -907,8 +907,8 @@ namespace Cgs.Play.Multiplayer
         [ClientRpc]
         // ReSharper disable once ParameterTypeCanBeEnumerable.Local
         // ReSharper disable once MemberCanBeMadeStatic.Local
-        // ReSharper disable once UnusedParameter.Local
         private void DealClientRpc(CgsNetString[] cardIds, CardMotionEnd from, bool isFacedown,
+            // ReSharper disable once UnusedParameter.Local
             ClientRpcParams clientRpcParams = default)
         {
             Debug.Log($"[CgsNet Player] Dealt {cardIds}!");

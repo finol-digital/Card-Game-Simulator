@@ -11,7 +11,6 @@ using Cgs.Menu;
 using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
 using Cgs.UI;
-using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
 using UnityEngine;
@@ -188,17 +187,17 @@ namespace Cgs.Play
                 bindLabel: (text, container, fallback) =>
                 {
                     if (container is CardStack stack)
-                        Cgs.GameContent.GameContentText.Set(text, CardGameManager.Current, display =>
+                        GameContent.GameContentText.Set(text, CardGameManager.Current, display =>
                         {
                             var owner = GetOwnerName(stack);
-                            var name = stack.ResolveDisplayName(display);
-                            return string.IsNullOrEmpty(owner) ? name : $"{name} ({owner})";
+                            var stackName = stack.ResolveDisplayName(display);
+                            return string.IsNullOrEmpty(owner) ? stackName : $"{stackName} ({owner})";
                         });
                     else if (container is CardZone zone && !string.IsNullOrEmpty(zone.Name))
-                        Cgs.GameContent.GameContentText.Set(text, CardGameManager.Current,
+                        GameContent.GameContentText.Set(text, CardGameManager.Current,
                             display => display.ZoneName(zone.Name));
                     else
-                        Cgs.Localization.LocalizedUiText.SetLiteral(text, fallback);
+                        Localization.LocalizedUiText.SetLiteral(text, fallback);
                 });
 
             foreach (var toggle in SelectionToggles)

@@ -245,7 +245,7 @@ namespace Cgs.CardGameView.Multiplayer
             _countLabel = countLabelGameObject.GetComponent<Text>();
             _countLabel.alignment = TextAnchor.MiddleRight;
             _countLabel.raycastTarget = false;
-            Cgs.Localization.LocalizedUiText.SetNumber(_countLabel, 0);
+            Localization.LocalizedUiText.SetNumber(_countLabel, 0);
         }
 
         private bool _isCountDirty = true;
@@ -307,7 +307,7 @@ namespace Cgs.CardGameView.Multiplayer
             if (cardCount != _countLabelCardCount)
             {
                 _countLabelCardCount = cardCount;
-                Cgs.Localization.LocalizedUiText.SetNumber(_countLabel, cardCount);
+                Localization.LocalizedUiText.SetNumber(_countLabel, cardCount);
             }
 
             // Cards in this zone are ordered by sibling index, which is synced across the network,
@@ -635,7 +635,8 @@ namespace Cgs.CardGameView.Multiplayer
             var alignment = (int)layoutGroup.childAlignment;
             var padding = layoutGroup.padding;
             var rect = ((RectTransform)transform).rect;
-            var alignmentOnAxis = new Vector2(alignment % 3, alignment / 3) * 0.5f;
+            var alignmentRow = alignment / 3;
+            var alignmentOnAxis = new Vector2(alignment % 3, alignmentRow) * 0.5f;
             // Layouts measure from the top left corner, and align a single line of cards across the axis
             var offset = new Vector2(padding.left, padding.top) + Vector2.Scale(alignmentOnAxis,
                 rect.size - cardSize - new Vector2(padding.horizontal, padding.vertical));

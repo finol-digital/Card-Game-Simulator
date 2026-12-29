@@ -152,9 +152,9 @@ namespace Tests.PlayMode
         [Test]
         public void PreferencesRemainPrivate()
         {
-            var saved = UnityEngine.PlayerPrefs.GetInt("DeveloperMode", 0);
+            var saved = PlayerPrefs.GetInt("DeveloperMode", 0);
             Settings.DeveloperMode = saved != 1;
-            Assert.AreEqual(saved, UnityEngine.PlayerPrefs.GetInt("DeveloperMode", 0));
+            Assert.AreEqual(saved, PlayerPrefs.GetInt("DeveloperMode", 0));
             Assert.AreEqual(saved != 1, Settings.DeveloperMode);
             Assert.AreEqual(_root, PreviewProfile.DataPath);
         }

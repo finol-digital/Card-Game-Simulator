@@ -129,6 +129,7 @@ namespace FinolDigital.Cgs.Json.Unity
         // Returns ImageSprite itself when its orientation already matches the game's card size
         private Sprite CreateOrientedImageSprite()
         {
+            // ReSharper disable once ConditionIsAlwaysTrueOrFalse - The constructor accepts a null game
             if (_imageSprite == null || SourceGame == null)
                 return _imageSprite;
 

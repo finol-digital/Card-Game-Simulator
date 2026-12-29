@@ -9,7 +9,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Cgs.CardGameView.Viewer;
-using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Multiplayer;
 using Cgs.UI.ScrollRects;
@@ -344,7 +343,7 @@ namespace Cgs.CardGameView.Multiplayer
         {
             nameLabel.SetActive(value);
             if (value)
-                Cgs.GameContent.GameContentText.Set(nameText, Value.Game, display => display.CardName(Value));
+                GameContentText.Set(nameText, Value.Game, display => display.CardName(Value));
         }
 
         [SerializeField] GameObject nameLabel;

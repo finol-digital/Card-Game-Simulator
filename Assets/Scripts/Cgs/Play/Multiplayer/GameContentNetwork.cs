@@ -65,7 +65,6 @@ namespace Cgs.Play.Multiplayer
         {
             public string Incarnation = Guid.NewGuid().ToString("N");
             public long Revision = 1;
-            public ulong Owner;
         }
 
         private sealed class Observation
@@ -73,7 +72,6 @@ namespace Cgs.Play.Multiplayer
             public string Probe = Guid.NewGuid().ToString("N");
             public string Incarnation;
             public long Revision;
-            public ulong Owner;
         }
 
         private CgsNetManager _manager;
@@ -370,14 +368,14 @@ namespace Cgs.Play.Multiplayer
             }
         }
 
-        public bool TryCreate(CgsNetPlayer player, string name, CgsNetString[] cards, bool deck,
+        public bool TryCreate(CgsNetPlayer player, string stackName, CgsNetString[] cards, bool deck,
             Vector2 position, Quaternion rotation, CardStackCreationOptions options)
         {
-            if (options == null || player == null || !Localized || options.Label?.IsValid(_game, name) != true || !player.IsOwner)
+            if (options == null || player == null || !Localized || options.Label?.IsValid(_game, stackName) != true || !player.IsOwner)
                 return false;
             if (_manager.IsServer)
             {
-                player.CreateCanonicalStack(name, cards, deck, position, rotation, options);
+                player.CreateCanonicalStack(stackName, cards, deck, position, rotation, options);
                 return true;
             }
             if (!_ready)
@@ -385,7 +383,7 @@ namespace Cgs.Play.Multiplayer
             var packet = Envelope("create", _connection);
             packet.Request = Guid.NewGuid().ToString("N");
             packet.Player = player.NetworkObjectId;
-            packet.Name = name;
+            packet.Name = stackName;
             packet.Cards = cards.Select(id => (string)id).ToArray();
             packet.Deck = deck;
             packet.X = position.x; packet.Y = position.y;
@@ -404,7 +402,7 @@ namespace Cgs.Play.Multiplayer
         {
             if (!_registered || !Localized || !stack.IsSpawned || _manager.IsServer || !_ready)
                 return;
-            var observation = new Observation { Owner = stack.OwnerClientId };
+            var observation = new Observation();
             _observations[stack] = observation;
             stack.SetContentLabel(null);
             var packet = Envelope("probe", _connection);
@@ -423,7 +421,6 @@ namespace Cgs.Play.Multiplayer
                 return;
             }
             var record = GetRecord(stack);
-            record.Owner = stack.OwnerClientId;
             record.Revision++;
             Publish(stack);
         }
@@ -432,7 +429,7 @@ namespace Cgs.Play.Multiplayer
         {
             if (!_records.TryGetValue(stack, out var record))
             {
-                record = new Record { Owner = stack.OwnerClientId };
+                record = new Record();
                 _records[stack] = record;
             }
             return record;

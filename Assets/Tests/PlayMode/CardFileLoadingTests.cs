@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -83,7 +84,7 @@ namespace Tests.PlayMode
         private static readonly string[] PropertyNames = { "type", "text", "power" };
 
         private static string Describe(UnityCardGame game) => string.Join("\n", game.Cards.Values
-            .OrderBy(card => card.Id).Select(card => card.Id + "|" + card.Name + "|" + card.SetCode + "|" +
+            .OrderBy(card => card.Id, StringComparer.Ordinal).Select(card => card.Id + "|" + card.Name + "|" + card.SetCode + "|" +
                                                      card.IsReprint + "|" + string.Join(",", PropertyNames
                                                          .Select(property => card.GetPropertyValueString(property)))));
 
@@ -123,7 +124,7 @@ namespace Tests.PlayMode
             {
                 var step = Stopwatch.StartNew();
                 var isRunning = MoveNext(load);
-                longestFrameMs = System.Math.Max(longestFrameMs, step.Elapsed.TotalMilliseconds);
+                longestFrameMs = Math.Max(longestFrameMs, step.Elapsed.TotalMilliseconds);
                 if (!isRunning)
                     break;
                 frames++;

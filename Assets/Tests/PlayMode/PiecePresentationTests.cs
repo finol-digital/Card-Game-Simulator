@@ -118,7 +118,7 @@ namespace Tests.PlayMode
                 $"Assets/Prefabs/CardGameView/Multiplayer/{name}.prefab");
             var piece = Object.Instantiate(prefab, holder.transform);
             foreach (var behaviour in piece.GetComponentsInChildren<MonoBehaviour>(true))
-                if (behaviour is not LocalPiecePresentation && behaviour is not UnityEngine.EventSystems.UIBehaviour)
+                if (behaviour is not LocalPiecePresentation && behaviour is not UIBehaviour)
                     behaviour.enabled = false;
             var root = piece.GetComponent<RectTransform>();
             var logicalSize = root.sizeDelta;

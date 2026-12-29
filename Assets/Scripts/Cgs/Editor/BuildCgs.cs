@@ -136,7 +136,7 @@ namespace Cgs.Editor
                 case BuildTarget.StandaloneOSX:
                     // The Mac App Store rejects an Apple silicon-only build while the app still supports Intel Macs
                     UnityEditor.OSXStandalone.UserBuildSettings.architecture =
-                        UnityEditor.Build.OSArchitecture.x64ARM64;
+                        OSArchitecture.x64ARM64;
                     break;
 #endif
             }

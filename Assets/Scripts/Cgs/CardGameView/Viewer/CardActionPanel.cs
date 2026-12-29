@@ -33,6 +33,7 @@ namespace Cgs.CardGameView.Viewer
 
         private static Dictionary<FinolDigital.Cgs.Json.CardAction, CardAction> _cardActionDictionary;
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {

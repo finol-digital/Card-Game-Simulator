@@ -68,7 +68,7 @@ namespace Cgs.CardGameView.Multiplayer
             ? OnTable(playable.SettledLocalPosition, playable.Rotation)
             : At(new CardPose(playable.transform));
 
-        public CardFlightEnd ToFlightEnd(CgsNetPlayer player) => IsHand
+        public readonly CardFlightEnd ToFlightEnd(CgsNetPlayer player) => IsHand
             ? CardFlightEnd.AtHandOf(player)
             : CardFlightEnd.OnTable(Position, Quaternion.Euler(0, 0, Rotation));
 

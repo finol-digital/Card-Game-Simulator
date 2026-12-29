@@ -2,15 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
+#if CGS_DEMO && UNITY_STANDALONE_OSX && !UNITY_EDITOR
 using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
 #endif
 using System;
+using Cgs.CardGameView.Multiplayer;
+#if !CGS_SINGLEGAME && !UNITY_EDITOR
 using System.IO;
 using System.Linq;
-using Cgs.CardGameView.Multiplayer;
 using Cgs.Play;
+using JetBrains.Annotations;
 using UnityEngine;
+#endif
 
 [assembly: UnityEngine.Scripting.AlwaysLinkAssembly]
 
@@ -46,6 +49,7 @@ namespace Cgs.Demo
             !string.IsNullOrEmpty(profile) && Path.IsPathFullyQualified(profile) && Directory.Exists(profile);
 
 #if UNITY_STANDALONE_OSX
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void PrepareProfile()
         {
@@ -76,6 +80,7 @@ namespace Cgs.Demo
 #endif
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {

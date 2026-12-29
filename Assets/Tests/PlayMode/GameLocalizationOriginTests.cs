@@ -5,7 +5,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if UNITY_EDITOR_LINUX
 using System.Runtime.InteropServices;
+#endif
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using Newtonsoft.Json.Linq;

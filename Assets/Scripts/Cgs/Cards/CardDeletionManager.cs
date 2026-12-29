@@ -54,9 +54,9 @@ namespace Cgs.Cards
             var cardName = string.IsNullOrEmpty(toDelete.Name) ? "this card" : $"'{toDelete.Name}'";
             var prompt = DeletePrompt.Replace("{}", cardName);
             var message = string.IsNullOrEmpty(toDelete.Name)
-                ? new Cgs.Localization.UiMessage("cards.delete.unnamed", prompt)
-                : Cgs.GameContent.GameContentMessage.Create(CardGameManager.Current, display =>
-                    Cgs.Localization.UiMessage.With("cards.delete.named", prompt,
+                ? new Localization.UiMessage("cards.delete.unnamed", prompt)
+                : GameContent.GameContentMessage.Create(CardGameManager.Current, display =>
+                    Localization.UiMessage.With("cards.delete.named", prompt,
                         ("cardName", "'" + display.CardName(toDelete) + "'")));
             CardGameManager.Instance.Messenger.Prompt(message, Delete);
         }

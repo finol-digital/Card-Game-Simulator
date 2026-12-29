@@ -86,8 +86,7 @@ namespace Cgs.Editor.Localization
             var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
             if (asset != null)
                 return asset;
-            asset = TMP_FontAsset.CreateFontAsset(font, 40, 4, GlyphRenderMode.SDFAA, 1024, 1024,
-                AtlasPopulationMode.Dynamic, true);
+            asset = TMP_FontAsset.CreateFontAsset(font, 40, 4, GlyphRenderMode.SDFAA, 1024, 1024);
             asset.name = font.name + " SDF";
             asset.isMultiAtlasTexturesEnabled = true;
             AssetDatabase.CreateAsset(asset, path);

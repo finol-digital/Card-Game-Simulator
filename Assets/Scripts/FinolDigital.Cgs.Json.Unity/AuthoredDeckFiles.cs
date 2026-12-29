@@ -71,6 +71,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 throw new IOException("The installed game directory is unavailable.");
             if (LocalizationFiles.ConfinedPath(directory, game.GameDirectoryPath) == null)
                 throw new IOException("Authored deck provenance cannot follow filesystem links.");
+            // ReSharper disable once AssignNullToNotNullAttribute - ConfinedPath rejects a null directory
             Directory.CreateDirectory(directory);
             if (LocalizationFiles.ExistingPhysicalPath(directory, game.GameDirectoryPath) == null ||
                 (File.Exists(path) && LocalizationFiles.ExistingPhysicalPath(path, game.GameDirectoryPath) == null))
@@ -253,6 +254,7 @@ namespace FinolDigital.Cgs.Json.Unity
             if (!BuiltInGameContent.IsManagedDeck(game, path) || LocalizationFiles.ConfinedPath(path, root) == null ||
                 !PrepareStaging(root, staging))
                 return;
+            // ReSharper disable once AssignNullToNotNullAttribute - IsManagedDeck requires a parent directory
             Directory.CreateDirectory(directory);
             var temporary = Path.Combine(staging, Guid.NewGuid().ToString("N") + ".download");
             try

@@ -125,8 +125,8 @@ namespace Cgs.Editor.Localization
                         throw new BuildFailedException(DriftError + language.Code + " / " + source.Name);
                 }
             }
-            var actual = LocalizationEditorSettings.GetLocales().Select(locale => locale.Identifier.Code).OrderBy(code => code);
-            var supported = catalogs.Languages.Select(language => language.Code).OrderBy(code => code);
+            var actual = LocalizationEditorSettings.GetLocales().Select(locale => locale.Identifier.Code).OrderBy(code => code, StringComparer.Ordinal);
+            var supported = catalogs.Languages.Select(language => language.Code).OrderBy(code => code, StringComparer.Ordinal);
             if (!actual.SequenceEqual(supported) || !LocalizationSettings.StringDatabase.UseFallback
                 || !LocalizationSettings.AssetDatabase.UseFallback
                 || LocalizationSettings.InitializeSynchronously || LocalizationSettings.ProjectLocale.Identifier.Code != "en")

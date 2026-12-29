@@ -97,7 +97,7 @@ namespace Cgs.Cards
 
         [UsedImplicitly] public int Back { get; set; }
 
-        private string BackFaceId => Cgs.GameContent.GameContentBackOptions.SelectedKey(backSelector);
+        private string BackFaceId => GameContent.GameContentBackOptions.SelectedKey(backSelector);
 
         private Uri CardImageUri
         {
@@ -149,7 +149,7 @@ namespace Cgs.Cards
             CardId = string.Empty;
             SetCode = string.Concat(CardGameManager.Current.Name.Where(char.IsLetterOrDigit));
 
-            Cgs.GameContent.GameContentBackOptions.Bind(backSelector, CardGameManager.Current);
+            GameContent.GameContentBackOptions.Bind(backSelector, CardGameManager.Current);
 
             cardImage.sprite = CardImageSprite != null ? CardImageSprite : CardGameManager.Current.CardBackImageSprite;
 
@@ -162,7 +162,7 @@ namespace Cgs.Cards
                 var newTransform = Instantiate(cardPropertyTemplate.gameObject, scrollRectContent)
                     .transform;
                 newTransform.gameObject.SetActive(true);
-                Cgs.GameContent.GameContentText.Set(newTransform.GetComponentInChildren<Text>(), CardGameManager.Current,
+                GameContent.GameContentText.Set(newTransform.GetComponentInChildren<Text>(), CardGameManager.Current,
                     display => display.PropertyLabel(propertyDef.Name, propertyDef.Display));
                 _inputFields.Add(newTransform.GetComponentInChildren<TMP_InputField>());
             }
@@ -178,7 +178,7 @@ namespace Cgs.Cards
             CardId = unityCard.Id;
             SetCode = unityCard.SetCode;
 
-            Cgs.GameContent.GameContentBackOptions.Bind(backSelector, CardGameManager.Current, unityCard.BackFaceId);
+            GameContent.GameContentBackOptions.Bind(backSelector, CardGameManager.Current, unityCard.BackFaceId);
 
             if (Uri.IsWellFormedUriString(unityCard.ImageWebUrl, UriKind.Absolute))
                 CardImageUri = new Uri(unityCard.ImageWebUrl);
@@ -206,7 +206,7 @@ namespace Cgs.Cards
                 var newTransform = Instantiate(cardPropertyTemplate.gameObject, scrollRectContent)
                     .transform;
                 newTransform.gameObject.SetActive(true);
-                Cgs.GameContent.GameContentText.Set(newTransform.GetComponentInChildren<Text>(), CardGameManager.Current,
+                GameContent.GameContentText.Set(newTransform.GetComponentInChildren<Text>(), CardGameManager.Current,
                     display => display.PropertyLabel(propertyDef.Name, propertyDef.Display));
                 _inputFields.Add(newTransform.GetComponentInChildren<TMP_InputField>());
                 _inputFields.Last().text = unityCard.GetPropertyValueString(propertyDef.Name);
@@ -354,7 +354,7 @@ namespace Cgs.Cards
 
             var card = new UnityCard(CardGameManager.Current,
                     string.IsNullOrEmpty(CardId)
-                        ? Guid.NewGuid().ToString().ToUpper()
+                        ? Guid.NewGuid().ToString().ToUpperInvariant()
                         : CardId, CardName,
                     string.IsNullOrEmpty(SetCode) ? Set.DefaultCode : SetCode, propertyDefValuePairs,
                     false, false, BackFaceId)

@@ -8,6 +8,7 @@ using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -45,6 +46,7 @@ namespace Cgs.Localization
         private static CgsLocaleSelector Selector => _settings == null ? null :
             _settings.GetStartupLocaleSelectors().OfType<CgsLocaleSelector>().FirstOrDefault();
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {

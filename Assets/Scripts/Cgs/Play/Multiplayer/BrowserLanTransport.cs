@@ -5,7 +5,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+#if UNITY_WEBGL && !UNITY_EDITOR
 using Newtonsoft.Json;
+#endif
 using Unity.Netcode;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -23,6 +25,8 @@ namespace Cgs.Play.Multiplayer
         public override ulong ServerClientId => 0;
         public override bool IsSupported => IsBrowser;
         public string RoomId { get; set; }
+        // Read only by the browser build
+        // ReSharper disable once UnusedAutoPropertyAccessor.Global
         public string ServerName { get; set; }
 
         private void Awake()

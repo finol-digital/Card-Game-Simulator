@@ -110,6 +110,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 {
                     try
                     {
+                        // ReSharper disable once AssignNullToNotNullAttribute - The loop stops at root, an ancestor of full
                         if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
                             return null;
                     }

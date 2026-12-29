@@ -53,9 +53,8 @@ namespace FinolDigital.Cgs.Json.Unity
             if (authoredDefinition.Properties().Any(property =>
                 string.Equals(property.Name, "localization", StringComparison.OrdinalIgnoreCase)))
                 return;
-            var package = Package(game);
-            if (package != null)
-                game.Localization = LocalizationJson.ReadManifest(package["localization"].ToString()).Value;
+            if (Package(game)?["localization"] is { } localization)
+                game.Localization = LocalizationJson.ReadManifest(localization.ToString()).Value;
         }
 
         public static bool IsManagedDeck(UnityCardGame game, string path) =>
@@ -117,8 +116,10 @@ namespace FinolDigital.Cgs.Json.Unity
                     Path.GetFileName(value) == Path.GetFileName(path));
                 if (original == null)
                     return false;
-                var packagedBytes = Encoding.UTF8.GetBytes(Package(game)["decks"][Path.GetFileNameWithoutExtension(path)]
-                    .Value<string>("text"));
+                var packagedText = Package(game)?["decks"]?[Path.GetFileNameWithoutExtension(path)]?.Value<string>("text");
+                if (packagedText == null)
+                    return false;
+                var packagedBytes = Encoding.UTF8.GetBytes(packagedText);
                 return new FileInfo(path).Length == packagedBytes.Length &&
                     File.ReadAllBytes(path).SequenceEqual(packagedBytes) &&
                     File.ReadAllBytes(original).SequenceEqual(packagedBytes);

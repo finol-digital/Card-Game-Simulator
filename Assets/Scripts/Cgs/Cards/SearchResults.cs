@@ -134,7 +134,7 @@ namespace Cgs.Cards
         private void ResetPlaceholderText()
         {
             if (inputField != null && inputField.placeholder is Text text)
-                Cgs.Localization.LocalizedUiText.Set(text, Cgs.Localization.UiMessage.With(
+                Localization.LocalizedUiText.Set(text, Localization.UiMessage.With(
                     "cards.search.placeholder", InputPrompt, ("gameName", CardGameManager.Current.Name)));
         }
 
@@ -201,7 +201,7 @@ namespace Cgs.Cards
                 cardModel.DefaultAction = DoubleClickAction ?? CardViewer.Instance.ZoomOn;
             }
 
-            Cgs.Localization.LocalizedUiText.Set(countText, Cgs.Localization.UiMessage.With("cards.page",
+            Localization.LocalizedUiText.Set(countText, Localization.UiMessage.With("cards.page",
                 (CurrentPageIndex + 1) + CountSeparator + (TotalPageCount + 1),
                 ("page", CurrentPageIndex + 1), ("total", TotalPageCount + 1)));
 

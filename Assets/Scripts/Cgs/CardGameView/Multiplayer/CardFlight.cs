@@ -4,6 +4,7 @@
 
 using System.Collections.Generic;
 using Cgs.Play;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -35,6 +36,7 @@ namespace Cgs.CardGameView.Multiplayer
         private float _delay;
         private float _progress;
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {

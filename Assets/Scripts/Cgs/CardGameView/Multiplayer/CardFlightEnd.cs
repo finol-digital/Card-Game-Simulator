@@ -59,7 +59,7 @@ namespace Cgs.CardGameView.Multiplayer
         }
 
         public static CardFlightEnd At(CardPose pose) =>
-            new() { _position = pose.Position, _rotation = pose.Rotation, _scale = pose.Scale };
+            new() { _place = Place.World, _position = pose.Position, _rotation = pose.Rotation, _scale = pose.Scale };
 
         public static CardFlightEnd OnTable(Vector2 position, Quaternion rotation) =>
             new() { _place = Place.Table, _position = position, _rotation = rotation, _scale = 1 };

@@ -47,7 +47,7 @@ namespace FinolDigital.Cgs.Json.Unity
         }
 
         public string FilePath => ((UnityCardGame) SourceGame).DecksDirectoryPath + Path.DirectorySeparatorChar +
-                                  UnityFileMethods.GetSafeFileName(Name + "." + FileType.ToString().ToLower());
+                                  UnityFileMethods.GetSafeFileName(Name + "." + FileType.ToString().ToLowerInvariant());
 
         private string PrintPdfDirectory => ((UnityCardGame) SourceGame).DecksDirectoryPath + "/printpdf";
 
@@ -387,8 +387,11 @@ namespace FinolDigital.Cgs.Json.Unity
             public double Left(int cardNumber) =>
                 _leftMargin + cardNumber % CardsPerPage % _cardsPerRow * CardWidth;
 
-            public double Top(int cardNumber) =>
-                _topMargin + cardNumber % CardsPerPage / _cardsPerRow * CardHeight;
+            public double Top(int cardNumber)
+            {
+                var row = cardNumber % CardsPerPage / _cardsPerRow;
+                return _topMargin + row * CardHeight;
+            }
         }
 
         // NOTE: CAN THROW EXCEPTION
@@ -428,8 +431,8 @@ namespace FinolDigital.Cgs.Json.Unity
                             var texture = UnityFileMethods.DecodeWebpReadable(File.ReadAllBytes(imageFilePath));
                             if (texture == null)
                             {
-                                const string DecodeErrorMessage = "Unable to decode webp image: ";
-                                throw new InvalidOperationException(DecodeErrorMessage + imageFilePath);
+                                const string decodeErrorMessage = "Unable to decode webp image: ";
+                                throw new InvalidOperationException(decodeErrorMessage + imageFilePath);
                             }
                             pngBytes = texture.EncodeToPNG();
                             UnityEngine.Object.Destroy(texture);
@@ -445,10 +448,11 @@ namespace FinolDigital.Cgs.Json.Unity
                 }
                 catch (Exception e)
                 {
-                    const string FileOpErrorMessage = "Failed to load image file for PDF rendering: ";
-                    Debug.LogError(FileOpErrorMessage + imageFilePath + " - " + e.Message);
+                    const string fileOpErrorMessage = "Failed to load image file for PDF rendering: ";
+                    Debug.LogError(fileOpErrorMessage + imageFilePath + " - " + e.Message);
                     throw;
                 }
+                // ReSharper disable once PossibleNullReferenceException - The first card starts a page
                 gfx.DrawImage(xImage, layout.Left(cardNumber), layout.Top(cardNumber), layout.CardWidth,
                     layout.CardHeight);
             }
@@ -586,8 +590,8 @@ namespace FinolDigital.Cgs.Json.Unity
             }
             catch (Exception e)
             {
-                const string FileOpErrorMessage = "Failed to load image file for PDF rendering: ";
-                Debug.LogError(FileOpErrorMessage + imageFilePath + " - " + e.Message);
+                const string fileOpErrorMessage = "Failed to load image file for PDF rendering: ";
+                Debug.LogError(fileOpErrorMessage + imageFilePath + " - " + e.Message);
                 throw;
             }
             finally

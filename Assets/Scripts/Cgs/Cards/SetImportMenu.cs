@@ -64,7 +64,7 @@ namespace Cgs.Cards
                 _setFolderPath = value;
 
                 Debug.Log("Import Set Folder Path set: " + _setFolderPath);
-                Cgs.Localization.LocalizedUiText.SetLiteral(setNameText, SetName);
+                LocalizedUiText.SetLiteral(setNameText, SetName);
                 var cardNames = string.Join("\n", GetCardFilesToImport()
                     .Select(file => Path.GetFileNameWithoutExtension(file.Name)));
                 if (!string.IsNullOrWhiteSpace(cardNames))
@@ -88,7 +88,7 @@ namespace Cgs.Cards
 
         [UsedImplicitly] public int Back { get; set; }
 
-        private string BackFaceId => Cgs.GameContent.GameContentBackOptions.SelectedKey(backSelector);
+        private string BackFaceId => GameContent.GameContentBackOptions.SelectedKey(backSelector);
 
         private UnityAction _onCreationCallback;
 
@@ -103,7 +103,7 @@ namespace Cgs.Cards
         {
             Show();
 
-            Cgs.GameContent.GameContentBackOptions.Bind(backSelector, CardGameManager.Current);
+            GameContent.GameContentBackOptions.Bind(backSelector, CardGameManager.Current);
 
             _onCreationCallback = onCreationCallback;
         }

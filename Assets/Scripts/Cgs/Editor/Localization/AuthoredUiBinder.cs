@@ -105,9 +105,9 @@ namespace Cgs.Editor.Localization
             return split < 0 ? root : root.Find(path.Substring(split + 1));
         }
 
-        private static Cgs.UI.ToolTip GetTooltip(Transform target, string path)
+        private static UI.ToolTip GetTooltip(Transform target, string path)
         {
-            var tooltip = target.GetComponent<Cgs.UI.ToolTip>();
+            var tooltip = target.GetComponent<UI.ToolTip>();
             if (tooltip == null)
                 throw new InvalidOperationException("Missing tooltip component: " + path);
             return tooltip;
@@ -251,7 +251,7 @@ namespace Cgs.Editor.Localization
                     var existing = target.GetComponent<LocalizeStringEvent>();
                     if (existing == null && current != english)
                         throw new InvalidOperationException("Text source changed: " + row["path"]);
-                    BindText(legacy != null ? (Component)legacy : tmp, key, english);
+                    BindText(legacy != null ? legacy : tmp, key, english);
                 }
             }
         }
@@ -315,7 +315,7 @@ namespace Cgs.Editor.Localization
                 throw new InvalidOperationException("Save Settings scene edits first.");
             try
             {
-                var settings = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Cgs.Menu.Settings>(true)).Single();
+                var settings = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Menu.Settings>(true)).Single();
                 var serialized = new SerializedObject(settings);
                 if (serialized.FindProperty("languageDropdown").objectReferenceValue is Dropdown existingDropdown)
                 {

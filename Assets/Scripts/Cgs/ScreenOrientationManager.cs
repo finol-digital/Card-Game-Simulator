@@ -37,7 +37,7 @@ namespace Cgs
 
         public static bool DoesGamepadLockToLandscape
         {
-            get => PlayerPrefs.GetInt(PlayerPrefGamepadLockToLandscape, 0) == 1;
+            get => PlayerPrefs.GetInt(PlayerPrefGamepadLockToLandscape) == 1;
             set
             {
                 if (value == DoesGamepadLockToLandscape)

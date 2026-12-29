@@ -350,7 +350,7 @@ namespace UnityExtensionMethods
                 usedProxy = true;
                 Debug.Log("SaveUrlToFile::ProxyFallback:" + proxyUri);
                 unityWebRequest.Dispose();
-                unityWebRequest = CreateUnityWebRequest(proxyUri, null, null);
+                unityWebRequest = CreateUnityWebRequest(proxyUri);
                 yield return unityWebRequest.SendWebRequest();
                 success = unityWebRequest.result == UnityWebRequest.Result.Success
                           && string.IsNullOrEmpty(unityWebRequest.error);

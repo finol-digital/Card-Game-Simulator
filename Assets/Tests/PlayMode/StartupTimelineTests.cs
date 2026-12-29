@@ -21,7 +21,7 @@ namespace Tests.PlayMode
             _now = 0;
             _log = new List<string>();
             _summaries = new List<(StartupSummaryKind, string)>();
-            var session = new StartupTimelineSession(() => _now, _log.Add, 30_000, 60_000);
+            var session = new StartupTimelineSession(() => _now, _log.Add);
             session.SummaryWritten += (kind, json) => _summaries.Add((kind, json));
             return session;
         }

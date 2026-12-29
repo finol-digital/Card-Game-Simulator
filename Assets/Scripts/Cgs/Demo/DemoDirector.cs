@@ -33,7 +33,7 @@ namespace Cgs.Demo
         {
             public string id = "";
             public string game = "";
-            public bool browse = false;
+            public bool browse;
             public Gesture[] steps = Array.Empty<Gesture>();
         }
 
@@ -42,7 +42,7 @@ namespace Cgs.Demo
         {
             public string action = "";
             public string target = "";
-            public int frames = 0;
+            public int frames;
             public string expect = "";
         }
 

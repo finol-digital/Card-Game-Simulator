@@ -189,7 +189,7 @@ namespace Tests.PlayMode
                 Assert.That(menuObject.activeSelf, Is.True);
                 Assert.That(typeof(LobbyMenu).GetField("_password", BindingFlags.Instance | BindingFlags.NonPublic)
                     .GetValue(menu), Is.EqualTo(password));
-                var queue = (System.Collections.ICollection)typeof(Dialog)
+                var queue = (ICollection)typeof(Dialog)
                     .GetProperty("MessageQueue", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(dialog);
                 Assert.That(queue.Count, Is.EqualTo(1), "Only the password warning should be displayed.");
             }

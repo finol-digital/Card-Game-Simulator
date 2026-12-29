@@ -88,9 +88,9 @@ namespace Cgs.Play.Drawer
 
         private void RefreshText()
         {
-            Cgs.Localization.LocalizedUiText.Set(promptText, Cgs.Localization.UiMessage.With(
+            Localization.LocalizedUiText.Set(promptText, Localization.UiMessage.With(
                 ShouldDeal ? "play.hand.deal" : "play.hand.draw", PromptMessage, ("count", Count)));
-            Cgs.Localization.LocalizedUiText.Set(countText, Cgs.Localization.UiMessage.With(
+            Localization.LocalizedUiText.Set(countText, Localization.UiMessage.With(
                 "common.count", Count.ToString(), ("count", Count)));
         }
 

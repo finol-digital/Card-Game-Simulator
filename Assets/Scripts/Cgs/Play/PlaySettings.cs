@@ -8,6 +8,7 @@ using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.UI.ScrollRects;
 using System;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -31,7 +32,7 @@ namespace Cgs.Play
 
         public static PieceDisplaySize PieceSize
         {
-            get => PieceDisplayPolicy.Normalize(PlayerPrefs.GetInt(PlayerPrefsPieceSize, 0));
+            get => PieceDisplayPolicy.Normalize(PlayerPrefs.GetInt(PlayerPrefsPieceSize));
             set
             {
                 var choice = PieceDisplayPolicy.Normalize((int)value);
@@ -42,6 +43,7 @@ namespace Cgs.Play
             }
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetPieceSizeListeners()
         {
@@ -98,7 +100,7 @@ namespace Cgs.Play
 
         /// <summary>Whether starting the game with <paramref name="gameId"/> loads its start decks without asking.</summary>
         public static bool GetAlwaysLoadStartDecks(string gameId) =>
-            !string.IsNullOrEmpty(gameId) && PlayerPrefs.GetInt(PlayerPrefsAlwaysLoadStartDecksPrefix + gameId, 0) == 1;
+            !string.IsNullOrEmpty(gameId) && PlayerPrefs.GetInt(PlayerPrefsAlwaysLoadStartDecksPrefix + gameId) == 1;
 
         public static void SetAlwaysLoadStartDecks(string gameId, bool alwaysLoad)
         {

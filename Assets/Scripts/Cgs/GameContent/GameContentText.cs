@@ -79,7 +79,7 @@ namespace Cgs.GameContent
                 var context = GameContentPresentation.Context(_game);
                 if (_message != null)
                     LocalizedUiText.Set(_target, _message(context));
-                else
+                else if (_resolve != null)
                     LocalizedUiText.SetLiteral(_target, _resolve(context));
             }
             finally

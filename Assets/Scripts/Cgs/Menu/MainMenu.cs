@@ -42,7 +42,7 @@ namespace Cgs.Menu
 
         private static bool HasSeenWelcome
         {
-            get => PlayerPrefs.GetInt(PlayerPrefsHasSeenWelcome, 0) == 1;
+            get => PlayerPrefs.GetInt(PlayerPrefsHasSeenWelcome) == 1;
             set
             {
                 // Benchmark runs must not change saved preferences

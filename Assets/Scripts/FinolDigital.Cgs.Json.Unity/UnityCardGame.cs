@@ -46,7 +46,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
         public static string GamesImportPath => Path.Combine(Application.temporaryCachePath, "cgsGamesImport");
 #if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
-        public static string GamesDirectoryPath => Path.Combine(UnityExtensionMethods.PreviewProfile.DataPath, "games");
+        public static string GamesDirectoryPath => Path.Combine(PreviewProfile.DataPath, "games");
 #else
         public static string GamesDirectoryPath => Path.Combine(Application.persistentDataPath, "games");
 #endif
@@ -310,6 +310,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 // Copy the validated values without reparsing or touching runtime data.
                 var contract = (JsonObjectContract)new DefaultContractResolver().ResolveContract(typeof(CardGame));
                 foreach (var property in contract.Properties.Where(property => !property.Ignored && property.Writable))
+                    // ReSharper disable once PossibleNullReferenceException - Writable properties have a provider
                     property.ValueProvider.SetValue(this, property.ValueProvider.GetValue(staged));
                 LocalizationSpecified = staged.LocalizationSpecified;
                 RefreshId();
@@ -354,7 +355,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
             if (DefinitionChanged == null)
                 return;
-            foreach (Action<UnityCardGame> handler in DefinitionChanged.GetInvocationList())
+            foreach (var handler in DefinitionChanged.GetInvocationList().Cast<Action<UnityCardGame>>())
             {
                 try
                 {
@@ -572,7 +573,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 }
 
                 var backFilePath = Path.Combine(BacksDirectoryPath,
-                    cardBackFaceImageUrl.Id + "." + CardBackImageFileType.ToLower());
+                    cardBackFaceImageUrl.Id + "." + CardBackImageFileType.ToLowerInvariant());
                 if (cardBackFaceImageUrl.Url.IsAbsoluteUri)
                     yield return UnityFileMethods.SaveUrlToFile(cardBackFaceImageUrl.Url.AbsoluteUri, backFilePath);
                 else
@@ -647,7 +648,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 }
 
                 var deckFilePath = Path.Combine(DecksDirectoryPath,
-                    deckUrl.Name + "." + DeckFileType.ToString().ToLower());
+                    deckUrl.Name + "." + DeckFileType.ToString().ToLowerInvariant());
                 if (!string.IsNullOrEmpty(AllDecksUrlTxtRoot) && !string.IsNullOrEmpty(deckUrl.Txt))
                     yield return AuthoredDeckFiles.Download(this, deckUrl.Name, AllDecksUrlTxtRoot + deckUrl.Txt, deckFilePath);
                 else if (deckUrl.Url != null && deckUrl.Url.IsAbsoluteUri)
@@ -1617,7 +1618,7 @@ namespace FinolDigital.Cgs.Json.Unity
                             {
                                 if (listValueBuilder.Length > 0)
                                     listValueBuilder.Append(EnumDef.Delimiter);
-                                listValueBuilder.Append(NormalizeJsonLineBreaks(token ?? string.Empty));
+                                listValueBuilder.Append(NormalizeJsonLineBreaks(token));
                             }
                         }
 
@@ -1919,18 +1920,18 @@ namespace FinolDigital.Cgs.Json.Unity
 
             foreach (var card in Cards.Values)
             {
-                if (!string.IsNullOrEmpty(filters.Name) && !filters.Name.ToLower().Split(
+                if (!string.IsNullOrEmpty(filters.Name) && !filters.Name.ToLowerInvariant().Split(
                         new[] { CardSearchFilters.Delimiter },
-                        StringSplitOptions.RemoveEmptyEntries).All(card.Name.ToLower().Contains))
+                        StringSplitOptions.RemoveEmptyEntries).All(card.Name.ToLowerInvariant().Contains))
                     continue;
-                if (!string.IsNullOrEmpty(filters.Id) && !card.Id.ToLower().Contains(filters.Id.ToLower()))
+                if (!string.IsNullOrEmpty(filters.Id) && !card.Id.ToLowerInvariant().Contains(filters.Id.ToLowerInvariant()))
                     continue;
                 if (!string.IsNullOrEmpty(filters.SetCode) &&
-                    !card.SetCode.ToLower().Contains(filters.SetCode.ToLower()))
+                    !card.SetCode.ToLowerInvariant().Contains(filters.SetCode.ToLowerInvariant()))
                     continue;
                 var propsMatch = true;
                 foreach (var filter in filters.StringProperties)
-                    if (!card.GetPropertyValueString(filter.Key).ToLower().Contains(filter.Value.ToLower()))
+                    if (!card.GetPropertyValueString(filter.Key).ToLowerInvariant().Contains(filter.Value.ToLowerInvariant()))
                         propsMatch = false;
                 foreach (var filter in filters.IntMinProperties)
                     if (card.GetPropertyValueInt(filter.Key) < filter.Value)

@@ -151,7 +151,7 @@ namespace Cgs.Menu
 #if UNITY_WEBGL && !UNITY_EDITOR
                 LocalizedUiText.SetLiteral(backsFolderText, FileBrowserHelpers.GetFilename(value));
 #else
-                Cgs.Localization.LocalizedUiText.SetLiteral(backsFolderText, _backsFolderPath);
+                LocalizedUiText.SetLiteral(backsFolderText, _backsFolderPath);
 #endif
             }
         }
@@ -205,7 +205,7 @@ namespace Cgs.Menu
         {
             try
             {
-                foreach (var report in Cgs.GameContent.GameContentPresentation.Diagnostics(CardGameManager.Current))
+                foreach (var report in GameContent.GameContentPresentation.Diagnostics(CardGameManager.Current))
                 {
                     foreach (var diagnostic in report.Diagnostics)
                         Debug.LogWarning($"Game-content localization [{report.Locale}] {diagnostic.Path}: {diagnostic.Message}");

@@ -49,7 +49,7 @@ namespace Cgs.Localization
         // Tests replace the process arguments to check the -language= override
         internal static Func<string[]> CommandLineArgs = Environment.GetCommandLineArgs;
 
-        [SerializeField] List<SupportedLanguage> languages = new();
+        [SerializeField] List<SupportedLanguage> languages;
 
         public IReadOnlyList<SupportedLanguage> Languages => languages;
 

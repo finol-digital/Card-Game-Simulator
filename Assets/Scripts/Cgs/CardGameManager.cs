@@ -108,7 +108,7 @@ namespace Cgs
 
         public bool IsSearchingForServer { get; set; }
 
-        public SortedDictionary<string, UnityCardGame> AllCardGames { get; } = new();
+        public SortedDictionary<string, UnityCardGame> AllCardGames { get; } = new(StringComparer.CurrentCulture);
 
         public UnityCardGame Previous
         {
@@ -264,6 +264,7 @@ namespace Cgs
             }
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
@@ -337,7 +338,7 @@ namespace Cgs
         }
 
 #if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
-        internal static string BundledGamesStatePath => Path.Combine(UnityExtensionMethods.PreviewProfile.DataPath, "games-install");
+        internal static string BundledGamesStatePath => Path.Combine(PreviewProfile.DataPath, "games-install");
 #else
         internal static string BundledGamesStatePath => Path.Combine(Application.persistentDataPath, "games-install");
 #endif
@@ -1094,6 +1095,8 @@ namespace Cgs
         /// Loads <paramref name="targetGame"/>'s content in the background, then resets the scene. A later selection or
         /// scene load supersedes this one; a load that is already running is waited for instead of being repeated.
         /// </summary>
+        /// <param name="targetGame">The game to load.</param>
+        /// <param name="selectionVersion">The selection this reset is for; a newer selection cancels it.</param>
         /// <param name="afterFirstFrame">Waits until the scene has drawn and accepted input once, as on scene load.
         /// Otherwise, as when the player selects a game, the scene also refreshes every frame while it loads.</param>
         private IEnumerator ResetGameSceneAsync(UnityCardGame targetGame, int selectionVersion,

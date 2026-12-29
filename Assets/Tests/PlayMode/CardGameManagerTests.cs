@@ -158,7 +158,7 @@ namespace Tests.PlayMode
             CardGameManager.Instance.Select(newCardGame.Id);
 
             var card = new UnityCard(CardGameManager.Current,
-                Guid.NewGuid().ToString().ToUpper()
+                Guid.NewGuid().ToString().ToUpperInvariant()
                 , "Test",
                 Set.DefaultCode, null,
                 false);
@@ -232,7 +232,7 @@ namespace Tests.PlayMode
             expectedImages.AddRange(cardGame.CardBackFaceImageUrls
                 .Where(cardBack => !string.IsNullOrEmpty(cardBack.Id))
                 .Select(cardBack => (cardBack.Url, Path.Combine(cardGame.BacksDirectoryPath,
-                    cardBack.Id + "." + cardGame.CardBackImageFileType.ToLower()))));
+                    cardBack.Id + "." + cardGame.CardBackImageFileType.ToLowerInvariant()))));
             expectedImages.AddRange(cardGame.GameBoardUrls
                 .Where(gameBoard => !string.IsNullOrEmpty(gameBoard.Id))
                 .Select(gameBoard => (gameBoard.Url, cardGame.GameBoardsDirectoryPath + "/" + gameBoard.Id + "." +

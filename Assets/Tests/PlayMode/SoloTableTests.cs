@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Cgs;
-using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.Menu;
 using Cgs.Play;

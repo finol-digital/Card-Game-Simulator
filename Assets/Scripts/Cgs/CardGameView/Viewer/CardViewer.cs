@@ -87,6 +87,7 @@ namespace Cgs.CardGameView.Viewer
         internal static bool HasShortcutFocus => _instance != null &&
                                                  (_instance.IsVisible || _instance.WasVisible || _instance.Zoom);
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
@@ -203,7 +204,7 @@ namespace Cgs.CardGameView.Viewer
         private int _selectedPropertyIndex;
         private UnityCard _propertyListCard;
 
-        public bool CanPreviewOnHover => alwaysShowHoverInViewer || Cgs.Menu.Settings.PreviewOnMouseOver;
+        public bool CanPreviewOnHover => alwaysShowHoverInViewer || Menu.Settings.PreviewOnMouseOver;
 
         public CardModel PreviewCardModel
         {
@@ -256,7 +257,7 @@ namespace Cgs.CardGameView.Viewer
             foreach (var previewName in previewNameText)
                 GameContentText.Set(previewName, card.Game, display => display.CardName(card));
             foreach (var previewId in previewIdText)
-                Cgs.Localization.LocalizedUiText.SetLiteral(previewId, card.Id);
+                LocalizedUiText.SetLiteral(previewId, card.Id);
         }
 
         private bool HasPreviewSource => _previewCardModel != null || _previewCardStack != null;
@@ -749,12 +750,12 @@ namespace Cgs.CardGameView.Viewer
             if (SelectedCardModel == null || !IsVisible)
             {
                 foreach (var nameText in nameTexts)
-                    Cgs.Localization.LocalizedUiText.SetLiteral(nameText, string.Empty);
+                    LocalizedUiText.SetLiteral(nameText, string.Empty);
                 foreach (var uniqueIdText in uniqueIdTexts)
-                    Cgs.Localization.LocalizedUiText.SetLiteral(uniqueIdText, string.Empty);
-                Cgs.Localization.LocalizedUiText.SetLiteral(idText, string.Empty);
-                Cgs.Localization.LocalizedUiText.SetLiteral(setText, string.Empty);
-                Cgs.Localization.LocalizedUiText.SetLiteral(propertyListText, string.Empty);
+                    LocalizedUiText.SetLiteral(uniqueIdText, string.Empty);
+                LocalizedUiText.SetLiteral(idText, string.Empty);
+                LocalizedUiText.SetLiteral(setText, string.Empty);
+                LocalizedUiText.SetLiteral(propertyListText, string.Empty);
                 _propertyListCard = null;
                 ResetPropertyValueText();
                 return;
@@ -763,8 +764,8 @@ namespace Cgs.CardGameView.Viewer
             foreach (var nameText in nameTexts)
                 GameContentText.Set(nameText, SelectedCardModel.Value.Game, display => display.CardName(SelectedCardModel.Value));
             foreach (var uniqueIdText in uniqueIdTexts)
-                Cgs.Localization.LocalizedUiText.SetLiteral(uniqueIdText, SelectedCardModel.Id);
-            Cgs.Localization.LocalizedUiText.Set(idText, CardIdMessage(SelectedCardModel.Value));
+                LocalizedUiText.SetLiteral(uniqueIdText, SelectedCardModel.Id);
+            LocalizedUiText.Set(idText, CardIdMessage(SelectedCardModel.Value));
             GameContentText.SetMessage(setText, SelectedCardModel.Value.Game, display =>
                 CardSetMessage(display, SelectedCardModel.Value));
             if (maximal != null)
@@ -842,7 +843,7 @@ namespace Cgs.CardGameView.Viewer
             if (SelectedCardModel == null || !IsVisible)
             {
                 foreach (var propertyValueText in propertyValueTexts)
-                    Cgs.Localization.LocalizedUiText.SetLiteral(propertyValueText, string.Empty);
+                    LocalizedUiText.SetLiteral(propertyValueText, string.Empty);
                 return;
             }
 
@@ -897,7 +898,7 @@ namespace Cgs.CardGameView.Viewer
 
         private void UpdateHoverOverlay()
         {
-            if (!Cgs.Menu.Settings.PreviewOnMouseOver)
+            if (!Menu.Settings.PreviewOnMouseOver)
             {
                 _hoverPreview?.Hide();
                 return;

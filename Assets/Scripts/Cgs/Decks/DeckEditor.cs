@@ -442,7 +442,7 @@ namespace Cgs.Decks
             newName = UnityFileMethods.GetSafeFileName(newName);
             if (SavedDeck is UnityDeck authored && newName != authored.Name)
                 authored.ClearAuthoredName();
-            Cgs.Localization.LocalizedUiText.SetLiteral(nameText, newName + (HasChanged ? ChangeIndicator : string.Empty));
+            LocalizedUiText.SetLiteral(nameText, newName + (HasChanged ? ChangeIndicator : string.Empty));
             return newName;
         }
 
@@ -453,13 +453,13 @@ namespace Cgs.Decks
             if (SavedDeck != null)
                 deckName = SavedDeck.Name;
             var canonicalName = deckName;
-            Cgs.GameContent.GameContentText.Set(nameText, CardGameManager.Current, display =>
+            GameContent.GameContentText.Set(nameText, CardGameManager.Current, display =>
             {
                 var authoredName = (SavedDeck as UnityDeck)?.AuthoredName;
                 return display.DeckName(authoredName ?? canonicalName, authoredName != null) +
                     (HasChanged ? ChangeIndicator : string.Empty);
             });
-            Cgs.Localization.LocalizedUiText.SetNumber(countText, CurrentDeck.Cards.Count);
+            LocalizedUiText.SetNumber(countText, CurrentDeck.Cards.Count);
         }
 
         private void InputLoad(InputAction.CallbackContext callbackContext)

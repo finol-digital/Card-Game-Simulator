@@ -41,8 +41,8 @@ namespace Cgs
                 Debug.Log("[DeckInput] Steam Input virtual gamepad connected");
             }
             else if (_last.buttons == state.buttons && _last.leftStick.Equals(state.leftStick)
-                     && _last.rightStick.Equals(state.rightStick) && _last.leftTrigger == state.leftTrigger
-                     && _last.rightTrigger == state.rightTrigger)
+                     && _last.rightStick.Equals(state.rightStick) && _last.leftTrigger.Equals(state.leftTrigger)
+                     && _last.rightTrigger.Equals(state.rightTrigger))
                 return;
 
             InputSystem.QueueStateEvent(_device, state);

@@ -428,7 +428,7 @@ namespace Cgs.Play.Multiplayer
 #if CGS_DEMO
             var isLocalOnly = true;
 #elif UNITY_EDITOR
-            var isLocalOnly = UnityExtensionMethods.PreviewProfile.Active;
+            var isLocalOnly = PreviewProfile.Active;
 #else
             var isLocalOnly = false;
 #endif

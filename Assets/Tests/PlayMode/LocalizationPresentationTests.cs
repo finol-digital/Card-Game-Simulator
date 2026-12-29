@@ -28,8 +28,8 @@ namespace Tests.PlayMode
 
     public class LocalizationTestSettings : LocalizationSettings
     {
-        public Locale SelectedForTest;
-        public override Locale GetSelectedLocale() => SelectedForTest;
+        public Locale selectedForTest;
+        public override Locale GetSelectedLocale() => selectedForTest;
     }
 
     public class LocalizationPresentationTests
@@ -292,10 +292,10 @@ namespace Tests.PlayMode
                 Assert.AreEqual(CgsLocalization.Languages.Count, dropdown.options.Count);
                 Assert.AreEqual(0, dropdown.value);
                 Assert.AreEqual(CgsLocalization.Languages[0].NativeName, dropdown.options[0].text);
-                stub.SelectedForTest = selectedLocale;
+                stub.selectedForTest = selectedLocale;
                 refresh.Invoke(settings, null);
                 Assert.AreEqual("es", CgsLocalization.Languages[dropdown.value].Code);
-                stub.SelectedForTest = null;
+                stub.selectedForTest = null;
                 Assert.DoesNotThrow(() => refresh.Invoke(settings, null));
                 Assert.AreEqual(0, dropdown.value);
                 Assert.AreEqual(0, notifications);

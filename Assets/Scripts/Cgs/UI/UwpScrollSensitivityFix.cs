@@ -10,12 +10,12 @@ namespace Cgs.UI
     [RequireComponent(typeof(InputSystemUIInputModule))]
     public class UwpScrollSensitivityFix : MonoBehaviour
     {
+#if UNITY_WSA && !UNITY_EDITOR
         // Windows reports raw mouse wheel deltas of +/-120 per tick.
         // The Input System normalizes this to +/-1 on StandaloneWindows,
         // but not on UWP/WSA, so rescale to match the other platforms.
         private const float WindowsScrollDeltaPerTick = 120f;
 
-#if UNITY_WSA && !UNITY_EDITOR
         protected void Awake()
         {
             var inputModule = GetComponent<InputSystemUIInputModule>();
