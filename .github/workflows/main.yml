@@ -19,6 +19,7 @@ on:
       - 'ProjectSettings/**'
       - '.editorconfig'
       - '.config/dotnet-tools.json'
+      - 'Directory.Build.targets'
       - '.github/workflows/main.yml'
       - '.github/workflows/unity-linux-build.yml'
       - 'tools/ci/**'
@@ -39,6 +40,7 @@ on:
       - 'ProjectSettings/**'
       - '.editorconfig'
       - '.config/dotnet-tools.json'
+      - 'Directory.Build.targets'
       - '.github/workflows/main.yml'
       - '.github/workflows/unity-linux-build.yml'
       - 'tools/ci/**'
@@ -267,13 +269,17 @@ jobs:
         timeout-minutes: 20
         shell: bash
         env:
+          DOTNET_VERSION: 10.0.405
+          DOTNET_SHA512: 04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
           FrameworkPathOverride: /opt/unity/Editor/Data/MonoBleedingEdge/
         run: |
           apt-get update
           apt-get install -y python3
-          curl --proto "=https" -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
-          bash "$RUNNER_TEMP/dotnet-install.sh" --channel 10.0 --install-dir "$RUNNER_TEMP/dotnet"
+          curl --proto "=https" --retry 3 -fsSL "https://builds.dotnet.microsoft.com/dotnet/Sdk/$DOTNET_VERSION/dotnet-sdk-$DOTNET_VERSION-linux-x64.tar.gz" -o "$RUNNER_TEMP/dotnet.tar.gz"
+          echo "$DOTNET_SHA512  $RUNNER_TEMP/dotnet.tar.gz" | sha512sum --check
+          mkdir -p "$RUNNER_TEMP/dotnet"
+          tar -xzf "$RUNNER_TEMP/dotnet.tar.gz" -C "$RUNNER_TEMP/dotnet"
           export DOTNET_ROOT="$RUNNER_TEMP/dotnet" PATH="$RUNNER_TEMP/dotnet:$PATH"
           python3 tools/ci/rider_inspections.py --caches-home "$RUNNER_TEMP/inspectcode"
       - name: Download Code Coverage
@@ -292,6 +298,13 @@ jobs:
             echo "::error title=Code coverage::The tests produced no OpenCover reports"
             exit 1
           fi
+          # Each mode also writes a baseline report with no visits, so the reports existing isn't enough.
+          for mode in EditMode PlayMode; do
+            if ! grep -rqE --include='TestCoverageResults_*.xml' '<SequencePoint vc="[1-9]' CodeCoverage/*-opencov/"$mode"; then
+              echo "::error title=Code coverage::The $mode tests covered no code"
+              exit 1
+            fi
+          done
           sed -i "s#/github/workspace/#$GITHUB_WORKSPACE/#g" "${reports[@]}"
           if ! grep -qF "fullPath=\"$GITHUB_WORKSPACE/Assets/Scripts/" "${reports[@]}"; then
             echo "::error title=Code coverage::The OpenCover reports do not reference this checkout's Assets/Scripts"

@@ -10,7 +10,10 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 
 # Severities for the JetBrains inspections that Rider and "jb inspectcode" share.
+# Keep each one to the code that needs it, so that new mistakes elsewhere still show up.
+
 # The JSON library marks properties as never null, but null values in game files still reach them.
+[Assets/Scripts/{FinolDigital.Cgs.Json.Unity/**,Cgs/GameContent/GameContentLabel,Cgs/Play/PlayController}.cs]
 resharper_constant_conditional_access_qualifier_highlighting = hint
 resharper_constant_null_coalescing_condition_highlighting = hint
 
@@ -24,6 +27,6 @@ resharper_possible_invalid_operation_exception_highlighting = hint
 resharper_possible_null_reference_exception_highlighting = hint
 
 # Editor tools read repository JSON that tools/localization/validate.py or the storyboard tests check.
-[Assets/Scripts/Cgs/{Demo/DemoPreview,Editor/**}.cs]
+[Assets/Scripts/Cgs/{Demo/DemoPreview,Editor/Localization/**}.cs]
 resharper_assign_null_to_not_null_attribute_highlighting = hint
 resharper_possible_null_reference_exception_highlighting = hint
