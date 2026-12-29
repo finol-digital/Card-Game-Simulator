@@ -56,7 +56,9 @@ namespace Cgs.Editor
                 return;
 
             // The same clear that TextMesh Pro does when the Editor quits, which keeps the font features
-            var clear = typeof(TMP_FontAsset).GetMethod(ClearMethodName, BindingFlags.Instance | BindingFlags.NonPublic);
+            // TextMesh Pro has no public equivalent, and a missing method is handled below.
+            var clear = typeof(TMP_FontAsset).GetMethod(ClearMethodName,
+                BindingFlags.Instance | BindingFlags.NonPublic); // NOSONAR
             if (clear == null)
             {
                 Debug.LogWarning(MissingClearMethodWarning);

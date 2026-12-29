@@ -75,9 +75,9 @@ namespace Tests.PlayMode
         private void AssertComplete(string gameId)
         {
             var expected = Directory.GetFiles(Path.Combine(_bundle, gameId), "*", SearchOption.AllDirectories)
-                .Select(file => Path.GetRelativePath(Path.Combine(_bundle, gameId), file)).OrderBy(f => f).ToList();
+                .Select(file => Path.GetRelativePath(Path.Combine(_bundle, gameId), file)).OrderBy(f => f, StringComparer.Ordinal).ToList();
             var actual = Directory.GetFiles(Path.Combine(_games, gameId), "*", SearchOption.AllDirectories)
-                .Select(file => Path.GetRelativePath(Path.Combine(_games, gameId), file)).OrderBy(f => f).ToList();
+                .Select(file => Path.GetRelativePath(Path.Combine(_games, gameId), file)).OrderBy(f => f, StringComparer.Ordinal).ToList();
             CollectionAssert.AreEqual(expected, actual, gameId + " has every bundled file");
         }
 

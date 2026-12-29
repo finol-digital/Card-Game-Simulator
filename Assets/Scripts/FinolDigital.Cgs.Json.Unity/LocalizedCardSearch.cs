@@ -29,14 +29,14 @@ namespace FinolDigital.Cgs.Json.Unity
             foreach (var pair in filters.IntMaxProperties) canonical.IntMaxProperties.Add(pair.Key, pair.Value);
             foreach (var pair in filters.BoolProperties) canonical.BoolProperties.Add(pair.Key, pair.Value);
             foreach (var pair in filters.EnumProperties) canonical.EnumProperties.Add(pair.Key, pair.Value);
-            var words = (filters.Name ?? string.Empty).ToLower().Split(new[] { CardSearchFilters.Delimiter },
+            var words = (filters.Name ?? string.Empty).ToLowerInvariant().Split(new[] { CardSearchFilters.Delimiter },
                 StringSplitOptions.RemoveEmptyEntries);
             // Preserve the caller's mutable controls and canonical result order.
             var textFilters = filters.StringProperties.ToArray();
             return game.FilterCards(canonical).Where(card =>
-                words.All(word => card.Name.ToLower().Contains(word) || display.CardName(card).ToLower().Contains(word)) &&
-                textFilters.All(pair => card.GetPropertyValueString(pair.Key).ToLower().Contains(pair.Value.ToLower()) ||
-                    display.PropertyValue(card, pair.Key).ToLower().Contains(pair.Value.ToLower())));
+                words.All(word => card.Name.ToLowerInvariant().Contains(word) || display.CardName(card).ToLowerInvariant().Contains(word)) &&
+                textFilters.All(pair => card.GetPropertyValueString(pair.Key).ToLowerInvariant().Contains(pair.Value.ToLowerInvariant()) ||
+                    display.PropertyValue(card, pair.Key).ToLowerInvariant().Contains(pair.Value.ToLowerInvariant())));
         }
     }
 }

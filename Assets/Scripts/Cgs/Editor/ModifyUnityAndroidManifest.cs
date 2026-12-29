@@ -12,10 +12,10 @@ namespace Cgs.Editor
 {
     public class ModifyUnityAndroidAppManifest : IPostGenerateGradleAndroidProject
     {
-        public void OnPostGenerateGradleAndroidProject(string basePath)
+        public void OnPostGenerateGradleAndroidProject(string path)
         {
             Debug.Log("OnPostGenerateGradleAndroidProject");
-            var androidManifest = new AndroidManifest(GetManifestPath(basePath));
+            var androidManifest = new AndroidManifest(GetManifestPath(path));
             androidManifest.SetDeepLinkHook();
             var androidManifestPath = androidManifest.Save();
             Debug.Log($"Updated Android Manifest {androidManifestPath}");
@@ -55,8 +55,7 @@ namespace Cgs.Editor
             using (var reader = new XmlTextReader(_path))
             {
                 reader.Read();
-                // ReSharper disable once VirtualMemberCallInConstructor
-                Load(reader);
+                base.Load(reader);
             }
 
             NsMgr = new XmlNamespaceManager(NameTable);

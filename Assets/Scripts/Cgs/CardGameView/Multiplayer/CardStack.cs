@@ -32,6 +32,7 @@ namespace Cgs.CardGameView.Multiplayer
     {
         [ThreadStatic] private static Random _local;
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
@@ -149,7 +150,7 @@ namespace Cgs.CardGameView.Multiplayer
             }
         }
         public string DisplayName => ResolveDisplayName(GameContentPresentation.Context(CardGameManager.Current));
-        public string ResolveDisplayName(FinolDigital.Cgs.Json.LocalizationContext context) =>
+        public string ResolveDisplayName(LocalizationContext context) =>
             ContentLabel != null && ContentLabel.Key == Name ? ContentLabel.Resolve(context, Name) : Name;
         public override string ViewValue => DisplayName;
 
@@ -381,7 +382,7 @@ namespace Cgs.CardGameView.Multiplayer
             gameObject.GetOrAddComponent<BoxCollider2D>().size = CardGameManager.PixelsPerInch * cardSize;
 
             GameContentText.Set(deckLabel, CardGameManager.Current, ResolveDisplayName);
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, Cards.Count);
+            LocalizedUiText.SetNumber(countLabel, Cards.Count);
 
             SetBackImage();
             if (IsTopFaceup)
@@ -613,7 +614,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         private void SyncView()
         {
-            Cgs.Localization.LocalizedUiText.SetNumber(countLabel, Cards.Count);
+            LocalizedUiText.SetNumber(countLabel, Cards.Count);
             if (Viewer != null)
                 Viewer.Sync(this);
         }

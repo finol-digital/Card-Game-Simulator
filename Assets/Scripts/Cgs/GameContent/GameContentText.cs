@@ -70,7 +70,7 @@ namespace Cgs.GameContent
 
         private void Refresh(UnityCardGame changedGame)
         {
-            if (_target == null || _game == null || (_resolve == null && _message == null) ||
+            if (_target == null || _game == null ||
                 (changedGame != null && changedGame != _game))
                 return;
             _applying = true;
@@ -79,7 +79,7 @@ namespace Cgs.GameContent
                 var context = GameContentPresentation.Context(_game);
                 if (_message != null)
                     LocalizedUiText.Set(_target, _message(context));
-                else
+                else if (_resolve != null)
                     LocalizedUiText.SetLiteral(_target, _resolve(context));
             }
             finally

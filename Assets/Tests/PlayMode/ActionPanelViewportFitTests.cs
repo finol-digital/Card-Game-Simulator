@@ -639,7 +639,7 @@ namespace Tests.PlayMode
                     continue;
                 }
                 if (behaviour is ToolTip || behaviour is ActionPanelViewportFit
-                                        || behaviour is UnityEngine.EventSystems.UIBehaviour)
+                                        || behaviour is UIBehaviour)
                     continue;
                 Object.DestroyImmediate(behaviour);
             }

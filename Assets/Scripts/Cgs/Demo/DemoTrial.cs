@@ -119,13 +119,13 @@ namespace Cgs.Demo
             Application.Quit(1);
         }
 
-        private string Marker(string name) => Path.Combine(_root, name);
+        private string Marker(string fileName) => Path.Combine(_root, fileName);
 
-        private void Signal(string name, string value)
+        private void Signal(string fileName, string value)
         {
             if (_onPreviewEnd != null)
                 return;
-            var path = Marker(name);
+            var path = Marker(fileName);
             File.WriteAllText(path + ".tmp", value);
             File.Move(path + ".tmp", path);
         }

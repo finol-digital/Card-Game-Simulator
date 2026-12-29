@@ -206,7 +206,7 @@ namespace Cgs.CardGameView.Multiplayer
         public void OnChangeValue(int oldValue, int newValue)
         {
             _value = newValue;
-            Cgs.Localization.LocalizedUiText.SetNumber(valueText, newValue);
+            LocalizedUiText.SetNumber(valueText, newValue);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]

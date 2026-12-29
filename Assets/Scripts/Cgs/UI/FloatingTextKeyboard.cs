@@ -55,7 +55,7 @@ namespace Cgs.UI
                 _requested = false;
             }
 
-            if (!IsEditableFieldFocused())
+            if (_selection == null || !IsEditableFieldFocused())
             {
                 Close();
                 _requested = false;
@@ -73,7 +73,7 @@ namespace Cgs.UI
                 return;
 
             _requested = true; // Failed requests must not retry every frame either.
-            var multiline = _legacy != null ? _legacy.multiLine : _tmp.multiLine;
+            var multiline = _legacy != null ? _legacy.multiLine : _tmp != null && _tmp.multiLine;
             rect.GetWorldCorners(_corners);
             var min = new Vector2(float.MaxValue, float.MaxValue);
             var max = new Vector2(float.MinValue, float.MinValue);

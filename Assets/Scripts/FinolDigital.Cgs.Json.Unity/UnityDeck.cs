@@ -47,14 +47,15 @@ namespace FinolDigital.Cgs.Json.Unity
         }
 
         public string FilePath => ((UnityCardGame) SourceGame).DecksDirectoryPath + Path.DirectorySeparatorChar +
-                                  UnityFileMethods.GetSafeFileName(Name + "." + FileType.ToString().ToLower());
+                                  UnityFileMethods.GetSafeFileName(Name + "." + FileType.ToString().ToLowerInvariant());
 
         private string PrintPdfDirectory => ((UnityCardGame) SourceGame).DecksDirectoryPath + "/printpdf";
 
         private string PrintPdfFilePath =>
             PrintPdfDirectory + "/" + UnityFileMethods.GetSafeFileName(Name + ".pdf");
 
-        public override IReadOnlyCollection<Card> Cards => new List<Card>(_cards);
+        /// <summary>A live view of the deck. Copy it before changing the deck while going through the cards.</summary>
+        public override IReadOnlyCollection<Card> Cards => _cards;
         private readonly List<UnityCard> _cards;
 
         public IReadOnlyDictionary<string, int> MissingCards =>
@@ -387,8 +388,11 @@ namespace FinolDigital.Cgs.Json.Unity
             public double Left(int cardNumber) =>
                 _leftMargin + cardNumber % CardsPerPage % _cardsPerRow * CardWidth;
 
-            public double Top(int cardNumber) =>
-                _topMargin + cardNumber % CardsPerPage / _cardsPerRow * CardHeight;
+            public double Top(int cardNumber)
+            {
+                var row = cardNumber % CardsPerPage / _cardsPerRow;
+                return _topMargin + row * CardHeight;
+            }
         }
 
         // NOTE: CAN THROW EXCEPTION
@@ -409,7 +413,7 @@ namespace FinolDigital.Cgs.Json.Unity
             var webpPngCache = new Dictionary<string, byte[]>();
             for (var cardNumber = 0; cardNumber < Cards.Count; cardNumber++)
             {
-                if (cardNumber % layout.CardsPerPage == 0)
+                if (gfx == null || cardNumber % layout.CardsPerPage == 0)
                 {
                     var page = pdfDocument.AddPage();
                     page.Size = PageSize.Letter;
@@ -428,8 +432,8 @@ namespace FinolDigital.Cgs.Json.Unity
                             var texture = UnityFileMethods.DecodeWebpReadable(File.ReadAllBytes(imageFilePath));
                             if (texture == null)
                             {
-                                const string DecodeErrorMessage = "Unable to decode webp image: ";
-                                throw new InvalidOperationException(DecodeErrorMessage + imageFilePath);
+                                const string decodeErrorMessage = "Unable to decode webp image: ";
+                                throw new InvalidOperationException(decodeErrorMessage + imageFilePath);
                             }
                             pngBytes = texture.EncodeToPNG();
                             UnityEngine.Object.Destroy(texture);
@@ -445,8 +449,8 @@ namespace FinolDigital.Cgs.Json.Unity
                 }
                 catch (Exception e)
                 {
-                    const string FileOpErrorMessage = "Failed to load image file for PDF rendering: ";
-                    Debug.LogError(FileOpErrorMessage + imageFilePath + " - " + e.Message);
+                    const string fileOpErrorMessage = "Failed to load image file for PDF rendering: ";
+                    Debug.LogError(fileOpErrorMessage + imageFilePath + " - " + e.Message);
                     throw;
                 }
                 gfx.DrawImage(xImage, layout.Left(cardNumber), layout.Top(cardNumber), layout.CardWidth,
@@ -487,6 +491,11 @@ namespace FinolDigital.Cgs.Json.Unity
         {
             if (printed == null)
                 throw new ArgumentNullException(nameof(printed));
+            return PrintJpegPdfPages(printed);
+        }
+
+        private System.Collections.IEnumerator PrintJpegPdfPages(Action<Uri> printed)
+        {
             if (!Directory.Exists(PrintPdfDirectory))
                 Directory.CreateDirectory(PrintPdfDirectory);
 
@@ -586,8 +595,8 @@ namespace FinolDigital.Cgs.Json.Unity
             }
             catch (Exception e)
             {
-                const string FileOpErrorMessage = "Failed to load image file for PDF rendering: ";
-                Debug.LogError(FileOpErrorMessage + imageFilePath + " - " + e.Message);
+                const string fileOpErrorMessage = "Failed to load image file for PDF rendering: ";
+                Debug.LogError(fileOpErrorMessage + imageFilePath + " - " + e.Message);
                 throw;
             }
             finally

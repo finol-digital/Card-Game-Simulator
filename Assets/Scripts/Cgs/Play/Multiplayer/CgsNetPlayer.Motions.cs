@@ -62,6 +62,7 @@ namespace Cgs.Play.Multiplayer
         }
 
         [ClientRpc]
+        // ReSharper disable once UnusedParameter.Local
         private void MoveResultClientRpc(int operation, bool accepted, ClientRpcParams clientRpcParams = default)
         {
             if (!_pendingMoves.Remove(operation, out var move))

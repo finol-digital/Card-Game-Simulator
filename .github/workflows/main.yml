@@ -7,6 +7,8 @@ env:
   UNITY_VERSION: 6000.7.0f1
   # unityci/editor image version; game-ci actions default to 3, which has no Unity 6.7 images.
   UNITY_IMAGE_VERSION: 4
+  # Measure only first-party assemblies, not vendored plugins or the tests themselves.
+  COVERAGE_OPTIONS: generateAdditionalMetrics;generateHtmlReport;generateBadgeReport;dontClear;assemblyFilters:+Cgs,+Cgs.*,+CgsDemo,+FinolDigital.Cgs.*,+UnityExtensionMethods
 on:
   push:
     branches:
@@ -15,6 +17,9 @@ on:
       - 'Assets/**'
       - 'Packages/**'
       - 'ProjectSettings/**'
+      - '.editorconfig'
+      - '.config/dotnet-tools.json'
+      - 'Directory.Build.targets'
       - '.github/workflows/main.yml'
       - '.github/workflows/unity-linux-build.yml'
       - 'tools/ci/**'
@@ -33,6 +38,9 @@ on:
       - 'Assets/**'
       - 'Packages/**'
       - 'ProjectSettings/**'
+      - '.editorconfig'
+      - '.config/dotnet-tools.json'
+      - 'Directory.Build.targets'
       - '.github/workflows/main.yml'
       - '.github/workflows/unity-linux-build.yml'
       - 'tools/ci/**'
@@ -157,6 +165,7 @@ jobs:
         with:
           containerRegistryImageVersion: ${{ env.UNITY_IMAGE_VERSION }}
           testMode: editmode
+          coverageOptions: ${{ env.COVERAGE_OPTIONS }}
       - name: Run PlayMode Tests
         uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # main
         env:
@@ -166,7 +175,15 @@ jobs:
         with:
           containerRegistryImageVersion: ${{ env.UNITY_IMAGE_VERSION }}
           testMode: playmode
+          coverageOptions: ${{ env.COVERAGE_OPTIONS }}
           githubToken: ${{ secrets.GITHUB_TOKEN }}
+      # Quality Check sends the OpenCover files to SonarQube; Report/index.html is for people.
+      - name: Upload Code Coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: code-coverage
+          path: CodeCoverage
+          if-no-files-found: error
       # The test runner writes each Unity Editor log to artifacts/<testMode>.log.
       - name: Scan Unity Logs for Warnings
         if: ${{ !cancelled() }}
@@ -209,13 +226,14 @@ jobs:
           commit_message: Update Release Notes (MINOR)
   lint:
     name: Quality Check
-    needs: prepare
-    if: needs.prepare.outputs.run == 'true'
+    # Wait for the tests' coverage, but still analyze the code when the tests fail.
+    needs: [prepare, tests]
+    if: ${{ !cancelled() && needs.prepare.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     container:
       image: unityci/editor:ubuntu-6000.7.0f1-linux-il2cpp-4
       options: --shm-size=1025m
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -244,6 +262,54 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD_PERSONAL }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL_PERSONAL }}
         run: unity-editor -quit -batchmode -nographics -logFile /dev/stdout -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD"
+      # Runs before SonarQube, which moves and edits the solution. Its result is enforced at the end of the job.
+      - name: Rider Inspections
+        id: inspections
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        env:
+          DOTNET_VERSION: 10.0.405
+          DOTNET_SHA512: 04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
+          FrameworkPathOverride: /opt/unity/Editor/Data/MonoBleedingEdge/
+        run: |
+          apt-get update
+          apt-get install -y python3
+          curl --proto "=https" --retry 3 -fsSL "https://builds.dotnet.microsoft.com/dotnet/Sdk/$DOTNET_VERSION/dotnet-sdk-$DOTNET_VERSION-linux-x64.tar.gz" -o "$RUNNER_TEMP/dotnet.tar.gz"
+          echo "$DOTNET_SHA512  $RUNNER_TEMP/dotnet.tar.gz" | sha512sum --check
+          mkdir -p "$RUNNER_TEMP/dotnet"
+          tar -xzf "$RUNNER_TEMP/dotnet.tar.gz" -C "$RUNNER_TEMP/dotnet"
+          export DOTNET_ROOT="$RUNNER_TEMP/dotnet" PATH="$RUNNER_TEMP/dotnet:$PATH"
+          python3 tools/ci/rider_inspections.py --caches-home "$RUNNER_TEMP/inspectcode"
+      - name: Download Code Coverage
+        if: needs.tests.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-coverage
+          path: CodeCoverage
+      # The test container mounts the repository at a different path than this job's container.
+      - name: Localize Code Coverage Paths
+        if: needs.tests.result == 'success'
+        shell: bash
+        run: |
+          mapfile -t reports < <(find CodeCoverage -path '*-opencov/*' -name 'TestCoverageResults_*.xml')
+          if [ "${#reports[@]}" -eq 0 ]; then
+            echo "::error title=Code coverage::The tests produced no OpenCover reports"
+            exit 1
+          fi
+          # Each mode also writes a baseline report with no visits, so the reports existing isn't enough.
+          for mode in EditMode PlayMode; do
+            if ! grep -rqE --include='TestCoverageResults_*.xml' '<SequencePoint vc="[1-9]' CodeCoverage/*-opencov/"$mode"; then
+              echo "::error title=Code coverage::The $mode tests covered no code"
+              exit 1
+            fi
+          done
+          sed -i "s#/github/workspace/#$GITHUB_WORKSPACE/#g" "${reports[@]}"
+          if ! grep -qF "fullPath=\"$GITHUB_WORKSPACE/Assets/Scripts/" "${reports[@]}"; then
+            echo "::error title=Code coverage::The OpenCover reports do not reference this checkout's Assets/Scripts"
+            exit 1
+          fi
       - name: SonarQube Analysis
         env:
           FrameworkPathOverride: /opt/unity/Editor/Data/MonoBleedingEdge/
@@ -267,9 +333,10 @@ jobs:
             /d:sonar.host.url=https://sonarcloud.io \
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
             /d:sonar.scm.provider=git \
-            /d:sonar.exclusions="**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
-            /d:sonar.coverage.exclusions="**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
-            /d:sonar.cpd.exclusions="**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**"
+            /d:sonar.exclusions="**/CodeCoverage/**,msstore/SBConfig.json,**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
+            /d:sonar.coverage.exclusions="tools/**,scripts/**,edge-worker/**,fastlane/**,firebase/**,msstore/**,**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
+            /d:sonar.cpd.exclusions="**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
+            /d:sonar.cs.opencover.reportsPaths="$GITHUB_WORKSPACE/CodeCoverage/**/TestCoverageResults_*.xml"
           dotnet build Card-Game-Simulator.sln
           ./dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
           cd Card-Game-Simulator
@@ -279,6 +346,11 @@ jobs:
           scanMetadataReportFile: ../.sonarqube/out/.sonar/report-task.txt
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Require Clean Rider Inspections
+        if: ${{ !cancelled() && steps.inspections.outcome == 'failure' }}
+        run: |
+          echo "::error title=Rider inspections::Fix the problems that the Rider Inspections step lists"
+          exit 1
 
   buildAndroid:
     name: Build for Android

@@ -363,6 +363,8 @@ namespace Cgs.Performance
 #endif
         }
 
+        // Called only on Android and iOS
+        // ReSharper disable once UnusedMember.Local
         private void ShowResults(bool ok)
         {
             var session = StartupTimeline.Session;

@@ -71,6 +71,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 throw new IOException("The installed game directory is unavailable.");
             if (LocalizationFiles.ConfinedPath(directory, game.GameDirectoryPath) == null)
                 throw new IOException("Authored deck provenance cannot follow filesystem links.");
+            // ReSharper disable once AssignNullToNotNullAttribute - ConfinedPath rejects a null directory
             Directory.CreateDirectory(directory);
             if (LocalizationFiles.ExistingPhysicalPath(directory, game.GameDirectoryPath) == null ||
                 (File.Exists(path) && LocalizationFiles.ExistingPhysicalPath(path, game.GameDirectoryPath) == null))
@@ -195,7 +196,6 @@ namespace FinolDigital.Cgs.Json.Unity
                 yield return download == null ? UnityFileMethods.SaveUrlToFile(source, full) : download(source, full, _ => { });
                 yield break;
             }
-            var key = Key(game, full);
             var installation = LocalizationFiles.Installation(root);
             long version;
             lock (Mutations)
@@ -211,7 +211,7 @@ namespace FinolDigital.Cgs.Json.Unity
                     ? UnityFileMethods.SaveUrlToFile(source, temporary, completed: value => result = value)
                     : download(source, temporary, value => result = value);
                 if (result?.Succeeded == true && root == game.GameDirectoryPath && definition == game.DefinitionGeneration)
-                    TryInstall(game, name, source, temporary, full, key, version, installation);
+                    TryInstall(game, name, source, temporary, full, version, installation);
             }
             finally
             {
@@ -253,6 +253,7 @@ namespace FinolDigital.Cgs.Json.Unity
             if (!BuiltInGameContent.IsManagedDeck(game, path) || LocalizationFiles.ConfinedPath(path, root) == null ||
                 !PrepareStaging(root, staging))
                 return;
+            // ReSharper disable once AssignNullToNotNullAttribute - IsManagedDeck requires a parent directory
             Directory.CreateDirectory(directory);
             var temporary = Path.Combine(staging, Guid.NewGuid().ToString("N") + ".download");
             try
@@ -261,7 +262,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 long version;
                 lock (Mutations)
                     Mutations.TryGetValue(path, out version);
-                Install(game, name, source, temporary, path, Key(game, path), version, LocalizationFiles.Installation(root));
+                Install(game, name, source, temporary, path, version, LocalizationFiles.Installation(root));
             }
             finally
             {
@@ -271,11 +272,11 @@ namespace FinolDigital.Cgs.Json.Unity
         }
 
         private static void TryInstall(UnityCardGame game, string name, string source, string temporary,
-            string path, string key, long expectedVersion, long installation)
+            string path, long expectedVersion, long installation)
         {
             try
             {
-                Install(game, name, source, temporary, path, key, expectedVersion, installation);
+                Install(game, name, source, temporary, path, expectedVersion, installation);
             }
             catch (Exception error)
             {
@@ -284,8 +285,9 @@ namespace FinolDigital.Cgs.Json.Unity
         }
 
         private static void Install(UnityCardGame game, string name, string source, string temporary,
-            string path, string key, long expectedVersion, long installation)
+            string path, long expectedVersion, long installation)
         {
+            var key = Key(game, path);
             lock (LocalizationFiles.Gate(game.GameDirectoryPath))
             {
                 lock (Mutations)

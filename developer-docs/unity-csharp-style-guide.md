@@ -222,8 +222,9 @@ using the commands in `AGENTS.md`. Add regression tests for changed behavior;
 visibility-only edits usually need compilation and asset checks rather than tests
 that merely assert modifiers.
 
-Run `pwsh scripts/sonar-scan.ps1` for local analyzer feedback. Confirm that the
-underlying `dotnet build` actually succeeded: the current script can report no
-findings even if the build failed or no solution exists. It is an approximation
-of cloud analysis, not proof that the remote quality gate passed. Check the
-authoritative CI/Sonar result after publishing code.
+Run `pwsh scripts/sonar-scan.ps1` for local analyzer feedback. It downloads the
+project's SonarCloud quality profile once a day, so it checks the same rules. It
+skips the scan if Unity hasn't generated a solution. It is an approximation of
+cloud analysis, not proof that the remote quality gate passed: SonarCloud alone
+reports the data-flow rules, such as possible null references and conditions that
+are always true. Check the authoritative CI/Sonar result after publishing code.

@@ -7,7 +7,9 @@ using System.Diagnostics;
 #if UNITY_WEBGL && !UNITY_EDITOR
 using System.Runtime.InteropServices;
 #endif
+#if UNITY_ANDROID && !UNITY_EDITOR
 using UnityEngine;
+#endif
 using Debug = UnityEngine.Debug;
 
 namespace Cgs.Performance
@@ -28,7 +30,7 @@ namespace Cgs.Performance
             var frequency = Stopwatch.Frequency;
             if (1_000_000_000L % frequency == 0)
                 return ticks * (1_000_000_000L / frequency);
-            return (long)((decimal)ticks * 1_000_000_000m / frequency);
+            return (long)(ticks * 1_000_000_000m / frequency);
         }
 
 #if UNITY_WEBGL && !UNITY_EDITOR

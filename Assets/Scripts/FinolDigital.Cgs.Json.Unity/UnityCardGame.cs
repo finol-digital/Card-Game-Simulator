@@ -19,6 +19,9 @@ using UnityEngine;
 using UnityExtensionMethods;
 using Object = UnityEngine.Object;
 
+// The version that Unity gives assemblies by default
+[assembly: System.Reflection.AssemblyVersion("0.0.0.0")]
+
 namespace FinolDigital.Cgs.Json.Unity
 {
     public enum GameDownloadStage
@@ -46,7 +49,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
         public static string GamesImportPath => Path.Combine(Application.temporaryCachePath, "cgsGamesImport");
 #if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
-        public static string GamesDirectoryPath => Path.Combine(UnityExtensionMethods.PreviewProfile.DataPath, "games");
+        public static string GamesDirectoryPath => Path.Combine(PreviewProfile.DataPath, "games");
 #else
         public static string GamesDirectoryPath => Path.Combine(Application.persistentDataPath, "games");
 #endif
@@ -182,10 +185,15 @@ namespace FinolDigital.Cgs.Json.Unity
 
         private Sprite _bannerImageSprite;
 
-        private static Sprite DefaultBannerImageSprite =>
-            _defaultBannerImageSprite != null
-                ? _defaultBannerImageSprite
-                : _defaultBannerImageSprite = Resources.Load<Sprite>("Banner");
+        private static Sprite DefaultBannerImageSprite
+        {
+            get
+            {
+                if (_defaultBannerImageSprite == null)
+                    _defaultBannerImageSprite = Resources.Load<Sprite>("Banner");
+                return _defaultBannerImageSprite;
+            }
+        }
 
         private static Sprite _defaultBannerImageSprite;
 
@@ -209,10 +217,15 @@ namespace FinolDigital.Cgs.Json.Unity
 
         private Sprite _cardBackImageSprite;
 
-        private static Sprite DefaultCardBackImageSprite =>
-            _defaultCardBackImageSprite != null
-                ? _defaultCardBackImageSprite
-                : _defaultCardBackImageSprite = Resources.Load<Sprite>("CardBack");
+        private static Sprite DefaultCardBackImageSprite
+        {
+            get
+            {
+                if (_defaultCardBackImageSprite == null)
+                    _defaultCardBackImageSprite = Resources.Load<Sprite>("CardBack");
+                return _defaultCardBackImageSprite;
+            }
+        }
 
         private static Sprite _defaultCardBackImageSprite;
 
@@ -309,8 +322,10 @@ namespace FinolDigital.Cgs.Json.Unity
                 // CardGame's JSON contract consists of configuration auto-properties.
                 // Copy the validated values without reparsing or touching runtime data.
                 var contract = (JsonObjectContract)new DefaultContractResolver().ResolveContract(typeof(CardGame));
-                foreach (var property in contract.Properties.Where(property => !property.Ignored && property.Writable))
-                    property.ValueProvider.SetValue(this, property.ValueProvider.GetValue(staged));
+                foreach (var provider in contract.Properties.Where(property => !property.Ignored && property.Writable)
+                             .Select(property => property.ValueProvider))
+                    // ReSharper disable once PossibleNullReferenceException - Writable properties have a provider
+                    provider.SetValue(this, provider.GetValue(staged));
                 LocalizationSpecified = staged.LocalizationSpecified;
                 RefreshId();
                 _warnedCardImageUrlProperties.Clear();
@@ -352,9 +367,10 @@ namespace FinolDigital.Cgs.Json.Unity
             else
                 HasPreviewImages = false;
 
-            if (DefinitionChanged == null)
+            var definitionChanged = DefinitionChanged;
+            if (definitionChanged == null)
                 return;
-            foreach (Action<UnityCardGame> handler in DefinitionChanged.GetInvocationList())
+            foreach (var handler in definitionChanged.GetInvocationList().Cast<Action<UnityCardGame>>())
             {
                 try
                 {
@@ -572,7 +588,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 }
 
                 var backFilePath = Path.Combine(BacksDirectoryPath,
-                    cardBackFaceImageUrl.Id + "." + CardBackImageFileType.ToLower());
+                    cardBackFaceImageUrl.Id + "." + CardBackImageFileType.ToLowerInvariant());
                 if (cardBackFaceImageUrl.Url.IsAbsoluteUri)
                     yield return UnityFileMethods.SaveUrlToFile(cardBackFaceImageUrl.Url.AbsoluteUri, backFilePath);
                 else
@@ -592,7 +608,7 @@ namespace FinolDigital.Cgs.Json.Unity
                          !string.IsNullOrEmpty(gameBoardUrl.Id) &&
                          gameBoardUrl.Url.IsAbsoluteUri))
                 yield return UnityFileMethods.SaveUrlToFile(gameBoardUrl.Url.AbsoluteUri,
-                    GameBoardsDirectoryPath + "/" + gameBoardUrl.Id + "." + GameBoardImageFileType);
+                    $"{GameBoardsDirectoryPath}/{gameBoardUrl.Id}.{GameBoardImageFileType}");
 
             DownloadProgress = (5f + CardBackFaceImageUrls.Count) /
                                (8f + CardBackFaceImageUrls.Count + DeckUrls.Count + AllCardsUrlPageCount);
@@ -647,7 +663,7 @@ namespace FinolDigital.Cgs.Json.Unity
                 }
 
                 var deckFilePath = Path.Combine(DecksDirectoryPath,
-                    deckUrl.Name + "." + DeckFileType.ToString().ToLower());
+                    deckUrl.Name + "." + DeckFileType.ToString().ToLowerInvariant());
                 if (!string.IsNullOrEmpty(AllDecksUrlTxtRoot) && !string.IsNullOrEmpty(deckUrl.Txt))
                     yield return AuthoredDeckFiles.Download(this, deckUrl.Name, AllDecksUrlTxtRoot + deckUrl.Txt, deckFilePath);
                 else if (deckUrl.Url != null && deckUrl.Url.IsAbsoluteUri)
@@ -838,8 +854,7 @@ namespace FinolDigital.Cgs.Json.Unity
         {
             if (IsLoading)
             {
-                while (IsLoading)
-                    yield return null;
+                yield return new WaitWhile(() => IsLoading);
                 yield break;
             }
 
@@ -908,14 +923,13 @@ namespace FinolDigital.Cgs.Json.Unity
                 if (HasChanged(BannerImageFilePath, _bannerImageFile))
                 {
                     var bannerFile = FileVersion(BannerImageFilePath);
-                    Sprite bannerSprite = null;
-                    yield return UnityFileMethods.CreateSpriteFromFileAsync(BannerImageFilePath,
-                        output => bannerSprite = output);
-                    if (bannerSprite != null)
+                    yield return UnityFileMethods.CreateSpriteFromFileAsync(BannerImageFilePath, bannerSprite =>
                     {
+                        if (bannerSprite == null)
+                            return;
                         BannerImageSprite = bannerSprite;
                         _bannerImageFile = bannerFile;
-                    }
+                    });
 
                     yield return null;
                 }
@@ -923,14 +937,13 @@ namespace FinolDigital.Cgs.Json.Unity
                 if (HasChanged(CardBackImageFilePath, _cardBackImageFile))
                 {
                     var cardBackFile = FileVersion(CardBackImageFilePath);
-                    Sprite cardBackSprite = null;
-                    yield return UnityFileMethods.CreateSpriteFromFileAsync(CardBackImageFilePath,
-                        output => cardBackSprite = output);
-                    if (cardBackSprite != null)
+                    yield return UnityFileMethods.CreateSpriteFromFileAsync(CardBackImageFilePath, cardBackSprite =>
                     {
+                        if (cardBackSprite == null)
+                            return;
                         CardBackImageSprite = cardBackSprite;
                         _cardBackImageFile = cardBackFile;
-                    }
+                    });
 
                     yield return null;
                 }
@@ -1227,6 +1240,39 @@ namespace FinolDigital.Cgs.Json.Unity
                     Mathf.CeilToInt(AllCardsUrlPageCount / (float)AllCardsUrlPageCountDivisor);
         }
 
+        private void PopulatePrimaryProperty(Dictionary<string, PropertyDefValuePair> cardProperties, JToken cardJToken)
+        {
+            // Populate primary property if it was set in the CGS UI
+            if (cardJToken["properties"] is JObject { HasValues: true } jObject
+                && jObject[CardPrimaryProperty] is JObject { HasValues: true } jObject2)
+            {
+                var propertyDef = CardProperties.Find(def => def.Name.Equals(CardPrimaryProperty));
+                var propertyValue = jObject2.Value<string>("value");
+                if (propertyDef != null && propertyValue != null)
+                {
+                    var propertyDefValuePair = new PropertyDefValuePair
+                    {
+                        Def = propertyDef,
+                        Value = propertyValue
+                    };
+                    cardProperties[CardPrimaryProperty] = propertyDefValuePair;
+                }
+            }
+        }
+
+        private static List<string> ReadBacks(JToken cardJToken)
+        {
+            if (cardJToken["backs"] is JArray jArray)
+                return jArray.Select(token => token?.Type == JTokenType.String ? token.Value<string>() : null).ToList();
+
+            // Legacy field fallback: only use backFaceId when there is no 'backs' array defined
+            var backs = new List<string>();
+            var backFaceId = cardJToken["backs"] == null ? cardJToken.Value<string>("backFaceId") : null;
+            if (!string.IsNullOrEmpty(backFaceId))
+                backs.Add(backFaceId);
+            return backs;
+        }
+
         private void LoadCardFromJToken(JToken cardJToken, string defaultSetCode)
         {
             if (cardJToken == null)
@@ -1290,37 +1336,13 @@ namespace FinolDigital.Cgs.Json.Unity
             if (!string.IsNullOrEmpty(cardBackName))
                 PopulateCardProperties(cardBackProperties, cardJToken, CardProperties, "", true);
 
-            // Populate primary property if it was set in the CGS UI
-            if (cardJToken["properties"] is JObject { HasValues: true } jObject
-                && jObject[CardPrimaryProperty] is JObject { HasValues: true } jObject2)
-            {
-                var propertyDef = CardProperties.Find(def => def.Name.Equals(CardPrimaryProperty));
-                var propertyValue = jObject2.Value<string>("value");
-                if (propertyDef != null && propertyValue != null)
-                {
-                    var propertyDefValuePair = new PropertyDefValuePair
-                    {
-                        Def = propertyDef,
-                        Value = propertyValue
-                    };
-                    cardProperties[CardPrimaryProperty] = propertyDefValuePair;
-                }
-            }
+            PopulatePrimaryProperty(cardProperties, cardJToken);
 
             var cardSets = new Dictionary<string, string>();
             PopulateCardSets(cardSets, cardJToken, defaultSetCode);
 
-            var backs = new List<string>();
+            var backs = ReadBacks(cardJToken);
             var hasBacksDefinition = cardJToken["backs"] != null;
-            if (cardJToken["backs"] is JArray jArray)
-                backs = jArray.Select(token => token?.Type == JTokenType.String ? token.Value<string>() : null).ToList();
-            else if (!hasBacksDefinition)
-            {
-                // Legacy field fallback: only use backFaceId when there is no 'backs' array defined
-                var backFaceId = cardJToken.Value<string>("backFaceId");
-                if (!string.IsNullOrEmpty(backFaceId))
-                    backs.Add(backFaceId);
-            }
 
             var cardImageWebUrl = string.Empty;
             var backCardImageWebUrl = string.Empty;
@@ -1617,7 +1639,7 @@ namespace FinolDigital.Cgs.Json.Unity
                             {
                                 if (listValueBuilder.Length > 0)
                                     listValueBuilder.Append(EnumDef.Delimiter);
-                                listValueBuilder.Append(NormalizeJsonLineBreaks(token ?? string.Empty));
+                                listValueBuilder.Append(NormalizeJsonLineBreaks(token));
                             }
                         }
 
@@ -1919,28 +1941,21 @@ namespace FinolDigital.Cgs.Json.Unity
 
             foreach (var card in Cards.Values)
             {
-                if (!string.IsNullOrEmpty(filters.Name) && !filters.Name.ToLower().Split(
+                if (!string.IsNullOrEmpty(filters.Name) && !filters.Name.ToLowerInvariant().Split(
                         new[] { CardSearchFilters.Delimiter },
-                        StringSplitOptions.RemoveEmptyEntries).All(card.Name.ToLower().Contains))
+                        StringSplitOptions.RemoveEmptyEntries).All(card.Name.ToLowerInvariant().Contains))
                     continue;
-                if (!string.IsNullOrEmpty(filters.Id) && !card.Id.ToLower().Contains(filters.Id.ToLower()))
+                if (!string.IsNullOrEmpty(filters.Id) && !card.Id.ToLowerInvariant().Contains(filters.Id.ToLowerInvariant()))
                     continue;
                 if (!string.IsNullOrEmpty(filters.SetCode) &&
-                    !card.SetCode.ToLower().Contains(filters.SetCode.ToLower()))
+                    !card.SetCode.ToLowerInvariant().Contains(filters.SetCode.ToLowerInvariant()))
                     continue;
-                var propsMatch = true;
-                foreach (var filter in filters.StringProperties)
-                    if (!card.GetPropertyValueString(filter.Key).ToLower().Contains(filter.Value.ToLower()))
-                        propsMatch = false;
-                foreach (var filter in filters.IntMinProperties)
-                    if (card.GetPropertyValueInt(filter.Key) < filter.Value)
-                        propsMatch = false;
-                foreach (var filter in filters.IntMaxProperties)
-                    if (card.GetPropertyValueInt(filter.Key) > filter.Value)
-                        propsMatch = false;
-                foreach (var filter in filters.BoolProperties)
-                    if (card.GetPropertyValueBool(filter.Key) != filter.Value)
-                        propsMatch = false;
+                var propsMatch =
+                    filters.StringProperties.All(filter => card.GetPropertyValueString(filter.Key)
+                        .ToLowerInvariant().Contains(filter.Value.ToLowerInvariant()))
+                    && filters.IntMinProperties.All(filter => card.GetPropertyValueInt(filter.Key) >= filter.Value)
+                    && filters.IntMaxProperties.All(filter => card.GetPropertyValueInt(filter.Key) <= filter.Value)
+                    && filters.BoolProperties.All(filter => card.GetPropertyValueBool(filter.Key) == filter.Value);
                 foreach (var filter in filters.EnumProperties)
                 {
                     var enumDef = Enums.FirstOrDefault(def => def.Property.Equals(filter.Key));

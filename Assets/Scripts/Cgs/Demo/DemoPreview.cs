@@ -6,6 +6,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using JetBrains.Annotations;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -75,6 +76,7 @@ namespace Cgs.Demo
             EditorApplication.EnterPlaymode();
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Prepare()
         {
@@ -85,6 +87,7 @@ namespace Cgs.Demo
             SessionState.SetString(Root, root);
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Play()
         {

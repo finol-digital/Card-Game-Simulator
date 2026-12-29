@@ -25,8 +25,8 @@ namespace Cgs.Menu
                 TextSharing.ShareUnavailableMessage => "sharing.unavailable",
                 TextSharing.FileMissingMessage => "sharing.file.missing",
                 TextSharing.FileReadErrorMessage => "sharing.file.failed",
-                Cgs.Decks.DeckSaveMenu.DeckCopiedMessage => "sharing.deck.copied",
-                Cgs.Play.Scoreboard.RoomIdIpCopiedMessage => "sharing.room.copied",
+                Decks.DeckSaveMenu.DeckCopiedMessage => "sharing.deck.copied",
+                Play.Scoreboard.RoomIdIpCopiedMessage => "sharing.room.copied",
                 _ => null
             };
             if (feedback == TextSharing.GetShareFeedback(NativeShare.ShareResult.Shared))

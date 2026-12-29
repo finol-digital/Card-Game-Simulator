@@ -24,7 +24,6 @@ namespace Tests.PlayMode
             public string NetworkKey = Network;
             public bool AnswerFails;
             public int AnswerCount;
-            public readonly List<string> Offers = new();
             public readonly List<string> Accepted = new();
             public readonly List<string> Discarded = new();
             private readonly string _name;
@@ -47,7 +46,6 @@ namespace Tests.PlayMode
             public void CreateOffer(string room, Action<string> completed)
             {
                 var offer = $"offer:{_name}:{room}";
-                Offers.Add(offer);
                 completed(offer);
             }
 

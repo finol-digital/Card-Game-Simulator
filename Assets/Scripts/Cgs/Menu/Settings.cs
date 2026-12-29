@@ -57,7 +57,7 @@ namespace Cgs.Menu
 
         public static bool DeveloperMode
         {
-            get => PlayerPrefs.GetInt(PlayerPrefsDeveloperMode, 0) == 1;
+            get => PlayerPrefs.GetInt(PlayerPrefsDeveloperMode) == 1;
             set => PlayerPrefs.SetInt(PlayerPrefsDeveloperMode, value ? 1 : 0);
         }
 
@@ -65,7 +65,7 @@ namespace Cgs.Menu
         [SerializeField] Dropdown languageDropdown;
         [SerializeField] Dropdown framerateDropdown;
         [SerializeField] Dropdown resolutionDropdown;
-        [SerializeField] UnityEngine.UI.Dropdown orientationDropdown;
+        [SerializeField] Dropdown orientationDropdown;
 
         [FormerlySerializedAs("controllerLockToLandscapeToggle")]
         [SerializeField] Toggle gamepadLockToLandscapeToggle;

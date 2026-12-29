@@ -107,7 +107,7 @@ namespace Cgs.Play
         [UsedImplicitly]
         public void ViewRules()
         {
-            var rules = Cgs.GameContent.GameContentPresentation.RulesUri(CardGameManager.Current);
+            var rules = GameContent.GameContentPresentation.RulesUri(CardGameManager.Current);
             if (rules != null && rules.IsWellFormedOriginalString())
                 Application.OpenURL(rules.OriginalString);
             else

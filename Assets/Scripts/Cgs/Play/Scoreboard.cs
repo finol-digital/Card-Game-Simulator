@@ -184,7 +184,7 @@ namespace Cgs.Play
             RefreshRoomLabels(online, online ? CardGameManager.Current.Name : null,
                 online ? CgsNetManager.Instance.RoomIdIp : null);
             if (online)
-                Cgs.GameContent.GameContentText.Set(roomNameText, CardGameManager.Current, display => display.GameName);
+                GameContent.GameContentText.Set(roomNameText, CardGameManager.Current, display => display.GameName);
 
             var scores = GameObject.FindGameObjectsWithTag("Player")
                 .Select(player => player.GetComponent<CgsNetPlayer>()).Select(cgsNetPlayer =>
@@ -197,9 +197,9 @@ namespace Cgs.Play
             {
                 var entry = Instantiate(scoreTemplate.gameObject, scoreContent).GetComponent<ScoreTemplate>();
                 entry.gameObject.SetActive(true);
-                Cgs.Localization.LocalizedUiText.SetLiteral(entry.NameText, playerName);
-                Cgs.Localization.LocalizedUiText.SetNumber(entry.PointsText, points);
-                Cgs.Localization.LocalizedUiText.SetLiteral(entry.HandCountText, string.IsNullOrEmpty(handCount)
+                LocalizedUiText.SetLiteral(entry.NameText, playerName);
+                LocalizedUiText.SetNumber(entry.PointsText, points);
+                LocalizedUiText.SetLiteral(entry.HandCountText, string.IsNullOrEmpty(handCount)
                     ? PlayController.Instance.Drawer
                         .GetCardZoneTransform(CgsNetManager.Instance.LocalPlayer.CurrentHand)
                         .GetComponentsInChildren<CardModel>().Length.ToString()

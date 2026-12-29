@@ -4,20 +4,13 @@
 
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using Cgs;
 using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
-using Cgs.Menu;
 using Cgs.Play;
-using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -225,6 +218,7 @@ namespace Tests.PlayMode
             {
                 drawer.SelectTab(1);
                 Assert.IsNull(dragged.PlaceHolder, "The hidden hand no longer takes the card");
+                // ReSharper disable once HeuristicUnreachableCode - PlaceHolder changes between the asserts
                 yield return DragTo(eventData,
                     RectTransformUtility.WorldToScreenPoint(null, drawer.DownButton.transform.position));
                 Assert.IsNotNull(dragged.PlaceHolder, "The shown hand takes the card");

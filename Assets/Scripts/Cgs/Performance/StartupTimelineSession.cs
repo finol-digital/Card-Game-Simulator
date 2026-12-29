@@ -60,7 +60,6 @@ namespace Cgs.Performance
         public bool IsPlaySummaryWritten { get; private set; }
         public string PlayOutcome { get; private set; }
         public string FailedMilestone { get; private set; }
-        public string FailureReason { get; private set; }
 
         /// <summary>The longest frame from Start Game to the end of the play summary, in ms.</summary>
         public double LongestPlayFrameMs => _longestPlayFrameMs;
@@ -175,7 +174,6 @@ namespace Cgs.Performance
             IsPlaySummaryWritten = true;
             PlayOutcome = outcome;
             FailedMilestone = failedMilestone;
-            FailureReason = reason;
 
             var json = new StringBuilder();
             BeginSummary(json, "play", outcome);

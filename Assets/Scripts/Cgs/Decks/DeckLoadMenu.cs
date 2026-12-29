@@ -73,7 +73,7 @@ namespace Cgs.Decks
 
         private void InvalidatePaste(string _) => _pasteRequest++;
 
-        private readonly SortedList<string, string> _deckFiles = new();
+        private readonly SortedList<string, string> _deckFiles = new(StringComparer.CurrentCulture);
 
         private Modal Menu => _menu ??= gameObject.GetOrAddComponent<Modal>();
 
@@ -193,11 +193,11 @@ namespace Cgs.Decks
 
             if (!_deckFiles.ContainsKey(_selectedFilePath))
                 _selectedFilePath = string.Empty;
-            Rebuild(_deckFiles, SelectFile, _selectedFilePath, bindLabel: (label, path, name) =>
+            Rebuild(_deckFiles, SelectFile, _selectedFilePath, bindLabel: (label, path, deckName) =>
                 GameContentText.Set(label, game, display =>
                 {
                     var authored = AuthoredDeckFiles.AuthoredName(game, path);
-                    return display.DeckName(authored ?? name, authored != null);
+                    return display.DeckName(authored ?? deckName, authored != null);
                 }));
 
             editFileButton.interactable = !string.IsNullOrEmpty(_selectedFilePath);
@@ -242,15 +242,15 @@ namespace Cgs.Decks
         {
             var deckFileType = DeckFileType.Txt;
             var extension = filePath[(filePath.LastIndexOf('.') + 1)..];
-            if (extension.ToLower().Equals(DeckFileType.Dec.ToString().ToLower()))
+            if (extension.Equals(nameof(DeckFileType.Dec), StringComparison.OrdinalIgnoreCase))
                 deckFileType = DeckFileType.Dec;
-            else if (extension.ToLower().Equals(DeckFileType.Hsd.ToString().ToLower()))
+            else if (extension.Equals(nameof(DeckFileType.Hsd), StringComparison.OrdinalIgnoreCase))
                 deckFileType = DeckFileType.Hsd;
-            else if (extension.ToLower().Equals(DeckFileType.Lor.ToString().ToLower()))
+            else if (extension.Equals(nameof(DeckFileType.Lor), StringComparison.OrdinalIgnoreCase))
                 deckFileType = DeckFileType.Lor;
-            else if (extension.ToLower().Equals(DeckFileType.Ydk.ToString().ToLower()))
+            else if (extension.Equals(nameof(DeckFileType.Ydk), StringComparison.OrdinalIgnoreCase))
                 deckFileType = DeckFileType.Ydk;
-            else if (extension.ToLower().Equals(DeckFileType.Svd.ToString().ToLower()))
+            else if (extension.Equals(nameof(DeckFileType.Svd), StringComparison.OrdinalIgnoreCase))
                 deckFileType = DeckFileType.Svd;
             return deckFileType;
         }

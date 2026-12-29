@@ -90,7 +90,7 @@ namespace Cgs.Localization
 
         private void Apply(string text)
         {
-            if (this == null)
+            if (!this)
                 return;
             if (_legacy != null)
             {

@@ -175,7 +175,7 @@ namespace Tests.PlayMode
 
             var variable = (NetworkVariable<int>)typeof(CardZone)
                 .GetField("_typeNetworkVariable", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_table);
-            using (var source = new NetworkVariable<int>((int)CardZoneType.Area))
+            using (var source = new NetworkVariable<int>()) // CardZoneType.Area
             using (var writer = new FastBufferWriter(16, Allocator.Temp))
             {
                 source.WriteField(writer);

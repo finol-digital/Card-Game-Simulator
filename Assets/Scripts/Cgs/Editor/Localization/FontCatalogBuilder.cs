@@ -41,23 +41,23 @@ namespace Cgs.Editor.Localization
                 ["heading.bold"] = "Assets/TextMesh Pro/Fonts/Exo_2/Exo2-Bold.ttf",
                 ["mixed"] = Picker
             };
-            foreach (var locale in locales)
-            foreach (var pair in sources)
+            foreach (var identifier in locales.Select(locale => locale.Identifier))
             {
-                var path = pair.Key == "mixed"
-                    ? (locale.Identifier.Code == "zh-Hans" ? Chinese : Picker)
-                    : locale.Identifier.Code switch
+                foreach (var pair in sources)
                 {
-                    "zh-Hans" => Chinese,
-                    "ko" => Korean,
-                    "ja" => Japanese,
-                    _ => pair.Value
-                };
-                var font = AssetDatabase.LoadAssetAtPath<Font>(path);
-                if (font == null)
-                    throw new System.InvalidOperationException("Missing bundled font: " + path);
-                collection.AddAssetToTable(locale.Identifier, pair.Key, font);
-                collection.AddAssetToTable(locale.Identifier, "tmp." + pair.Key, GetTmp(font));
+                    var path = identifier.Code switch
+                    {
+                        "zh-Hans" => Chinese,
+                        "ko" when pair.Key != "mixed" => Korean,
+                        "ja" when pair.Key != "mixed" => Japanese,
+                        _ => pair.Value
+                    };
+                    var font = AssetDatabase.LoadAssetAtPath<Font>(path);
+                    if (font == null)
+                        throw new System.InvalidOperationException("Missing bundled font: " + path);
+                    collection.AddAssetToTable(identifier, pair.Key, font);
+                    collection.AddAssetToTable(identifier, "tmp." + pair.Key, GetTmp(font));
+                }
             }
             foreach (var table in collection.AssetTables)
             {
@@ -82,12 +82,11 @@ namespace Cgs.Editor.Localization
 
         private static TMP_FontAsset GetTmp(Font font)
         {
-            var path = DirectoryPath + "/" + font.name + " SDF.asset";
+            var path = $"{DirectoryPath}/{font.name} SDF.asset";
             var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
             if (asset != null)
                 return asset;
-            asset = TMP_FontAsset.CreateFontAsset(font, 40, 4, GlyphRenderMode.SDFAA, 1024, 1024,
-                AtlasPopulationMode.Dynamic, true);
+            asset = TMP_FontAsset.CreateFontAsset(font, 40, 4, GlyphRenderMode.SDFAA, 1024, 1024);
             asset.name = font.name + " SDF";
             asset.isMultiAtlasTexturesEnabled = true;
             AssetDatabase.CreateAsset(asset, path);
@@ -107,32 +106,32 @@ namespace Cgs.Editor.Localization
                 throw new System.InvalidOperationException("Missing CgsFonts collection.");
             var manifest = JObject.Parse(File.ReadAllText(Path.Combine(CatalogImporter.CatalogDirectory, "locales.json")));
             var nativeNames = string.Join(" ", manifest["locales"].Select(locale => (string)locale["nativeName"]));
-            foreach (var locale in LocalizationEditorSettings.GetLocales())
+            foreach (var identifier in LocalizationEditorSettings.GetLocales().Select(locale => locale.Identifier))
             {
-                var catalog = JObject.Parse(File.ReadAllText(Path.Combine(CatalogImporter.CatalogDirectory, locale.Identifier.Code + ".json")));
+                var catalog = JObject.Parse(File.ReadAllText(Path.Combine(CatalogImporter.CatalogDirectory, identifier.Code + ".json")));
                 var languageLabel = (string)catalog["entries"]?["settings.language"]?["text"];
                 if (string.IsNullOrEmpty(languageLabel))
-                    throw new System.InvalidOperationException("Missing settings.language text: " + locale.Identifier.Code);
+                    throw new System.InvalidOperationException("Missing settings.language text: " + identifier.Code);
                 var characters = string.Join("", ((JObject)catalog["entries"]).Properties().Select(entry => (string)entry.Value["text"]));
-                var table = (AssetTable)collection.GetTable(locale.Identifier);
+                var table = (AssetTable)collection.GetTable(identifier);
                 if (table == null || !LocalizationEditorSettings.GetPreloadTableFlag(table))
-                    throw new System.InvalidOperationException("Missing preloaded font table: " + locale.Identifier.Code);
+                    throw new System.InvalidOperationException("Missing preloaded font table: " + identifier.Code);
                 CatalogImporter.ValidateLocalAsset(table);
                 foreach (var key in new[] { "body.regular", "body.bold", "heading.regular", "heading.bold", "mixed" })
                 {
                     var fontEntry = table.GetEntry(key);
                     var tmpEntry = table.GetEntry("tmp." + key);
                     if (fontEntry == null || tmpEntry == null)
-                        throw new System.InvalidOperationException("Invalid saved font assets: " + locale.Identifier.Code + "/" + key);
+                        throw new System.InvalidOperationException("Invalid saved font assets: " + identifier.Code + "/" + key);
                     var font = AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GUIDToAssetPath(fontEntry.Guid));
                     var tmp = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetDatabase.GUIDToAssetPath(tmpEntry.Guid));
                     if (font == null || tmp == null || tmp.sourceFontFile != font || tmp.material == null
                         || !AssetDatabase.Contains(tmp.material) || tmp.atlasTextures.Any(texture => !AssetDatabase.Contains(texture))
                         || !tmp.isMultiAtlasTexturesEnabled)
-                        throw new System.InvalidOperationException("Invalid saved font assets: " + locale.Identifier.Code + "/" + key);
+                        throw new System.InvalidOperationException("Invalid saved font assets: " + identifier.Code + "/" + key);
                     if (key == "mixed" && AssetDatabase.GetAssetPath(font)
-                        != (locale.Identifier.Code == "zh-Hans" ? Chinese : Picker))
-                        throw new System.InvalidOperationException("Language picker must use its locale-specific bundled face: " + locale.Identifier.Code);
+                        != (identifier.Code == "zh-Hans" ? Chinese : Picker))
+                        throw new System.InvalidOperationException("Language picker must use its locale-specific bundled face: " + identifier.Code);
                     CatalogImporter.ValidateLocalAsset(font);
                     CatalogImporter.ValidateLocalAsset(tmp);
                     if (FontEngine.LoadFontFace(font, 40) != FontEngineError.Success)
@@ -141,7 +140,7 @@ namespace Cgs.Editor.Localization
                         .Where(character => !char.IsControl(character)
                             && !FontEngine.TryGetGlyphWithUnicodeValue(character, GlyphLoadFlags.LOAD_NO_SCALE, out _)).ToArray();
                     if (missing.Length > 0)
-                        throw new System.InvalidOperationException("Missing source glyphs: " + locale.Identifier.Code + "/" + key + " " + new string(missing));
+                        throw new System.InvalidOperationException("Missing source glyphs: " + identifier.Code + "/" + key + " " + new string(missing));
                 }
             }
         }

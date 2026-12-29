@@ -15,6 +15,8 @@ using UnityEditor.Build.Profile;
 #endif
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("EditMode")]
+// The version that Unity gives assemblies by default
+[assembly: System.Reflection.AssemblyVersion("0.0.0.0")]
 
 namespace Cgs.Editor
 {
@@ -74,9 +76,9 @@ namespace Cgs.Editor
             var version = options["buildVersion"];
             PlayerSettings.bundleVersion = version;
             PlayerSettings.macOS.buildNumber = version;
-            while (version.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries).Length < 4)
-                version += ".0";
-            PlayerSettings.WSA.packageVersion = new Version(version);
+            var missingParts = 4 - version.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            PlayerSettings.WSA.packageVersion =
+                new Version(version + string.Concat(Enumerable.Repeat(".0", Math.Max(0, missingParts))));
 
             // Apply build target
             var buildTarget = (BuildTarget) Enum.Parse(typeof(BuildTarget), options["buildTarget"]);
@@ -136,7 +138,7 @@ namespace Cgs.Editor
                 case BuildTarget.StandaloneOSX:
                     // The Mac App Store rejects an Apple silicon-only build while the app still supports Intel Macs
                     UnityEditor.OSXStandalone.UserBuildSettings.architecture =
-                        UnityEditor.Build.OSArchitecture.x64ARM64;
+                        OSArchitecture.x64ARM64;
                     break;
 #endif
             }

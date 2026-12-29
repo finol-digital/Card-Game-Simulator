@@ -11,6 +11,9 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+#if (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX) && !UNITY_EDITOR && !CGS_DEMO
+using JetBrains.Annotations;
+#endif
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
@@ -31,14 +34,18 @@ namespace Cgs
         internal const int RelayPort = 47787;
         internal const string LinuxDesktopFileName = "cardgamesim-url-handler.desktop";
         private const string LinkHandlerName = "Card Game Simulator";
-        private const string RegistrationWarningMessage = "Could not register cardgamesim:// links: ";
 
         /// <summary>The link this player was launched with on Windows or Linux; null otherwise.</summary>
+        // Set only by the Windows and Linux players
+        // ReSharper disable once UnusedAutoPropertyAccessor.Local
         internal static string LaunchLink { get; private set; }
 
         private LinkRelayServer _relay;
 
 #if (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX) && !UNITY_EDITOR && !CGS_DEMO
+        private const string RegistrationWarningMessage = "Could not register cardgamesim:// links: ";
+
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
         {

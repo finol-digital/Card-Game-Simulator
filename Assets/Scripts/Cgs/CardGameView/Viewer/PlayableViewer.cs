@@ -65,6 +65,7 @@ namespace Cgs.CardGameView.Viewer
 
         internal static bool HasShortcutFocus => _instance != null && (_instance.IsVisible || _instance.WasVisible);
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
@@ -354,19 +355,19 @@ namespace Cgs.CardGameView.Viewer
             _displayedValue = value;
             var message = playable switch
             {
-                Counter counter => Cgs.Localization.UiMessage.With("play.counter.value", value, ("value", counter.Value)),
-                Die die => Cgs.Localization.UiMessage.With("play.die.value", value, ("value", die.Value), ("max", die.Max)),
+                Counter counter => Localization.UiMessage.With("play.counter.value", value, ("value", counter.Value)),
+                Die die => Localization.UiMessage.With("play.die.value", value, ("value", die.Value), ("max", die.Max)),
                 _ => null
             };
             foreach (var valueText in valueTexts)
                 if (playable is CardStack stack)
-                    Cgs.GameContent.GameContentText.Set(valueText, CardGameManager.Current, stack.ResolveDisplayName);
+                    GameContent.GameContentText.Set(valueText, CardGameManager.Current, stack.ResolveDisplayName);
                 else if (playable is CardModel card)
-                    Cgs.GameContent.GameContentText.Set(valueText, card.Value.Game, display => display.CardName(card.Value));
+                    GameContent.GameContentText.Set(valueText, card.Value.Game, display => display.CardName(card.Value));
                 else if (message == null)
-                    Cgs.Localization.LocalizedUiText.SetLiteral(valueText, value);
+                    Localization.LocalizedUiText.SetLiteral(valueText, value);
                 else
-                    Cgs.Localization.LocalizedUiText.Set(valueText, message);
+                    Localization.LocalizedUiText.Set(valueText, message);
         }
 
         public void HidePreview()

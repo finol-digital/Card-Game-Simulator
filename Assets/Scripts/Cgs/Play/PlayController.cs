@@ -77,6 +77,7 @@ namespace Cgs.Play
 
         public static PlayController Instance { get; private set; }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
@@ -581,7 +582,7 @@ namespace Cgs.Play
 
                 var deckFilePath = BuiltInGameContent.DeckPath(CardGameManager.Current, deckUrl.Name, deckUrl.Url?.IsAbsoluteUri == true ? deckUrl.Url.AbsoluteUri : null) ??
                     Path.Combine(CardGameManager.Current.DecksDirectoryPath,
-                        deckUrl.Name + "." + CardGameManager.Current.DeckFileType.ToString().ToLower());
+                        deckUrl.Name + "." + CardGameManager.Current.DeckFileType.ToString().ToLowerInvariant());
 
                 if (!File.Exists(deckFilePath))
                 {

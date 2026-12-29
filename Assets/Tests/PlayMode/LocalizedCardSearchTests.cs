@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
@@ -66,6 +67,33 @@ namespace Tests.PlayMode
             filters.IntMinProperties["power"] = 1;
             filters.StringProperties["rules"] = "damage";
             Assert.That(LocalizedCardSearch.Search(game, filters, display).Single().Id, Is.EqualTo("1"));
+        }
+
+        // Turkish pairs "I" with a dotless "\u0131", so its casing rules don't match "I" to "i".
+        [Test]
+        public void SearchIgnoresTheDeviceLanguage()
+        {
+            var game = Game();
+            var rules = game.CardProperties.Find(property => property.Name == "rules");
+            game.Add(new UnityCard(game, "3", "Island", "BASE", new Dictionary<string, PropertyDefValuePair>
+            {
+                ["rules"] = new() { Def = rules, Value = "Indestructible" }
+            }, false), false);
+            var display = new LocalizationContext(new LocalizationTargets(game, game.Cards.Values), "es");
+            var filters = new CardSearchFilters { Name = "island" };
+            filters.StringProperties.Add("rules", "indestructible");
+            var previous = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+                Assert.That("I".ToLower(CultureInfo.CurrentCulture), Is.Not.EqualTo("i"), "The culture under test has different casing");
+                Assert.That(LocalizedCardSearch.Search(game, filters, display).Single().Id, Is.EqualTo("3"));
+                Assert.That(game.FilterCards(filters).Single().Id, Is.EqualTo("3"));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previous;
+            }
         }
 
         [Test]

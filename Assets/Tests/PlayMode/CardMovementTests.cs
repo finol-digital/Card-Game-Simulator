@@ -10,7 +10,6 @@ using System.Reflection;
 using Cgs;
 using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
-using Cgs.CardGameView.Viewer;
 using Cgs.Play;
 using Cgs.Play.Multiplayer;
 using FinolDigital.Cgs.Json;
@@ -96,7 +95,7 @@ namespace Tests.PlayMode
             var cards = HandCards.Except(before).ToList();
             CollectionAssert.AreEquivalent(dealt, cards.Select(card => card.Id));
             Assert.AreEqual(3, CardFlight.Active.Count, "Each card moves");
-            Assert.IsTrue(cards.All(card => card.IsArriving && AlphaOf(card) == CardPlaceHolder.Opacity),
+            Assert.IsTrue(cards.All(card => card.IsArriving && Mathf.Approximately(AlphaOf(card), CardPlaceHolder.Opacity)),
                 "The slots of the cards show where they go");
             Assert.Less(Vector2.Distance(deckPosition, StartOf(CardFlight.Active[2])), 1f,
                 "The cards come from the deck");

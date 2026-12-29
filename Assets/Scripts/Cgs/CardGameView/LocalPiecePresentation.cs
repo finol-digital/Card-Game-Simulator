@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using Cgs.Play;
 using Cgs.UI;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -24,6 +25,7 @@ namespace Cgs.CardGameView
         public static IReadOnlyList<LocalPiecePresentation> ActivePieces => Pieces;
         public UnityEngine.UI.Image Visual => visual;
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRegistry()
         {

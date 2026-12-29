@@ -156,9 +156,9 @@ namespace Cgs.UI
             ToolTipCanvasGroup.alpha = 0; // Initially invisible
             if (singleLineBounds != null)
             {
-                ToolTipGameObject.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().enabled = false;
-                ToolTipGameObject.GetComponent<UnityEngine.UI.ContentSizeFitter>().enabled = false;
-                ToolTipText.GetComponent<UnityEngine.UI.ContentSizeFitter>().enabled = false;
+                ToolTipGameObject.GetComponent<VerticalLayoutGroup>().enabled = false;
+                ToolTipGameObject.GetComponent<ContentSizeFitter>().enabled = false;
+                ToolTipText.GetComponent<ContentSizeFitter>().enabled = false;
                 ToolTipText.horizontalOverflow = HorizontalWrapMode.Overflow;
                 ToolTipText.verticalOverflow = VerticalWrapMode.Truncate;
                 ToolTipText.resizeTextForBestFit = false;

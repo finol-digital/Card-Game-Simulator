@@ -4,13 +4,19 @@
 
 #if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
 using System;
+#if UNITY_STANDALONE_LINUX || UNITY_STANDALONE_WIN
 using Cgs.Localization;
+#endif
 using Cgs.Performance;
 using Cgs.UI;
+using JetBrains.Annotations;
 using Steamworks;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+
+// The version that Unity gives assemblies by default
+[assembly: System.Reflection.AssemblyVersion("0.0.0.0")]
 
 namespace Cgs.Steam
 {
@@ -35,10 +41,12 @@ namespace Cgs.Steam
         private DeckInputSession _session;
 #endif
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
         {
-#if !UNITY_EDITOR
+            if (Application.isEditor)
+                return;
             // Optional: other distributions never load the Steam API
             if (!SteamLaunch.IsDetected())
                 return;
@@ -53,7 +61,6 @@ namespace Cgs.Steam
             var host = new GameObject(nameof(SteamDeckSupport));
             DontDestroyOnLoad(host);
             host.AddComponent<SteamDeckSupport>();
-#endif
         }
 
         private void Update()

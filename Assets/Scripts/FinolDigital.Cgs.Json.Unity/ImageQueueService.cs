@@ -6,6 +6,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -29,6 +30,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
         public static ImageQueueService Instance { get; private set; } = new();
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
@@ -241,6 +243,7 @@ namespace FinolDigital.Cgs.Json.Unity
             var temporaryPath = card.ImageFilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
+                // ReSharper disable once AssignNullToNotNullAttribute - Card images are always in a set directory
                 Directory.CreateDirectory(Path.GetDirectoryName(card.ImageFilePath));
                 File.WriteAllBytes(temporaryPath, bytes);
                 if (File.Exists(card.ImageFilePath))

@@ -11,6 +11,7 @@ using System.Runtime.CompilerServices;
 using Cgs.Localization;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -174,6 +175,7 @@ namespace Cgs.GameContent
             remove => _changed -= value;
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
@@ -185,6 +187,7 @@ namespace Cgs.GameContent
             _selection++;
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {

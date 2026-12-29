@@ -6,6 +6,7 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using Cgs.Localization;
+using JetBrains.Annotations;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -30,6 +31,7 @@ namespace Cgs.Performance
 
         public static double ElapsedMs => _stopwatch?.Elapsed.TotalMilliseconds ?? 0;
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Begin()
         {
@@ -44,6 +46,7 @@ namespace Cgs.Performance
             Benchmark = BenchmarkOptions.Disabled;
         }
 
+        [UsedImplicitly]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void BeforeSceneLoad()
         {
@@ -53,6 +56,7 @@ namespace Cgs.Performance
             if (StartupClocks.TryGetProcessUptimeMs(out var uptimeMs, out var clockName))
             {
                 // Uptime is measured now; subtract the time elapsed since elapsed-zero to anchor it
+                // ReSharper disable once PossibleNullReferenceException - Begin always sets the session
                 Session.ProcessStartOffsetMs = Math.Max(0, uptimeMs - ElapsedMs);
                 Session.ProcessClock = clockName;
             }
