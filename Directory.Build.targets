@@ -30,6 +30,11 @@
   -->
   <ItemGroup Condition="'$(SonarQubeTempPath)' == '' And Exists('$(MSBuildThisFileDirectory).sonar\analyzers\SonarAnalyzer.CSharp.dll')">
     <Analyzer Include="$(MSBuildThisFileDirectory).sonar\analyzers\SonarAnalyzer.CSharp.dll" />
+    <!-- The rules and rule parameters of the SonarCloud quality profile, also fetched by the script -->
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory).sonar\profile\sonar.globalconfig" Condition="Exists('$(MSBuildThisFileDirectory).sonar\profile\sonar.globalconfig')" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory).sonar\profile\SonarLint.xml" Condition="Exists('$(MSBuildThisFileDirectory).sonar\profile\SonarLint.xml')" />
+    <!-- The analyzer has its own test project detection, with the same mistake as the scanner's -->
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory).sonar\profile\SonarProjectConfig.xml" Condition="'$(SonarQubeTestProject)' == 'false' And Exists('$(MSBuildThisFileDirectory).sonar\profile\SonarProjectConfig.xml')" />
   </ItemGroup>
 
 </Project>
