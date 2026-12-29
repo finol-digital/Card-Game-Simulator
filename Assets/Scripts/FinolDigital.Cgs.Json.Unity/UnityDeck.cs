@@ -54,6 +54,7 @@ namespace FinolDigital.Cgs.Json.Unity
         private string PrintPdfFilePath =>
             PrintPdfDirectory + "/" + UnityFileMethods.GetSafeFileName(Name + ".pdf");
 
+        /// <summary>A live view of the deck. Copy it before changing the deck while going through the cards.</summary>
         public override IReadOnlyCollection<Card> Cards => _cards;
         private readonly List<UnityCard> _cards;
 
