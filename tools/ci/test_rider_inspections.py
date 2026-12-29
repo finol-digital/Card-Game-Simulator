@@ -26,8 +26,9 @@ class RiderInspectionTests(unittest.TestCase):
         self.assertEqual(problems(sarif(result('Hint', 'note'))), [])
 
     def test_an_empty_report_is_not_a_pass(self):
+        report = sarif()
         with self.assertRaises(SystemExit):
-            problems(sarif())
+            problems(report)
 
     def test_annotations_are_escaped(self):
         problem, = problems(sarif(result('Unused', 'warning')))

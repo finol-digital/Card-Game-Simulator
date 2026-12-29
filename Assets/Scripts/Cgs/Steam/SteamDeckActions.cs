@@ -55,7 +55,7 @@ namespace Cgs.Steam
         private static bool TryRegisterManifest()
         {
             // The player data folder is beside the executable. Local Unity builds have only StreamingAssets.
-            var root = Path.GetDirectoryName(Application.dataPath);
+            var root = Path.GetDirectoryName(Application.dataPath) ?? string.Empty;
             var path = Path.Combine(root, "SteamInput", "actions.vdf");
             if (!File.Exists(path))
                 path = Path.Combine(Application.streamingAssetsPath, "SteamInput", "actions.vdf");

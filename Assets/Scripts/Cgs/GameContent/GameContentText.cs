@@ -70,7 +70,7 @@ namespace Cgs.GameContent
 
         private void Refresh(UnityCardGame changedGame)
         {
-            if (_target == null || _game == null || (_resolve == null && _message == null) ||
+            if (_target == null || _game == null ||
                 (changedGame != null && changedGame != _game))
                 return;
             _applying = true;
