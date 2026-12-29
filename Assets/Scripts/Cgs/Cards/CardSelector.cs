@@ -31,8 +31,8 @@ namespace Cgs.Cards
         protected void Start()
         {
             CardViewer.Instance.ButtonsPanel.gameObject.SetActive(true);
-            CardViewer.Instance.PreviousButton.onClick.AddListener(SelectLeft);
-            CardViewer.Instance.NextButton.onClick.AddListener(SelectRight);
+            CardViewer.Instance.PreviousButton.onClick.AddListener(SelectPrevious);
+            CardViewer.Instance.NextButton.onClick.AddListener(SelectNext);
 
             _moveAction = InputSystem.actions.FindAction(Tags.PlayerMove);
             _pageAction = InputSystem.actions.FindAction(Tags.PlayerPage);
@@ -57,7 +57,7 @@ namespace Cgs.Cards
                         break;
                 }
             }
-            else if (!CardViewer.Instance.IsVisible || CardViewer.Instance.Mode != CardViewerMode.Maximal)
+            else
             {
                 var delta = pageVector2.y * Time.deltaTime;
                 if (Mathf.Abs(delta) > 0)
@@ -106,8 +106,7 @@ namespace Cgs.Cards
             var dragDelta = eventData.position - eventData.pressPosition;
             var swipeDirection = UnityExtensionMethods.UnityExtensionMethods.GetSwipeDirection(dragDelta);
 
-            if ((CardViewer.Instance.IsVisible && CardViewer.Instance.Mode == CardViewerMode.Maximal)
-                || CardViewer.Instance.Zoom && CardViewer.Instance.ZoomTime > 0.5f)
+            if (CardViewer.Instance.Zoom && CardViewer.Instance.ZoomTime > 0.5f)
             {
                 if (swipeDirection == UnityExtensionMethods.UnityExtensionMethods.SwipeDirection.Right)
                     SelectLeft();
@@ -153,6 +152,16 @@ namespace Cgs.Cards
         public void SelectRight()
         {
             Select(1, true);
+        }
+
+        private void SelectPrevious()
+        {
+            Select(-1);
+        }
+
+        private void SelectNext()
+        {
+            Select(1);
         }
 
         private void Select(int step, bool isHorizontal = false)
@@ -212,7 +221,7 @@ namespace Cgs.Cards
                 return;
 
             if (CardViewer.Instance != null && CardViewer.Instance.Zoom)
-                SelectLeft();
+                SelectPrevious();
             else
                 PageLeft();
         }
@@ -229,7 +238,7 @@ namespace Cgs.Cards
                 return;
 
             if (CardViewer.Instance != null && CardViewer.Instance.Zoom)
-                SelectRight();
+                SelectNext();
             else
                 PageRight();
         }

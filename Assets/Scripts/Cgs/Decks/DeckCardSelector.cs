@@ -204,7 +204,7 @@ namespace Cgs.Decks
             if (IsSelectedCardInDeck)
                 SelectEditorPrevious(1);
             else
-                SelectResultsLeft();
+                SelectResults(-1);
         }
 
         [UsedImplicitly]
@@ -229,7 +229,7 @@ namespace Cgs.Decks
             if (IsSelectedCardInDeck)
                 SelectEditorNext(1);
             else
-                SelectResultsRight();
+                SelectResults(1);
         }
 
         [UsedImplicitly]

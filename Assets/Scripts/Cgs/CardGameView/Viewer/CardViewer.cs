@@ -34,6 +34,7 @@ namespace Cgs.CardGameView.Viewer
         private const string IdLabel = "Id";
         private const string Delimiter = ": ";
         private const float PageAxisPressDeadZone = 0.5f;
+        private const float PropertyListScrollStep = 0.8f;
 
         /// <summary>The viewer, created on first use on a screen that does not include one.</summary>
         public static CardViewer Instance
@@ -67,6 +68,8 @@ namespace Cgs.CardGameView.Viewer
         /// <summary>Whether the viewer is shown, without creating it.</summary>
         public static bool IsShown => Existing != null && Existing.IsVisible;
 
+        public static bool HasSelectedCard => (IsShown || IsZoomed) && Existing.SelectedCardModel != null;
+
         /// <summary>Whether the viewer was shown as of its last update, without creating it.</summary>
         public static bool WasShown => Existing != null && Existing.WasVisible;
 
@@ -97,7 +100,7 @@ namespace Cgs.CardGameView.Viewer
             get => _mode;
             set
             {
-                _mode = value;
+                _mode = value == CardViewerMode.Maximal && maximal == null ? CardViewerMode.Expanded : value;
                 Redisplay();
             }
         }
@@ -129,6 +132,7 @@ namespace Cgs.CardGameView.Viewer
         [SerializeField] Text propertyTextTemplate;
         [SerializeField] List<Dropdown> propertySelectors;
         [SerializeField] List<Text> propertyValueTexts;
+        [SerializeField] Text propertyListText;
         [SerializeField] RectTransform buttonsPanel;
         [SerializeField] Button previousButton;
         [SerializeField] Button nextButton;
@@ -140,6 +144,8 @@ namespace Cgs.CardGameView.Viewer
         public Button PreviousButton => previousButton;
 
         public Button NextButton => nextButton;
+
+        private bool CanSelectCards => buttonsPanel != null && buttonsPanel.gameObject.activeSelf;
 
         private List<Text> PropertyTexts { get; } = new();
         private List<Dropdown.OptionData> PropertyOptions { get; } = new();
@@ -195,6 +201,7 @@ namespace Cgs.CardGameView.Viewer
         }
 
         private int _selectedPropertyIndex;
+        private UnityCard _propertyListCard;
 
         public bool CanPreviewOnHover => alwaysShowHoverInViewer || Cgs.Menu.Settings.PreviewOnMouseOver;
 
@@ -543,7 +550,16 @@ namespace Cgs.CardGameView.Viewer
             if (IsBlocked)
                 return;
 
-            DecrementProperty();
+            if (CanSelectCards)
+                SelectPreviousCard();
+            else
+                DecrementProperty();
+        }
+
+        [UsedImplicitly]
+        public void SelectPreviousCard()
+        {
+            previousButton.onClick.Invoke();
         }
 
         [UsedImplicitly]
@@ -557,7 +573,16 @@ namespace Cgs.CardGameView.Viewer
             if (IsBlocked)
                 return;
 
-            IncrementProperty();
+            if (CanSelectCards)
+                SelectNextCard();
+            else
+                IncrementProperty();
+        }
+
+        [UsedImplicitly]
+        public void SelectNextCard()
+        {
+            nextButton.onClick.Invoke();
         }
 
         [UsedImplicitly]
@@ -606,12 +631,6 @@ namespace Cgs.CardGameView.Viewer
                 IsVisible = false;
         }
 
-        public void MaximizeOn(CardModel cardModel)
-        {
-            SelectedCardModel = cardModel;
-            Mode = CardViewerMode.Maximal;
-        }
-
         private void InputZoom(InputAction.CallbackContext callbackContext)
         {
             if (IsBlocked)
@@ -639,6 +658,12 @@ namespace Cgs.CardGameView.Viewer
             if (IsBlocked || block)
                 return;
 
+            if (propertyListText != null)
+            {
+                ScrollPropertyList(PropertyListScrollStep);
+                return;
+            }
+
             Mode = Mode switch
             {
                 CardViewerMode.Maximal => CardViewerMode.Expanded,
@@ -655,12 +680,34 @@ namespace Cgs.CardGameView.Viewer
             if (IsBlocked || block)
                 return;
 
+            if (propertyListText != null)
+            {
+                ScrollPropertyList(-PropertyListScrollStep);
+                return;
+            }
+
             Mode = Mode switch
             {
                 CardViewerMode.Minimal => CardViewerMode.Expanded,
                 CardViewerMode.Expanded => CardViewerMode.Maximal,
                 _ => Mode
             };
+        }
+
+        private void ScrollPropertyList(float viewports)
+        {
+            var scrollRect = propertyListText.GetComponentInParent<ScrollRect>(true);
+            if (scrollRect == null)
+                return;
+
+            var viewportHeight = scrollRect.viewport.rect.height;
+            var hiddenHeight = scrollRect.content.rect.height - viewportHeight;
+            if (hiddenHeight <= 0)
+                return;
+
+            scrollRect.StopMovement();
+            scrollRect.verticalNormalizedPosition =
+                Mathf.Clamp01(scrollRect.verticalNormalizedPosition + viewports * viewportHeight / hiddenHeight);
         }
 
         [UsedImplicitly]
@@ -689,6 +736,9 @@ namespace Cgs.CardGameView.Viewer
                     cardActionPanel.Hide();
             }
 
+            if (maximal == null)
+                return;
+
             maximal.alpha = IsVisible && Mode == CardViewerMode.Maximal ? 1 : 0;
             maximal.interactable = IsVisible && Mode == CardViewerMode.Maximal;
             maximal.blocksRaycasts = IsVisible && Mode == CardViewerMode.Maximal;
@@ -704,6 +754,8 @@ namespace Cgs.CardGameView.Viewer
                     Cgs.Localization.LocalizedUiText.SetLiteral(uniqueIdText, string.Empty);
                 Cgs.Localization.LocalizedUiText.SetLiteral(idText, string.Empty);
                 Cgs.Localization.LocalizedUiText.SetLiteral(setText, string.Empty);
+                Cgs.Localization.LocalizedUiText.SetLiteral(propertyListText, string.Empty);
+                _propertyListCard = null;
                 ResetPropertyValueText();
                 return;
             }
@@ -712,14 +764,17 @@ namespace Cgs.CardGameView.Viewer
                 GameContentText.Set(nameText, SelectedCardModel.Value.Game, display => display.CardName(SelectedCardModel.Value));
             foreach (var uniqueIdText in uniqueIdTexts)
                 Cgs.Localization.LocalizedUiText.SetLiteral(uniqueIdText, SelectedCardModel.Id);
-            Cgs.Localization.LocalizedUiText.Set(idText, Cgs.Localization.UiMessage.With("cards.id",
-                IdLabel + Delimiter + SelectedCardModel.Id, ("cardId", SelectedCardModel.Id)));
+            Cgs.Localization.LocalizedUiText.Set(idText, CardIdMessage(SelectedCardModel.Value));
             GameContentText.SetMessage(setText, SelectedCardModel.Value.Game, display =>
-            {
-                var card = SelectedCardModel.Value;
-                var setName = card.Game.Sets.TryGetValue(card.SetCode, out var set) ? GameContentPresentation.SetDescription(display, set) : card.SetCode;
-                return UiMessage.With("cards.set", SetLabel + Delimiter + setName, ("setName", setName));
-            });
+                CardSetMessage(display, SelectedCardModel.Value));
+            if (maximal != null)
+                ResetMaximalPropertyTexts();
+            ResetPropertyListText();
+            ResetPropertyValueText();
+        }
+
+        private void ResetMaximalPropertyTexts()
+        {
             foreach (var propertyText in PropertyTexts)
                 Destroy(propertyText.gameObject);
             PropertyTexts.Clear();
@@ -731,13 +786,55 @@ namespace Cgs.CardGameView.Viewer
                 var path = PropertyPaths[i];
                 var label = PropertyLabels[i];
                 var card = SelectedCardModel.Value;
-                GameContentText.Set(newPropertyText, card.Game, display =>
-                    display.PropertyLabel(path, label) + Delimiter + display.PropertyValue(card, path));
+                GameContentText.Set(newPropertyText, card.Game, display => PropertyLine(display, card, path, label));
                 PropertyTexts.Add(newPropertyText);
             }
 
             maximalScrollRect.verticalNormalizedPosition = 1;
-            ResetPropertyValueText();
+        }
+
+        private static UiMessage CardIdMessage(UnityCard card)
+        {
+            return UiMessage.With("cards.id", IdLabel + Delimiter + card.Id, ("cardId", card.Id));
+        }
+
+        private static UiMessage CardSetMessage(LocalizationContext display, UnityCard card)
+        {
+            var setName = card.Game.Sets.TryGetValue(card.SetCode, out var set)
+                ? GameContentPresentation.SetDescription(display, set)
+                : card.SetCode;
+            return UiMessage.With("cards.set", SetLabel + Delimiter + setName, ("setName", setName));
+        }
+
+        private static string PropertyLine(LocalizationContext display, UnityCard card, string path, string label)
+        {
+            return display.PropertyLabel(path, label) + Delimiter + display.PropertyValue(card, path);
+        }
+
+        private void ResetPropertyListText()
+        {
+            if (propertyListText == null)
+                return;
+
+            var card = SelectedCardModel.Value;
+            GameContentText.Set(propertyListText, card.Game, display =>
+            {
+                var lines = new List<string>
+                {
+                    CgsLocalization.Text(CardSetMessage(display, card)),
+                    CgsLocalization.Text(CardIdMessage(card))
+                };
+                for (var i = 2; i < PropertyPaths.Count; i++)
+                    lines.Add(PropertyLine(display, card, PropertyPaths[i], PropertyLabels[i]));
+                return string.Join("\n", lines);
+            });
+
+            if (_propertyListCard == card)
+                return;
+            _propertyListCard = card;
+            var scrollRect = propertyListText.GetComponentInParent<ScrollRect>(true);
+            if (scrollRect != null)
+                scrollRect.verticalNormalizedPosition = 1;
         }
 
         private void ResetPropertyValueText()
