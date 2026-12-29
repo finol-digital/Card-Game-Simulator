@@ -1146,17 +1146,6 @@
                 },
                 {
                     "name": "",
-                    "id": "c5cf78e8-db3d-44a6-beb4-12ae60f9d9ab",
-                    "path": "<Keyboard>/e",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "Edit",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "475d4e33-e1ce-4059-b685-43c99a3b554e",
                     "path": "<Keyboard>/k",
                     "interactions": "",

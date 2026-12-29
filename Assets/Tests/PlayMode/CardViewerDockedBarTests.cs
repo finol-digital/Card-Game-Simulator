@@ -16,6 +16,7 @@ using NUnit.Framework;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Tests.PlayMode
@@ -127,6 +128,16 @@ namespace Tests.PlayMode
             Assert.That(lines[1], Does.Contain("card-1"));
             Assert.That(lines[2], Is.EqualTo("Cost: 3"));
             Assert.That(lines[3], Is.EqualTo("Rules: Draw a card"));
+        }
+
+        [TestCase(Tags.ViewerSelectPrevious)]
+        [TestCase(Tags.ViewerSelectNext)]
+        public void SelectingCardsDoesNotShareAShortcutWithEditingOrDeletingThem(string selectAction)
+        {
+            var paths = InputSystem.actions.FindAction(selectAction).bindings.Select(binding => binding.path).ToList();
+            foreach (var action in new[] { Tags.CardsEdit, Tags.PlayerDelete })
+                Assert.That(InputSystem.actions.FindAction(action).bindings.Select(binding => binding.path)
+                    .Intersect(paths), Is.Empty, action);
         }
 
         [Test]
