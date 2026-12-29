@@ -55,8 +55,7 @@ namespace Cgs.Editor
             using (var reader = new XmlTextReader(_path))
             {
                 reader.Read();
-                // ReSharper disable once VirtualMemberCallInConstructor
-                Load(reader);
+                base.Load(reader);
             }
 
             NsMgr = new XmlNamespaceManager(NameTable);

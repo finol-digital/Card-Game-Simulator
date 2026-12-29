@@ -16,6 +16,8 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 
 [assembly: InternalsVisibleTo("PlayMode")]
+// The version that Unity gives assemblies by default
+[assembly: System.Reflection.AssemblyVersion("0.0.0.0")]
 
 namespace Cgs.Localization
 {
@@ -47,7 +49,7 @@ namespace Cgs.Localization
         private const string CommandLinePrefix = "-language=";
 
         // Tests replace the process arguments to check the -language= override
-        internal static Func<string[]> CommandLineArgs = Environment.GetCommandLineArgs;
+        internal static Func<string[]> CommandLineArgs { get; set; } = Environment.GetCommandLineArgs;
 
         [SerializeField] List<SupportedLanguage> languages;
 

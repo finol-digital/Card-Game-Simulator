@@ -54,7 +54,7 @@ namespace FinolDigital.Cgs.Json.Unity
         private string PrintPdfFilePath =>
             PrintPdfDirectory + "/" + UnityFileMethods.GetSafeFileName(Name + ".pdf");
 
-        public override IReadOnlyCollection<Card> Cards => new List<Card>(_cards);
+        public override IReadOnlyCollection<Card> Cards => _cards;
         private readonly List<UnityCard> _cards;
 
         public IReadOnlyDictionary<string, int> MissingCards =>
@@ -412,7 +412,7 @@ namespace FinolDigital.Cgs.Json.Unity
             var webpPngCache = new Dictionary<string, byte[]>();
             for (var cardNumber = 0; cardNumber < Cards.Count; cardNumber++)
             {
-                if (cardNumber % layout.CardsPerPage == 0)
+                if (gfx == null || cardNumber % layout.CardsPerPage == 0)
                 {
                     var page = pdfDocument.AddPage();
                     page.Size = PageSize.Letter;
@@ -452,7 +452,6 @@ namespace FinolDigital.Cgs.Json.Unity
                     Debug.LogError(fileOpErrorMessage + imageFilePath + " - " + e.Message);
                     throw;
                 }
-                // ReSharper disable once PossibleNullReferenceException - The first card starts a page
                 gfx.DrawImage(xImage, layout.Left(cardNumber), layout.Top(cardNumber), layout.CardWidth,
                     layout.CardHeight);
             }

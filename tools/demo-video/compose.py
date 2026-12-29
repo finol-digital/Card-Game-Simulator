@@ -11,6 +11,7 @@ from record import verify_video
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1] / "Assets"
 TRACK = HERE / "music/track.ogg"
+MUSIC = "music.m4a"
 MOVIE = "card-game-simulator-demo.mp4"
 LICENSES = {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
             "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/"}
@@ -65,8 +66,8 @@ def soundtrack(root, info):
     # when the integrated programme loudness and input peaks are in range.
     for coder in ("twoloop", "fast"):
         ffmpeg(root, "-y", "-i", TRACK, "-af", second, "-ar", "48000", "-ac", "2",
-               "-c:a", "aac", "-aac_coder", coder, "-b:a", "192k", "music.m4a")
-        if float(measure(root, "music.m4a", TARGET)["input_tp"]) <= -1:
+               "-c:a", "aac", "-aac_coder", coder, "-b:a", "192k", MUSIC)
+        if float(measure(root, MUSIC, TARGET)["input_tp"]) <= -1:
             return
     raise ValueError("Encoded soundtrack exceeds -1 dBTP")
 
@@ -132,7 +133,7 @@ def render(board, root, output):
             frame += count
     (root / "parts.txt").write_text("\n".join(parts) + "\n")
     video = root / MOVIE
-    ffmpeg(root, "-f", "concat", "-safe", "1", "-i", "parts.txt", "-i", "music.m4a",
+    ffmpeg(root, "-f", "concat", "-safe", "1", "-i", "parts.txt", "-i", MUSIC,
            "-c", "copy", "-movflags", "+faststart", MOVIE)
     verify_video(video, frame)
     levels = measure(root, video, TARGET)

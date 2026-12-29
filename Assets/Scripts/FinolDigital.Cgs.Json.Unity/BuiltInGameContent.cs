@@ -23,27 +23,34 @@ namespace FinolDigital.Cgs.Json.Unity
             ["Standard Playing Cards"] = "Standard", ["Mahjong"] = "Mahjong", ["Dominoes"] = "Dominoes"
         };
 
-        private static JObject Package(UnityCardGame game)
+        private static JToken Section(UnityCardGame game, string name) =>
+            (TryGetPackage(game, out var package) ? package : new JObject())[name];
+
+        private static bool TryGetPackage(UnityCardGame game, out JObject package)
         {
+            package = null;
             if (game == null || string.IsNullOrEmpty(game.Name) || game.AutoUpdateUrl?.IsAbsoluteUri != true || !Names.TryGetValue(game.Name, out var key))
-                return null;
-            if (!Packages.TryGetValue(key, out var package))
+                return false;
+            if (!Packages.TryGetValue(key, out var catalog))
             {
                 var asset = Resources.Load<TextAsset>("DefaultGameContent/" + key);
                 if (asset == null)
-                    return null;
+                    return false;
                 try
                 {
-                    package = JObject.Parse(asset.text);
+                    catalog = JObject.Parse(asset.text);
                 }
                 catch (Exception error)
                 {
                     Debug.LogWarning("Built-in game catalog unavailable: " + error.Message);
-                    return null;
+                    return false;
                 }
-                Packages[key] = package;
+                Packages[key] = catalog;
             }
-            return game.AutoUpdateUrl?.AbsoluteUri == package.Value<string>("url") ? package : null;
+            if (game.AutoUpdateUrl?.AbsoluteUri != catalog.Value<string>("url"))
+                return false;
+            package = catalog;
+            return true;
         }
 
         internal static void ApplyCatalog(UnityCardGame game, JObject authoredDefinition)
@@ -53,7 +60,7 @@ namespace FinolDigital.Cgs.Json.Unity
             if (authoredDefinition.Properties().Any(property =>
                 string.Equals(property.Name, "localization", StringComparison.OrdinalIgnoreCase)))
                 return;
-            if (Package(game)?["localization"] is { } localization)
+            if (Section(game, "localization") is { } localization)
                 game.Localization = LocalizationJson.ReadManifest(localization.ToString()).Value;
         }
 
@@ -63,7 +70,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
         public static string DeckPath(UnityCardGame game, string name, string source = null)
         {
-            if (game.Localization?.IsUsable != true || Package(game)?["decks"]?[name] is not JObject deck ||
+            if (game.Localization?.IsUsable != true || Section(game, "decks")?[name] is not JObject deck ||
                 (source != null && source != deck.Value<string>("source")))
                 return null;
             if (!game.DeckUrls.Concat(game.GameStartDecks).Any(value => value.Name == name &&
@@ -80,7 +87,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
         public static IEnumerable<string> DeckPaths(UnityCardGame game)
         {
-            if (game.Localization?.IsUsable != true || Package(game)?["decks"] is not JObject decks)
+            if (game.Localization?.IsUsable != true || Section(game, "decks") is not JObject decks)
                 yield break;
             foreach (var deck in decks.Properties())
             {
@@ -92,15 +99,15 @@ namespace FinolDigital.Cgs.Json.Unity
 
         internal static bool IsPackagedDeck(UnityCardGame game, string path) =>
             Path.GetDirectoryName(Path.GetFullPath(path)) == Path.GetFullPath(game.DecksDirectoryPath) &&
-            Path.GetExtension(path) == ".txt" && Package(game)?["decks"]?[Path.GetFileNameWithoutExtension(path)] is JObject;
+            Path.GetExtension(path) == ".txt" && Section(game, "decks")?[Path.GetFileNameWithoutExtension(path)] is JObject;
 
         // Present the proven original once; do not change the legacy file or grant it provenance.
         public static IEnumerable<string> DeckChoices(UnityCardGame game, IEnumerable<string> savedPaths)
         {
             var originals = DeckPaths(game).ToArray();
-            foreach (var path in savedPaths)
-                if (!originals.Contains(path) && !DuplicatesOriginal(game, path, originals))
-                    yield return path;
+            foreach (var path in savedPaths.Where(path =>
+                         !originals.Contains(path) && !DuplicatesOriginal(game, path, originals)))
+                yield return path;
             foreach (var path in originals)
                 yield return path;
         }
@@ -116,7 +123,7 @@ namespace FinolDigital.Cgs.Json.Unity
                     Path.GetFileName(value) == Path.GetFileName(path));
                 if (original == null)
                     return false;
-                var packagedText = Package(game)?["decks"]?[Path.GetFileNameWithoutExtension(path)]?.Value<string>("text");
+                var packagedText = Section(game, "decks")?[Path.GetFileNameWithoutExtension(path)]?.Value<string>("text");
                 if (packagedText == null)
                     return false;
                 var packagedBytes = Encoding.UTF8.GetBytes(packagedText);
@@ -133,7 +140,7 @@ namespace FinolDigital.Cgs.Json.Unity
 
         internal static void EnsureDecks(UnityCardGame game)
         {
-            if (game.Localization?.IsUsable != true || Package(game)?["decks"] is not JObject decks)
+            if (game.Localization?.IsUsable != true || Section(game, "decks") is not JObject decks)
                 return;
             foreach (var deck in decks.Properties())
             {

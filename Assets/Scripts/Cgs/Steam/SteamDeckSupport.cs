@@ -15,6 +15,9 @@ using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// The version that Unity gives assemblies by default
+[assembly: System.Reflection.AssemblyVersion("0.0.0.0")]
+
 namespace Cgs.Steam
 {
     [NoAutoStaticsCleanup]

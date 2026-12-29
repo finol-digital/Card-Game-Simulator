@@ -25,9 +25,6 @@ namespace Cgs.Editor.Localization
         private static JArray Entries => (JArray)JObject.Parse(File.ReadAllText(
             Path.Combine(CatalogImporter.CatalogDirectory, "bindings/authored.json")))["entries"];
 
-        public static string[] BoundAssets => Entries.Where(row => row["key"] != null)
-            .Select(row => (string)row["asset"]).Distinct().ToArray();
-
         public static void StartBinding()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorSceneManager.GetSceneManagerSetup()

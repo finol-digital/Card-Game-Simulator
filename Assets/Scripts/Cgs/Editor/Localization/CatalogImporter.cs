@@ -63,14 +63,14 @@ namespace Cgs.Editor.Localization
                 collection = LocalizationEditorSettings.CreateStringTableCollection(
                     CgsLocalization.TableName, AssetDirectory, locales);
             }
-            foreach (var language in catalogs.Languages)
+            foreach (var code in catalogs.Languages.Select(language => language.Code))
             {
-                var table = collection.GetTable(language.Code) as StringTable;
+                var table = collection.GetTable(code) as StringTable;
                 if (table == null)
-                    table = (StringTable)collection.AddNewTable(language.Code);
+                    table = (StringTable)collection.AddNewTable(code);
                 foreach (var source in catalogs.English.Properties().OrderBy(item => item.Name, StringComparer.Ordinal))
                 {
-                    var entryData = catalogs.Entries[language.Code][source.Name];
+                    var entryData = catalogs.Entries[code][source.Name];
                     var text = (string)entryData["text"];
                     var entry = table.GetEntry(source.Name);
                     if (entry == null)
@@ -105,24 +105,24 @@ namespace Cgs.Editor.Localization
             if (collection == null)
                 throw new BuildFailedException(DriftError + "Missing CgsUi collection.");
             CheckRetiredKeys(collection, catalogs);
-            foreach (var language in catalogs.Languages)
+            foreach (var code in catalogs.Languages.Select(language => language.Code))
             {
-                var table = collection.GetTable(language.Code) as StringTable;
+                var table = collection.GetTable(code) as StringTable;
                 if (table == null)
-                    throw new BuildFailedException(DriftError + language.Code);
+                    throw new BuildFailedException(DriftError + code);
                 ValidateLocalAsset(table);
                 if (!LocalizationEditorSettings.GetPreloadTableFlag(table))
-                    throw new BuildFailedException(DriftError + "String table is not preloaded: " + language.Code);
+                    throw new BuildFailedException(DriftError + "String table is not preloaded: " + code);
                 foreach (var source in catalogs.English.Properties())
                 {
                     var entry = table.GetEntry(source.Name);
-                    var expected = catalogs.Entries[language.Code][source.Name];
+                    var expected = catalogs.Entries[code][source.Name];
                     if (entry == null || entry.Value != (string)expected["text"]
                         || entry.IsSmart != (bool)source.Value["smart"]
                         || entry.GetMetadata<Comment>()?.CommentText != expected.ToString(Formatting.None)
                         || collection.SharedData.GetEntry(source.Name)?.Metadata.GetMetadata<Comment>()?.CommentText
                         != source.Value.ToString(Formatting.None))
-                        throw new BuildFailedException(DriftError + language.Code + " / " + source.Name);
+                        throw new BuildFailedException(DriftError + code + " / " + source.Name);
                 }
             }
             var actual = LocalizationEditorSettings.GetLocales().Select(locale => locale.Identifier.Code).OrderBy(code => code, StringComparer.Ordinal);
@@ -173,7 +173,7 @@ namespace Cgs.Editor.Localization
             };
             // Validate against the installed formatter, including representative zero/one/many counts.
             var formatter = Unity.SmartStrings.Smart.CreateDefaultSmartFormat();
-            foreach (var language in languages)
+            foreach (var code in languages.Select(language => language.Code))
             {
                 foreach (var source in result.English.Properties())
                 {
@@ -185,12 +185,12 @@ namespace Cgs.Editor.Localization
                             argument => SampleArgument(argument.Name, (string)argument.Value, count));
                         try
                         {
-                            formatter.Format(CultureInfo.GetCultureInfo(language.Code),
-                                (string)result.Entries[language.Code][source.Name]["text"], new object[] { arguments });
+                            formatter.Format(CultureInfo.GetCultureInfo(code),
+                                (string)result.Entries[code][source.Name]["text"], new object[] { arguments });
                         }
                         catch (Exception error)
                         {
-                            throw new BuildFailedException(CatalogError + language.Code + " / " + source.Name + ": " + error.Message);
+                            throw new BuildFailedException(CatalogError + code + " / " + source.Name + ": " + error.Message);
                         }
                     }
                 }
@@ -300,13 +300,13 @@ namespace Cgs.Editor.Localization
                     LocalizationEditorSettings.RemoveLocale(locale);
             }
             var result = new List<Locale>();
-            foreach (var language in languages)
+            foreach (var code in languages.Select(language => language.Code))
             {
-                var locale = all.FirstOrDefault(item => item.Identifier.Code == language.Code);
+                var locale = all.FirstOrDefault(item => item.Identifier.Code == code);
                 if (locale == null)
                 {
-                    locale = Locale.CreateLocale(language.Code);
-                    AssetDatabase.CreateAsset(locale, "Assets/Localization/Locales/" + language.Code + ".asset");
+                    locale = Locale.CreateLocale(code);
+                    AssetDatabase.CreateAsset(locale, "Assets/Localization/Locales/" + code + ".asset");
                 }
                 LocalizationEditorSettings.AddLocale(locale);
                 result.Add(locale);

@@ -320,8 +320,8 @@ jobs:
             /d:sonar.host.url=https://sonarcloud.io \
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
             /d:sonar.scm.provider=git \
-            /d:sonar.exclusions="**/CodeCoverage/**,**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
-            /d:sonar.coverage.exclusions="**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
+            /d:sonar.exclusions="**/CodeCoverage/**,msstore/SBConfig.json,**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
+            /d:sonar.coverage.exclusions="tools/**,scripts/**,edge-worker/**,fastlane/**,firebase/**,msstore/**,**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
             /d:sonar.cpd.exclusions="**/docs/**,**/*.scss,**/*.sass,**/*.css,**/Assets/Plugins/**,**/Library/**" \
             /d:sonar.cs.opencover.reportsPaths="$GITHUB_WORKSPACE/CodeCoverage/**/TestCoverageResults_*.xml"
           dotnet build Card-Game-Simulator.sln

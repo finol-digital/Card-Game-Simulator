@@ -16,6 +16,8 @@ using UnityEngine;
 #endif
 
 [assembly: UnityEngine.Scripting.AlwaysLinkAssembly]
+// The version that Unity gives assemblies by default
+[assembly: System.Reflection.AssemblyVersion("0.0.0.0")]
 
 namespace Cgs.Demo
 {

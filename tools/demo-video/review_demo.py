@@ -25,7 +25,7 @@ def review_sources(download, approved_sha):
     if info["sha"] != approved_sha:
         raise ValueError("Recording does not match the approved source SHA")
     version = info["version"]
-    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", version) or package.name != f"cgs-demo-v{version}":
+    if not re.fullmatch(r"\d+(?:\.\d+){1,3}", version, re.ASCII) or package.name != f"cgs-demo-v{version}":
         raise ValueError("Artifact name does not match the recorded version")
     if f"Recorded with CGS v{version}." not in (package / "youtube-description.txt").read_text().splitlines():
         raise ValueError("YouTube description does not match the recorded version")
