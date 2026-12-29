@@ -115,6 +115,7 @@ All C# files must start with the MPL 2.0 license header:
 ### Testing Guidelines
 - Tests are in `Assets/Tests/PlayMode/` namespace `Tests.PlayMode`
 - Mock Unity services when needed
+- CI measures code coverage of the first-party assemblies in `COVERAGE_OPTIONS` (`.github/workflows/main.yml`). Add new assemblies there if the patterns don't match them. The `Unit Tests` job uploads a `code-coverage` artifact (open `Report/index.html`), and `Quality Check` sends the results to SonarQube.
 
 ## Pull Request Policy
 

@@ -7,11 +7,14 @@ preview submissions within an hour. The workflow refactor is implemented locally
 the target has **not** been demonstrated in CI.
 
 `prepare` selects event ownership, source/validation revisions and the PR build
-version before Unity startup. Tests, quality analysis and these builds then run
-independently:
+version before Unity startup. Tests and these builds then run independently:
 
 - Android AAB, iOS export, Linux player and WebGL (one reusable workflow, four jobs).
 - Web single-player profile, macOS, Windows x86/x64, UWP export and Amazon APK.
+
+Quality analysis starts after the tests, because it sends their code coverage to
+SonarQube. It still runs, without coverage, when the tests fail. Tests only wait on
+`prepare`, so this lengthens a PR only where quality analysis finishes after the builds.
 
 TestFlight depends on iOS, Google Play test on Android, Firebase preview on WebGL,
 and Microsoft flight on UWP. Steam still requires Linux, macOS and both Windows
