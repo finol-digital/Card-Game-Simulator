@@ -539,7 +539,8 @@ namespace Cgs.Play.Multiplayer
 
         private static void ShowLocalNetworkJoinFailure()
         {
-            Debug.LogWarning(BrowserNetworkJoinErrorMessage);
+            // A plain log, because development builds show warnings as another dialog
+            Debug.Log(BrowserNetworkJoinErrorMessage);
             CardGameManager.Instance.Messenger.Show(new UiMessage("network.browser.lan.failed",
                 BrowserNetworkJoinErrorMessage));
         }

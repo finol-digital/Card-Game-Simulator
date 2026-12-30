@@ -25,6 +25,7 @@ namespace Tests.PlayMode
     public class OptionalServicesTests
     {
         private const string HasSeenWelcome = "HasSeenWelcome";
+        private const string LanJoinFailedKey = "network.browser.lan.failed";
         private const int MenuTimeoutFrames = 600;
         private const string ExpectedFailure = "Expected optional services test failure.";
 
@@ -149,10 +150,16 @@ namespace Tests.PlayMode
 
             var messenger = CardGameManager.Instance.Messenger;
             var until = Time.realtimeSinceStartup + 30;
-            while (!messenger.IsShowing && Time.realtimeSinceStartup < until)
+            while (messenger.CurrentMessageKey != LanJoinFailedKey && Time.realtimeSinceStartup < until)
+            {
+                // Development builds also show the transport's own errors
+                if (messenger.IsShowing)
+                    messenger.OkClose();
                 yield return null;
+            }
 
-            Assert.IsTrue(messenger.IsShowing, "The player must learn that the game could not be joined");
+            Assert.AreEqual(LanJoinFailedKey, messenger.CurrentMessageKey,
+                "The player must learn that the game could not be joined");
         }
 
         [UnityTest]
