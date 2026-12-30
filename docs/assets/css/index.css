@@ -1006,6 +1006,23 @@ a:hover {
 
 }
 
+/* Keep the bar clear of the logo in the smallest posters. */
+@media (max-width: 340px) {
+  .poster-bottom {
+    padding: 4px 12px;
+  }
+
+  .poster-bottom small {
+    display: none;
+  }
+
+  .play-disc {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+}
+
 @media (pointer: coarse) {
   .watch-jump {
     min-height: 44px;
