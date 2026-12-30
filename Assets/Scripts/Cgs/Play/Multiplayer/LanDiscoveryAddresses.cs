@@ -71,7 +71,8 @@ namespace Cgs.Play.Multiplayer
         }
 
         // Documentation address (RFC 5737): it only makes the system choose a route, as nothing is sent to it
-        private static readonly IPEndPoint RouteProbe = new(IPAddress.Parse("192.0.2.1"), 9);
+        private const string RouteProbeAddress = "192.0.2.1";
+        private const int RouteProbePort = 9;
 
         /// <summary>Finds the IPv4 address that other devices on the local network can use to reach this one.</summary>
         /// <remarks>
@@ -146,7 +147,7 @@ namespace Cgs.Play.Multiplayer
             try
             {
                 using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-                socket.Connect(RouteProbe);
+                socket.Connect(IPAddress.Parse(RouteProbeAddress), RouteProbePort);
                 return (socket.LocalEndPoint as IPEndPoint)?.Address;
             }
             catch (SocketException)
