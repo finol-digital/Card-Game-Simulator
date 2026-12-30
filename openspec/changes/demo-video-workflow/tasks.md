@@ -69,7 +69,7 @@ Local Jekyll and Chrome checks covered two IDs, placeholders, keyboard activatio
 - [x] 7.2 Record the revised cut on the hosted runner and review it. Run 51250142105 recorded CGS 1.174.49.
 - [x] 7.3 Scroll to Arcmage in the game selection shot and cover it with tests.
 - [x] 7.4 Record the new cut on the hosted runner and review it. Run 51597888371 recorded CGS 1.174.57 at a347575d.
-- [ ] 7.5 Record again from main and review it before publishing. The 7.4 recording predates the card placeholder and card movement changes merged in #686 to #689.
+- [x] 7.5 Record again from main and review it before publishing. The 7.4 recording predates the card placeholder and card movement changes merged in #686 to #689. Run 52623946527 recorded CGS 1.174.118 at a6ed4897. It is published at https://youtu.be/S8bXb8HzgRk.
 
 ## Workflow follow-up
 
