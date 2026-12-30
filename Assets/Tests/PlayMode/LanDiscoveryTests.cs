@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using System.Collections;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -54,6 +55,47 @@ namespace Tests.PlayMode
         public void LimitedBroadcastRemainsAvailable()
         {
             Assert.That(LanDiscoveryAddresses.GetBroadcastAddresses(), Contains.Item(IPAddress.Broadcast));
+        }
+
+        [TestCase("192.168.1.5", "192.168.1.5,10.0.0.5", "172.17.0.1", "192.168.1.5", TestName = "RoutedAdapterWithGatewayIsPreferred")]
+        [TestCase("10.8.0.2", "192.168.1.5", "10.8.0.2", "192.168.1.5", TestName = "AdapterWithGatewayIsPreferredOverVpnRoute")]
+        [TestCase("192.168.1.5", "", "172.17.0.1,192.168.1.5", "192.168.1.5", TestName = "RoutedAddressIsUsedWithoutGatewayInformation")]
+        [TestCase("192.168.1.5", "", "", "192.168.1.5", TestName = "RoutedAddressIsUsedWithoutAdapterInformation")]
+        [TestCase("", "", "169.254.4.5", "169.254.4.5", TestName = "OtherAdapterIsUsedWithoutARoute")]
+        [TestCase("127.0.0.1", "", "192.168.1.5", "192.168.1.5", TestName = "LoopbackRouteIsIgnored")]
+        [TestCase("", "", "", "127.0.0.1", TestName = "LoopbackIsTheLastResort")]
+        public void LocalAddressIsReachableByOtherDevices(string routed, string withGateway, string others,
+            string expected)
+        {
+            Assert.That(LanDiscoveryAddresses.ChooseLocalAddress(ParseAddresses(routed).FirstOrDefault(),
+                    ParseAddresses(withGateway), ParseAddresses(others)),
+                Is.EqualTo(IPAddress.Parse(expected)));
+        }
+
+        private static IPAddress[] ParseAddresses(string addresses) => addresses
+            .Split(',', System.StringSplitOptions.RemoveEmptyEntries).Select(IPAddress.Parse).ToArray();
+
+        [Test]
+        public void LocalAddressIsNotLoopbackWhenAnAdapterIsAvailable()
+        {
+            var address = LanDiscoveryAddresses.GetLocalAddress();
+            Assert.That(address.AddressFamily, Is.EqualTo(AddressFamily.InterNetwork));
+            if (LanDiscoveryAddresses.GetBroadcastAddresses().Count() > 1)
+                Assert.That(IPAddress.IsLoopback(address), Is.False);
+        }
+
+        [TestCase("192.168.1.5", true, false)]
+        [TestCase("fe80::1", true, false)]
+        [TestCase("ABC123", false, true)]
+        [TestCase("123456", false, true)]
+        [TestCase("ABC12", false, false)]
+        [TestCase("ABC-12", false, false)]
+        [TestCase("my-computer", false, false)]
+        [TestCase("", false, false)]
+        public void EnteredTextIsRecognizedAsAnAddressOrRoomCode(string text, bool isAddress, bool isRoomCode)
+        {
+            Assert.That(LobbyMenu.IsIpAddress(text), Is.EqualTo(isAddress));
+            Assert.That(LobbyMenu.IsRoomCode(text), Is.EqualTo(isRoomCode));
         }
 
         [UnityTest]

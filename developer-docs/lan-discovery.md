@@ -19,7 +19,15 @@ and directed broadcasts are commonly blocked. See
 [RFC 919](https://www.rfc-editor.org/rfc/rfc919) and
 [RFC 2644](https://www.rfc-editor.org/rfc/rfc2644).
 
-If a host is missing, try its reachable IPv4 address in the Room IP field. If this
+The scoreboard shows and shares the host's IP address as the room ID. It prefers the address of an
+adapter with a gateway, then the address of the default route, because a host name can
+resolve to loopback (Android, many Linux distributions) or to a virtual adapter (Windows).
+
+An entered IP address always joins over the local network, and an entered six-character
+room code always joins over the Internet, whichever list is showing. If a local host does
+not answer within about 15 seconds, the player sees `network.browser.lan.failed`.
+
+If a host is missing, try its reachable IPv4 address in the Room ID field. If this
 works, game traffic is reachable even though discovery broadcasts may be blocked.
 If it fails too, check firewall rules and guest Wi-Fi/client isolation, or use
 Internet mode. Browser LAN remains limited to tabs of the same browser and origin;
@@ -43,6 +51,8 @@ Before release, verify on two physical native devices:
 4. Put the devices on routed subnets that block broadcasts but permit game traffic.
    Confirm manual IP joining still works. An empty discovery list is expected.
 5. Repeat on supported mobile platforms, with local-network permission granted.
+6. Host on Windows with a virtual adapter (Hyper-V, VirtualBox or a VPN) and on Android.
+   Check that the scoreboard's room ID is the Wi-Fi or Ethernet address, and join with it.
 
 Loopback tests cannot verify physical adapter routing, router policy, mobile
 permissions, or firewall behavior.

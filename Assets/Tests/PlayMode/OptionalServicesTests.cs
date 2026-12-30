@@ -6,6 +6,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Cgs;
@@ -17,6 +18,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode
@@ -25,6 +27,7 @@ namespace Tests.PlayMode
     public class OptionalServicesTests
     {
         private const string HasSeenWelcome = "HasSeenWelcome";
+        private const string LanJoinFailedKey = "network.browser.lan.failed";
         private const int MenuTimeoutFrames = 600;
         private const string ExpectedFailure = "Expected optional services test failure.";
 
@@ -118,6 +121,70 @@ namespace Tests.PlayMode
             Assert.AreEqual(0, _serviceStarts, "Searching for LAN games must not start online services");
             Assert.IsTrue(CgsNetManager.Instance.GetComponent<CgsNetDiscovery>().IsRunning,
                 "The Join menu searches for LAN games");
+        }
+
+        [UnityTest]
+        public IEnumerator RoomCodeEnteredInTheLanListJoinsOverTheInternet()
+        {
+            // Joining by room code signs in first, which never finishes here
+            CgsNetManager.InitializeServices = () => CountServiceStart(new TaskCompletionSource<bool>().Task);
+
+            yield return OpenJoinMenu(true);
+            var lobby = PlayController.Instance.Lobby;
+            lobby.SetTargetIpAddress(" ABC123 ");
+            lobby.Join();
+            yield return null;
+
+            Assert.AreEqual(1, _serviceStarts, "A room code is for an Internet game");
+            Assert.IsFalse(CgsNetManager.Instance.IsListening, "A room code is not a local network address");
+        }
+
+        [UnityTest]
+        public IEnumerator SwitchingListsKeepsOnlyEnteredText()
+        {
+            CgsNetManager.InitializeServices = () => CountServiceStart(new TaskCompletionSource<bool>().Task);
+            yield return OpenJoinMenu(false);
+            var lobby = PlayController.Instance.Lobby;
+            var selectedServer = typeof(LobbyMenu).GetField("_selectedServer",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            var input = (InputField)typeof(LobbyMenu).GetField("roomIdIpInputField",
+                BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(lobby);
+            Assert.IsNotNull(selectedServer);
+            Assert.IsNotNull(input);
+
+            selectedServer.SetValue(lobby, "internet-lobby-id");
+            lobby.IsLanConnectionSource = true;
+            Assert.AreEqual(string.Empty, selectedServer.GetValue(lobby), "A hidden selection cannot be joined");
+
+            input.text = "192.168.1.5";
+            lobby.SetTargetIpAddress(input.text);
+            lobby.IsLanConnectionSource = false;
+            Assert.AreEqual("192.168.1.5", selectedServer.GetValue(lobby), "Entered text is still shown");
+        }
+
+        [UnityTest]
+        public IEnumerator UnreachableLanHostIsReported()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            yield return OpenJoinMenu(true);
+            var lobby = PlayController.Instance.Lobby;
+            // No host is listening on this device
+            lobby.SetTargetIpAddress("127.0.0.1");
+            lobby.Join();
+            Assert.IsTrue(CgsNetManager.Instance.IsListening, "The client did not start");
+
+            var messenger = CardGameManager.Instance.Messenger;
+            var until = Time.realtimeSinceStartup + 30;
+            while (messenger.CurrentMessageKey != LanJoinFailedKey && Time.realtimeSinceStartup < until)
+            {
+                // Development builds also show the transport's own errors
+                if (messenger.IsShowing)
+                    messenger.OkClose();
+                yield return null;
+            }
+
+            Assert.AreEqual(LanJoinFailedKey, messenger.CurrentMessageKey,
+                "The player must learn that the game could not be joined");
         }
 
         [UnityTest]
