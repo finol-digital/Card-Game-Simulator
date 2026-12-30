@@ -13,12 +13,12 @@ The website SHALL read the demo video's YouTube ID from one site setting. The ho
 - **WHEN** a maintainer changes the configured video ID and the site is published
 - **THEN** the home page player and fallback link both open the new video
 
-### Requirement: Demo poster reflects the current app
-The home page demo SHALL show a poster image generated from the same recording as the configured video, with dimensions declared to avoid layout shift.
+### Requirement: Demo poster shows the CGS logo
+The home page demo SHALL show the CGS logo as its poster image, with dimensions declared to avoid layout shift.
 
 #### Scenario: Poster shown before playback
 - **WHEN** a visitor views the home page demo section without starting the video
-- **THEN** the poster shows the current CGS interface, not an older screenshot
+- **THEN** the poster shows the CGS logo and the play control does not cover it
 
 ### Requirement: Demo video is described for search engines and agents
 The home page SHALL include `VideoObject` structured data for the demo, with its name, description, thumbnail, upload date, duration, and YouTube URLs, all matching the configured video.

@@ -48,7 +48,7 @@ Align shot starts using shared markers and trim spare handles around continuous 
 
 ### 5. Storyboard and edit
 
-Keep `tools/demo-video/storyboard.json` outside Assets. Define named shots with role, target, expected result, frame timing, captions, capture pauses, timeouts and thumbnail marker. Support moves, clicks, drags, long presses, keys, waits and holds. Reject unknown steps. Separate capture order from edit order so the hook can use a different moment from the multiplayer pass.
+Keep `tools/demo-video/storyboard.json` outside Assets. Define named shots with role, target, expected result, frame timing, captions, capture pauses and timeouts. Support moves, clicks, drags, long presses, keys, waits and holds. Reject unknown steps. Separate capture order from edit order so the hook can use a different moment from the multiplayer pass.
 
 | Final time | Shot | English caption |
 |---|---|---|
@@ -66,13 +66,13 @@ Check claims against current controls, including GamesManagementMenu.CreateNew a
 
 Use Python standard library wrappers around FFmpeg and ffprobe. Keep the instrumental track in LFS under `tools/demo-video/music/`. Prefer CC0, otherwise CC BY 4.0. Verify commercial synchronization and redistribution rights, provenance and known Content ID claims. Store title, author, source, license, license URL and attribution requirements in music.json. Credit the artist and disclose edits for CC BY. Reject missing or unsupported licenses and tracks shorter than the finished edit. Prefer at least 80 seconds and 90–130 BPM.
 
-Build one final timeline after trims and transition overlaps. Derive duration, thumbnail selection and any timestamps from it. Trim music, fade in and out, normalize in two passes and measure decoded AAC using FFmpeg loudnorm or ebur128. Require −14 LUFS ±1 LU. Verify with ffprobe a 50–80 second 1920×1080 constant 30 fps H.264 High yuv420p fast-start MP4 with stereo AAC at a target 192 kb/s. Check decoded audio covers video within one frame. Use blackdetect and freezedetect on expected motion intervals, excluding intentional holds and fades. Reject black or frozen intervals of one second or more there. Check texture readiness and placeholder status separately. Inspect a contact sheet every three seconds.
+Build one final timeline after trims and transition overlaps. Derive duration and any timestamps from it. Trim music, fade in and out, normalize in two passes and measure decoded AAC using FFmpeg loudnorm or ebur128. Require −14 LUFS ±1 LU. Verify with ffprobe a 50–80 second 1920×1080 constant 30 fps H.264 High yuv420p fast-start MP4 with stereo AAC at a target 192 kb/s. Check decoded audio covers video within one frame. Use blackdetect and freezedetect on expected motion intervals, excluding intentional holds and fades. Reject black or frozen intervals of one second or more there. Check texture readiness and placeholder status separately. Inspect a contact sheet every three seconds.
 
 Use a parent watchdog with bounded step and process deadlines. On failure stop both roles, report the role, segment, target, last checkpoint and reason in failure.json, save failure.png or the last available frame, log CGS_DEMO_FAILED and exit nonzero. Always upload sanitized diagnostics including player logs and media checks, even when startup fails before any screenshot. Only after all checks pass upload `cgs-demo-v<version>` for 30 days with MP4, 1280×720 thumbnail.png, contact-sheet.png, youtube-description.txt (title, summary, version, link and credits), provenance, demo-poster.webp and demo-video.yml.
 
 ### 7. Website and rollback
 
-Generate a Jekyll data template with title, description, final ISO 8601 duration, poster path and placeholders for YouTube ID and actual upload date. After manual upload, complete and validate the template as `docs/_data/demo-video.yml` and copy the matching WebP under `docs/assets/img/`. Use a versioned poster path to avoid stale caches. Keep the current video and poster together until replacement.
+Generate a Jekyll data template with title, description, final ISO 8601 duration, poster path and placeholders for YouTube ID and actual upload date. After manual upload, complete and validate the template as `docs/_data/demo-video.yml`. The thumbnail and home page poster are a fixed picture of the CGS logo, so they do not change with each recording. Use a new file name when the picture changes to avoid stale caches.
 
 Render both watch links and poster dimensions from the data in `docs/index.md`. Read the ID from the validated watch URL before replacing the anchor in `docs/assets/js/site.js`. Construct the privacy-enhanced embed with a fixed YouTube host. Preserve keyboard activation and the no-script link. Render matching VideoObject data with absolute URLs in `docs/_layouts/home.html`. Test with two IDs and reject placeholders. Publish and revert data and poster as one unit.
 

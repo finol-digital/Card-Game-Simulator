@@ -62,11 +62,6 @@ class StoryboardTests(unittest.TestCase):
         # The package credits one artist.
         self.assertEqual({card["artist"] for card in cards}, {"Santiago Iborra"})
 
-    def test_bad_thumbnail(self):
-        self.board["thumbnail"] = 1650
-        with self.assertRaisesRegex(ValueError, "thumbnail"):
-            self.read_edit()
-
     def test_missing_clip_and_overrun(self):
         for clip in (["unlisted", 0, 75], ["shared", 300, 75], ["shared", -1, 75]):
             self.board["shots"][0]["clips"][0] = clip

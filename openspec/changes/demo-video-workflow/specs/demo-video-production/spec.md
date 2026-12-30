@@ -69,7 +69,7 @@ The video SHALL use only music under an open license that allows commercial use 
 - **THEN** composition fails before producing a video
 
 ### Requirement: Artifact contains everything needed to publish
-The workflow artifact SHALL contain the MP4 video, a 1280×720 thumbnail, a contact sheet of stills for quick review, a WebP poster, a website metadata template with placeholders for the YouTube ID and upload date, and a text file with a suggested title, description, version, and music and Arcmage attribution.
+The workflow artifact SHALL contain the MP4 video, a 1280×720 thumbnail of the CGS logo, a contact sheet of stills for quick review, a website metadata template with placeholders for the YouTube ID and upload date, and a text file with a suggested title, description, version, and music and Arcmage attribution.
 
 #### Scenario: Maintainer downloads the artifact
 - **WHEN** a maintainer downloads the artifact from a successful run

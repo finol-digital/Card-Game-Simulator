@@ -58,8 +58,7 @@ description: Create, share, and play card games with Card Game Simulator. No acc
       <a class="video-poster" href="{{ demo_watch | escape }}" data-video-trigger>
         <img src="{{ demo.poster | relative_url | escape }}" width="{{ demo.poster_width }}" height="{{ demo.poster_height }}" alt="" loading="lazy">
         <span class="poster-label">CGS DEMO VIDEO</span>
-        <span class="play-disc" aria-hidden="true">▶</span>
-        <span class="poster-bottom"><b>Watch the demo</b><small>CGS gameplay</small></span>
+        <span class="poster-bottom"><span class="play-disc" aria-hidden="true">▶</span><b>Watch the demo</b><small>CGS gameplay</small></span>
       </a>
     </div>
     <a class="video-fallback" href="{{ demo_watch | escape }}">Watch on YouTube ↗</a>

@@ -77,7 +77,7 @@ def load(path=SOURCE):
     lengths = {item["id"]: item["frames"] for item in captures}
     lengths["shared"] = 330
     total = sum(check_shot(shot, lengths) for shot in data["shots"])
-    if total != 1650 or type(data["thumbnail"]) is not int or not 0 <= data["thumbnail"] < total:
-        raise ValueError("Expected a 55-second edit and a thumbnail within it")
+    if total != 1650:
+        raise ValueError("Expected a 55-second edit")
     data["captures"] = captures
     return data
