@@ -1,3 +1,9 @@
+# Spec Delta
+
+## Purpose
+
+Make dice and counters easier to pick up by touch without changing how mouse input or the shared table works.
+
 ## ADDED Requirements
 
 ### Requirement: Expand touch acquisition independently of display size

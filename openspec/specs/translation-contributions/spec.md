@@ -38,7 +38,7 @@ Automatic generation SHALL fill missing entries only and SHALL NOT overwrite any
 
 ### Requirement: Validate catalogs before import and release
 
-An editor-free command SHALL detect duplicate or unknown keys, missing/empty entries, unknown locale codes, malformed metadata, placeholder/tag mismatches, and stale source hashes. It SHALL report coverage and review status per locale. Structural errors and unexplained stale entries SHALL fail validation; explicitly marked stale entries SHALL produce review warnings. Unity-side validation SHALL also check Smart String syntax/rendering, catalog/table consistency, and shipped locale/font configuration.
+An editor-free command SHALL detect duplicate or unknown keys, missing/empty entries, unknown locale codes, malformed metadata, placeholder/tag mismatches, and stale source hashes. It SHALL report coverage and review status per locale. Structural errors and unexplained stale entries SHALL fail validation; explicitly marked stale entries SHALL produce review warnings.
 
 #### Scenario: Broken placeholder in a contribution
 - **WHEN** a translated message removes or renames a required argument
@@ -52,6 +52,14 @@ An editor-free command SHALL detect duplicate or unknown keys, missing/empty ent
 - **WHEN** a structurally valid stale translation is explicitly marked `needs-review`
 - **THEN** validation lists it in review warnings and coverage output
 - **AND** its old source hash and wording remain intact until reconciled
+
+### Requirement: Validate catalogs inside Unity
+
+Unity-side validation SHALL also check Smart String syntax/rendering, catalog/table consistency, and shipped locale/font configuration.
+
+#### Scenario: Message that Unity cannot render
+- **WHEN** a catalog message has Smart String syntax that Unity cannot parse or render
+- **THEN** Unity-side validation fails
 
 ### Requirement: Generate Unity tables deterministically from catalogs
 

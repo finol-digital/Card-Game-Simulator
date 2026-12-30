@@ -1,7 +1,7 @@
 # schema-validation-test-mode Specification
 
 ## Purpose
-TBD - created by syncing change move-schema-tests-to-editmode. Update Purpose after archive.
+Check that the game schema files stay in step using fast EditMode tests that need no running scene, both locally and in continuous integration.
 
 ## Requirements
 ### Requirement: Schema parity validation runs in EditMode
