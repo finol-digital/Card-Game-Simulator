@@ -115,12 +115,10 @@ namespace Cgs.Play.Multiplayer
 
                 var properties = network.GetIPProperties();
                 var addresses = HasGateway(properties) ? withGateway : others;
-                foreach (var unicast in properties.UnicastAddresses)
-                {
-                    if (unicast.Address.AddressFamily == AddressFamily.InterNetwork &&
-                        !IPAddress.IsLoopback(unicast.Address))
-                        addresses.Add(unicast.Address);
-                }
+                foreach (var address in properties.UnicastAddresses.Select(unicast => unicast.Address)
+                             .Where(address => address.AddressFamily == AddressFamily.InterNetwork &&
+                                               !IPAddress.IsLoopback(address)))
+                    addresses.Add(address);
             }
             catch (Exception e) when (IsInterfaceInformationUnavailable(e))
             {
