@@ -140,7 +140,24 @@ namespace Cgs.Play.Multiplayer
         private string RoomId => PlayController.Instance != null && PlayController.Instance.Lobby != null &&
                                  !string.IsNullOrEmpty(CurrentLobby?.LobbyCode)
             ? CurrentLobby.LobbyCode
-            : LanDiscoveryAddresses.GetLocalAddress().ToString();
+            : LocalAddress;
+
+        // The scoreboard reads this every frame, so look it up only now and then, to notice network changes
+        private string LocalAddress
+        {
+            get
+            {
+                if (_localAddress != null && Time.realtimeSinceStartup < _localAddressExpiry)
+                    return _localAddress;
+                _localAddress = LanDiscoveryAddresses.GetLocalAddress().ToString();
+                _localAddressExpiry = Time.realtimeSinceStartup + LocalAddressSeconds;
+                return _localAddress;
+            }
+        }
+
+        private const float LocalAddressSeconds = 5;
+        private string _localAddress;
+        private float _localAddressExpiry;
 
         private Lobby CurrentLobby
         {

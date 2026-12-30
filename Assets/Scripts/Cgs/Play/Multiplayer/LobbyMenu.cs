@@ -62,7 +62,13 @@ namespace Cgs.Play.Multiplayer
             set
             {
                 if (_isLanConnectionSource != value)
+                {
                     RefreshSoon();
+                    // A game selected in the other list is no longer shown, but entered text still is
+                    if (string.IsNullOrEmpty(roomIdIpInputField.text))
+                        _selectedServer = string.Empty;
+                }
+
                 _isLanConnectionSource = value;
             }
         }

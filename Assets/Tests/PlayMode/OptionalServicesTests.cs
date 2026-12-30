@@ -6,6 +6,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Cgs;
@@ -17,6 +18,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode
@@ -135,6 +137,29 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(1, _serviceStarts, "A room code is for an Internet game");
             Assert.IsFalse(CgsNetManager.Instance.IsListening, "A room code is not a local network address");
+        }
+
+        [UnityTest]
+        public IEnumerator SwitchingListsKeepsOnlyEnteredText()
+        {
+            CgsNetManager.InitializeServices = () => CountServiceStart(new TaskCompletionSource<bool>().Task);
+            yield return OpenJoinMenu(false);
+            var lobby = PlayController.Instance.Lobby;
+            var selectedServer = typeof(LobbyMenu).GetField("_selectedServer",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            var input = (InputField)typeof(LobbyMenu).GetField("roomIdIpInputField",
+                BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(lobby);
+            Assert.IsNotNull(selectedServer);
+            Assert.IsNotNull(input);
+
+            selectedServer.SetValue(lobby, "internet-lobby-id");
+            lobby.IsLanConnectionSource = true;
+            Assert.AreEqual(string.Empty, selectedServer.GetValue(lobby), "A hidden selection cannot be joined");
+
+            input.text = "192.168.1.5";
+            lobby.SetTargetIpAddress(input.text);
+            lobby.IsLanConnectionSource = false;
+            Assert.AreEqual("192.168.1.5", selectedServer.GetValue(lobby), "Entered text is still shown");
         }
 
         [UnityTest]
