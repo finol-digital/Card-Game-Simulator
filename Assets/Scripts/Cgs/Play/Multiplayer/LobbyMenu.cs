@@ -7,6 +7,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Cgs.Menu;
 using Cgs.UI;
@@ -42,17 +43,15 @@ namespace Cgs.Play.Multiplayer
             "Unable to connect. For browser LAN, open this site in another tab of the same browser, host there, " +
             "then select its room or enter its room ID here.";
 
-        private bool UsesIpAddress => _isLanConnectionSource && !BrowserLanTransport.IsBrowser;
-        public string RoomIdIpLabel => "Room " + (UsesIpAddress ? "IP" : "Id") + ":";
-        public string RoomIdIpPlaceholder => "Enter Room " + (UsesIpAddress ? "IP" : "Id") + "...";
-
         private const float SecondsPerRefresh = 5;
+
+        // Unity Lobby codes always have this many letters and digits
+        private const int RoomCodeLength = 6;
 
         [SerializeField] ToggleGroup lanToggleGroup;
         [SerializeField] Toggle lanToggle;
         [SerializeField] Toggle internetToggle;
         [SerializeField] Button joinButton;
-        [SerializeField] Text roomIdIpLabel;
         [SerializeField] InputField roomIdIpInputField;
         [SerializeField] InputField passwordInputField;
 
@@ -62,12 +61,9 @@ namespace Cgs.Play.Multiplayer
             get => _isLanConnectionSource;
             set
             {
-                if (_isLanConnectionSource && !value)
+                if (_isLanConnectionSource != value)
                     RefreshSoon();
                 _isLanConnectionSource = value;
-                LocalizedUiText.Set(roomIdIpLabel, new UiMessage(UsesIpAddress ? "network.room.ip" : "network.room.id", RoomIdIpLabel));
-                LocalizedUiText.Set((Text)roomIdIpInputField.placeholder, new UiMessage(
-                    UsesIpAddress ? "network.room.ip.placeholder" : "network.room.id.placeholder", RoomIdIpPlaceholder));
             }
         }
 
@@ -233,7 +229,7 @@ namespace Cgs.Play.Multiplayer
             Redisplay();
         }
 
-        // The Internet list signs in and loads on the next frame instead of waiting for the refresh interval
+        // The chosen list searches on the next frame instead of waiting for the refresh interval
         private void RefreshSoon() => _secondsSinceRefresh = SecondsPerRefresh;
 
         private void Refresh()
@@ -405,7 +401,8 @@ namespace Cgs.Play.Multiplayer
             if (string.IsNullOrEmpty(targetIpAddress))
                 return;
 
-            _selectedServer = targetIpAddress;
+            // Pasted text can include spaces
+            _selectedServer = targetIpAddress.Trim();
             lanToggleGroup.SetAllTogglesOff();
             joinButton.interactable = !string.IsNullOrWhiteSpace(_selectedServer)
                                       && Uri.IsWellFormedUriString(_selectedServer, UriKind.RelativeOrAbsolute);
@@ -436,7 +433,7 @@ namespace Cgs.Play.Multiplayer
         [UsedImplicitly]
         public void Host()
         {
-            if (!ValidatePassword())
+            if (!ValidatePassword(IsInternetConnectionSource))
                 return;
             if (StartHost())
             {
@@ -447,9 +444,9 @@ namespace Cgs.Play.Multiplayer
                 ShowConnectionStartError();
         }
 
-        private bool ValidatePassword()
+        private bool ValidatePassword(bool isInternet)
         {
-            if (!IsInternetConnectionSource || LobbyPassword.IsValid(_password))
+            if (!isInternet || LobbyPassword.IsValid(_password))
                 return true;
             Debug.Log(InvalidPasswordWarningMessage);
             CardGameManager.Instance.Messenger.Show(new UiMessage("network.password.invalid",
@@ -489,12 +486,30 @@ namespace Cgs.Play.Multiplayer
                 Join();
         }
 
+        // An entered address or room code says how to connect, even if the other list is showing
+        private bool JoinsOverInternet()
+        {
+            if (BrowserLanTransport.IsBrowser)
+                return IsInternetConnectionSource;
+            return IsInternetConnectionSource
+                ? Lobbies.ContainsKey(_selectedServer) || !IsIpAddress(_selectedServer)
+                : !DiscoveredServers.ContainsKey(_selectedServer) && IsRoomCode(_selectedServer);
+        }
+
+        // IPAddress also parses plain numbers, which can be room codes
+        internal static bool IsIpAddress(string server) =>
+            server.IndexOfAny(new[] { '.', ':' }) >= 0 && IPAddress.TryParse(server, out _);
+
+        internal static bool IsRoomCode(string server) =>
+            server.Length == RoomCodeLength && server.All(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9');
+
         [UsedImplicitly]
         public void Join()
         {
-            if (!ValidatePassword())
+            var isInternet = JoinsOverInternet();
+            if (!ValidatePassword(isInternet))
                 return;
-            if (IsInternetConnectionSource)
+            if (isInternet)
             {
                 if (Lobbies.TryGetValue(_selectedServer, out var lobby))
                     CgsNetManager.Instance.StartJoinLobby(lobby.Id, _password);

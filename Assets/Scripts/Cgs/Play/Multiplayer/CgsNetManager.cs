@@ -7,8 +7,6 @@ using Cgs.Localization;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Unity.Netcode;
@@ -118,6 +116,11 @@ namespace Cgs.Play.Multiplayer
 
         private BrowserNetworkLan _browserNetworkLan;
 
+        private const string LanAnnounceErrorMessage = "[CgsNet] This game will not be listed on the local network: ";
+
+        // The transport tries once per second, and hosts on the local network answer quickly
+        private const int MaxLanConnectAttempts = 15;
+
         public const string BrowserNetworkJoinErrorMessage =
             "Couldn't connect to that game over the local network. Make sure both devices are on the same network " +
             "and the game is still hosted, or use Internet multiplayer.";
@@ -137,8 +140,7 @@ namespace Cgs.Play.Multiplayer
         private string RoomId => PlayController.Instance != null && PlayController.Instance.Lobby != null &&
                                  !string.IsNullOrEmpty(CurrentLobby?.LobbyCode)
             ? CurrentLobby.LobbyCode
-            : Dns.GetHostEntry(Dns.GetHostName()).AddressList.First(f => f.AddressFamily == AddressFamily.InterNetwork)
-                .ToString();
+            : LanDiscoveryAddresses.GetLocalAddress().ToString();
 
         private Lobby CurrentLobby
         {
@@ -436,8 +438,21 @@ namespace Cgs.Play.Multiplayer
             if (!StartHost())
                 return false;
             if (!isLocalOnly)
-                Discovery.StartServer();
+                StartAnnouncingLanHost();
             return true;
+        }
+
+        private void StartAnnouncingLanHost()
+        {
+            try
+            {
+                Discovery.StartServer();
+            }
+            catch (SocketException e)
+            {
+                // The game is hosted, so players can still join with the room ID
+                Debug.LogWarning(LanAnnounceErrorMessage + e.Message);
+            }
         }
 
         // Browser discovery supplies snapshots through BrowserTransport.TryReadDiscoveredRooms.
@@ -487,7 +502,46 @@ namespace Cgs.Play.Multiplayer
 
             Transport = Transports.UnityTransport;
             Transport.SetConnectionData(address, port);
-            return StartClient();
+            Transport.MaxConnectAttempts = MaxLanConnectAttempts;
+            if (!StartClient())
+                return false;
+            TrackLanConnection();
+            return true;
+        }
+
+        private void TrackLanConnection()
+        {
+            ClearLanConnectionTracking();
+            OnClientConnectedCallback += OnLanClientConnected;
+            OnClientDisconnectCallback += OnLanClientDisconnected;
+        }
+
+        private void ClearLanConnectionTracking()
+        {
+            OnClientConnectedCallback -= OnLanClientConnected;
+            OnClientDisconnectCallback -= OnLanClientDisconnected;
+        }
+
+        private void OnLanClientConnected(ulong clientId)
+        {
+            if (clientId == LocalClientId)
+                ClearLanConnectionTracking();
+        }
+
+        // Only called while joining, as connecting ends the tracking
+        private void OnLanClientDisconnected(ulong clientId)
+        {
+            if (clientId != LocalClientId)
+                return;
+            ClearLanConnectionTracking();
+            ShowLocalNetworkJoinFailure();
+        }
+
+        private static void ShowLocalNetworkJoinFailure()
+        {
+            Debug.LogWarning(BrowserNetworkJoinErrorMessage);
+            CardGameManager.Instance.Messenger.Show(new UiMessage("network.browser.lan.failed",
+                BrowserNetworkJoinErrorMessage));
         }
 
         /// <summary>Joins a browser on another device on this network; see <see cref="BrowserNetworkLan"/>.</summary>
@@ -498,9 +552,7 @@ namespace Cgs.Play.Multiplayer
             {
                 if (joined && StartJoin(room.RoomId))
                     return;
-                Debug.LogWarning(BrowserNetworkJoinErrorMessage);
-                CardGameManager.Instance.Messenger.Show(new UiMessage("network.browser.lan.failed",
-                    BrowserNetworkJoinErrorMessage));
+                ShowLocalNetworkJoinFailure();
             }));
         }
 
@@ -771,6 +823,7 @@ namespace Cgs.Play.Multiplayer
         public void Stop()
         {
             ClearRelayConnectionTracking();
+            ClearLanConnectionTracking();
             StopLanDiscovery();
             Shutdown();
             CurrentLobby = null;

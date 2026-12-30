@@ -121,6 +121,41 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RoomCodeEnteredInTheLanListJoinsOverTheInternet()
+        {
+            // Joining by room code signs in first, which never finishes here
+            CgsNetManager.InitializeServices = () => CountServiceStart(new TaskCompletionSource<bool>().Task);
+
+            yield return OpenJoinMenu(true);
+            var lobby = PlayController.Instance.Lobby;
+            lobby.SetTargetIpAddress(" ABC123 ");
+            lobby.Join();
+            yield return null;
+
+            Assert.AreEqual(1, _serviceStarts, "A room code is for an Internet game");
+            Assert.IsFalse(CgsNetManager.Instance.IsListening, "A room code is not a local network address");
+        }
+
+        [UnityTest]
+        public IEnumerator UnreachableLanHostIsReported()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            yield return OpenJoinMenu(true);
+            var lobby = PlayController.Instance.Lobby;
+            // No host is listening on this device
+            lobby.SetTargetIpAddress("127.0.0.1");
+            lobby.Join();
+            Assert.IsTrue(CgsNetManager.Instance.IsListening, "The client did not start");
+
+            var messenger = CardGameManager.Instance.Messenger;
+            var until = Time.realtimeSinceStartup + 30;
+            while (!messenger.IsShowing && Time.realtimeSinceStartup < until)
+                yield return null;
+
+            Assert.IsTrue(messenger.IsShowing, "The player must learn that the game could not be joined");
+        }
+
+        [UnityTest]
         public IEnumerator InternetJoinMenuSignsInWithoutWaitingForARefresh()
         {
             CgsNetManager.InitializeServices = () => CountServiceStart(new TaskCompletionSource<bool>().Task);

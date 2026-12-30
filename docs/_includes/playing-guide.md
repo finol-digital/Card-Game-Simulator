@@ -82,7 +82,7 @@ Everyone should use compatible CGS app versions and the same card game and game 
 4. Confirm that you see the shared table and the other players in the scoreboard. Follow any prompts for your own deck or hand.
 5. Try moving one card and ask a friend to confirm that they see it move. Once everyone is connected, follow your game's turn order and rules.
 
-**On the same local network:** installed app versions can also host/join using **LAN**. Everyone must select LAN; join a discovered table or enter the host's local address in **Room IP**. Use **Internet** for browser play. Local network discovery and direct IP connections can depend on your network/firewall settings.
+**On the same local network:** installed app versions can also host/join using **LAN**. Everyone must select LAN; join a discovered table or enter the host's local address in **Room Id**. Use **Internet** for browser play. Local network discovery and direct IP connections can depend on your network/firewall settings.
 
 ## Mouse and touch controls
 

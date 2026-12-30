@@ -4,6 +4,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -41,9 +43,7 @@ namespace Cgs.Play.Multiplayer
         {
             try
             {
-                if (network.OperationalStatus != OperationalStatus.Up ||
-                    network.NetworkInterfaceType == NetworkInterfaceType.Loopback ||
-                    network.NetworkInterfaceType == NetworkInterfaceType.Tunnel)
+                if (!IsUsable(network))
                     return;
 
                 foreach (var unicast in network.GetIPProperties().UnicastAddresses)
@@ -69,6 +69,103 @@ namespace Cgs.Play.Multiplayer
                 // Keep searching other adapters if this runtime cannot report the mask.
             }
         }
+
+        // Documentation address (RFC 5737): it only makes the system choose a route, as nothing is sent to it
+        private static readonly IPEndPoint RouteProbe = new(IPAddress.Parse("192.0.2.1"), 9);
+
+        /// <summary>Finds the IPv4 address that other devices on the local network can use to reach this one.</summary>
+        /// <remarks>
+        /// The host name can resolve to loopback (Android, many Linux distributions) or to a virtual adapter (Windows).
+        /// </remarks>
+        internal static IPAddress GetLocalAddress()
+        {
+            var withGateway = new List<IPAddress>();
+            var others = new List<IPAddress>();
+            try
+            {
+                foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
+                    AddLocalAddresses(network, withGateway, others);
+            }
+            catch (Exception e) when (IsInterfaceInformationUnavailable(e))
+            {
+                // The routed address does not need interface information.
+            }
+
+            return ChooseLocalAddress(GetRoutedAddress(), withGateway, others);
+        }
+
+        /// <summary>Prefers adapters with a gateway, because virtual adapters and VPNs usually have none.</summary>
+        internal static IPAddress ChooseLocalAddress(IPAddress routed, IReadOnlyList<IPAddress> withGateway,
+            IReadOnlyList<IPAddress> others)
+        {
+            if (withGateway.Count > 0)
+                return routed != null && withGateway.Contains(routed) ? routed : withGateway[0];
+            if (routed != null && !IPAddress.IsLoopback(routed) && !routed.Equals(IPAddress.Any))
+                return routed;
+            return others.Count > 0 ? others[0] : IPAddress.Loopback;
+        }
+
+        private static void AddLocalAddresses(NetworkInterface network, ICollection<IPAddress> withGateway,
+            ICollection<IPAddress> others)
+        {
+            try
+            {
+                if (!IsUsable(network))
+                    return;
+
+                var properties = network.GetIPProperties();
+                var addresses = HasGateway(properties) ? withGateway : others;
+                foreach (var unicast in properties.UnicastAddresses)
+                {
+                    if (unicast.Address.AddressFamily == AddressFamily.InterNetwork &&
+                        !IPAddress.IsLoopback(unicast.Address))
+                        addresses.Add(unicast.Address);
+                }
+            }
+            catch (Exception e) when (IsInterfaceInformationUnavailable(e))
+            {
+                // Keep looking at the other adapters.
+            }
+        }
+
+        private static bool HasGateway(IPInterfaceProperties properties)
+        {
+            try
+            {
+                return properties.GatewayAddresses.Any(gateway =>
+                    gateway.Address.AddressFamily == AddressFamily.InterNetwork &&
+                    !gateway.Address.Equals(IPAddress.Any));
+            }
+            catch (Exception e) when (IsInterfaceInformationUnavailable(e))
+            {
+                // Android does not let apps read the routing table.
+                return false;
+            }
+        }
+
+        private static IPAddress GetRoutedAddress()
+        {
+            try
+            {
+                using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                socket.Connect(RouteProbe);
+                return (socket.LocalEndPoint as IPEndPoint)?.Address;
+            }
+            catch (SocketException)
+            {
+                // There is no default route, such as on a network without Internet access.
+                return null;
+            }
+        }
+
+        private static bool IsUsable(NetworkInterface network) =>
+            network.OperationalStatus == OperationalStatus.Up &&
+            network.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
+            network.NetworkInterfaceType != NetworkInterfaceType.Tunnel;
+
+        private static bool IsInterfaceInformationUnavailable(Exception exception) => exception is
+            NetworkInformationException or NotSupportedException or NotImplementedException or
+            IOException or UnauthorizedAccessException;
 
         internal static IPAddress GetBroadcastAddress(IPAddress address, IPAddress mask)
         {

@@ -282,7 +282,6 @@ MonoBehaviour:
   lanToggle: {fileID: 451786474446294447}
   internetToggle: {fileID: 5205196412134756233}
   joinButton: {fileID: 4094068184496861614}
-  roomIdIpLabel: {fileID: 331895161895529680}
   roomIdIpInputField: {fileID: 2294600518138376018}
   passwordInputField: {fileID: 9071181768397284036}
 --- !u!1 &1993949681213454
