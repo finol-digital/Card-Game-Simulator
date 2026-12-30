@@ -76,10 +76,10 @@ Review the cut muted first. At phone width the labels and captions should carry 
 
 ### Publish or roll back the website
 
-1. Keep the previous publication commit and poster. Copy the package's versioned WebP into `docs/assets/img/` without renaming or overwriting another recording.
+1. Keep the previous publication commit. The poster is the CGS logo in `docs/assets/img/demo-poster.webp`, so a new recording does not need a new one. To change the picture, replace `tools/demo-video/thumbnail.png`, convert it to WebP under a new name and update `POSTER` in `package_demo.py`.
 2. Copy the matching template to `docs/_data/demo-video.yml`. Replace both placeholders with the 11-character YouTube ID and the actual ISO 8601 upload timestamp including the timezone. Keep the quoted strings, measured duration and numeric poster dimensions. For an older package missing dimensions, verify the image and add `poster_width: 1280` and `poster_height: 720`.
-3. Run `npm --prefix edge-worker test` and build a local Jekyll preview. Confirm the poster loads from its versioned URL, the poster and fallback links reach the correct watch page with JavaScript off, and Space and Enter open the privacy-enhanced iframe with JavaScript on. Play the video and check the title, date, duration, thumbnail, watch URL and embed URL in the rendered VideoObject. Recheck with the previous record, then restore the intended publication.
-4. Include the matching data and image in the same website release PR. After authorized deployment, check both links, the embedded video and the live structured data. To roll back, restore the previous record and its poster from the same commit in one change. Keep published poster URLs available for cached pages. Repeat the checks.
+3. Run `npm --prefix edge-worker test` and build a local Jekyll preview. Confirm the poster loads, the poster and fallback links reach the correct watch page with JavaScript off, and Space and Enter open the privacy-enhanced iframe with JavaScript on. Play the video and check the title, date, duration, thumbnail, watch URL and embed URL in the rendered VideoObject. Recheck with the previous record, then restore the intended publication.
+4. Include the data, and the image if it changed, in the same website release PR. After authorized deployment, check both links, the embedded video and the live structured data. To roll back, restore the previous record in one change. Keep published poster URLs available for cached pages. Repeat the checks.
 
 ### Preview in Unity on macOS
 
@@ -107,7 +107,7 @@ Wait for each test run to complete before starting the next. The missing-control
 
 ## Editing the demo
 
-Edit `tools/demo-video/storyboard.json` outside Unity. Each capture step gives the action, target, duration in 30 fps frames and expected result. The capture order is independent of the edit. Each clip gives a source, zero-based starting frame and frame count. The seven shots total 1,650 frames. Adjust the thumbnail frame if the opening changes. Run the Python tests before dispatching. A new interaction needs a target and result in the director and the matching allowlist in `storyboard.py`.
+Edit `tools/demo-video/storyboard.json` outside Unity. Each capture step gives the action, target, duration in 30 fps frames and expected result. The capture order is independent of the edit. Each clip gives a source, zero-based starting frame and frame count. The seven shots total 1,650 frames. Run the Python tests before dispatching. A new interaction needs a target and result in the director and the matching allowlist in `storyboard.py`.
 
 | Caption | Control or evidence |
 | --- | --- |

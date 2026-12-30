@@ -11,7 +11,7 @@ COMMON = {"Assets/Scripts/Cgs/Demo/CgsDemo.asmdef", "Assets/Scripts/Cgs/Demo/Dem
           "Assets/Scripts/Cgs/Demo/DemoTrial.cs", "tools/demo-video/record.py",
           "tools/demo-video/profiles.py", "tools/demo-video/review_trial.py"}
 PRODUCTION = {"Assets/Scripts/Cgs/Demo/DemoDirector.cs", "tools/demo-video/storyboard.json",
-              "tools/demo-video/direct.py", "tools/demo-video/media_checks.py", "tools/demo-video/package_demo.py", "tools/demo-video/storyboard.py",
+              "tools/demo-video/direct.py", "tools/demo-video/thumbnail.png", "tools/demo-video/media_checks.py", "tools/demo-video/package_demo.py", "tools/demo-video/storyboard.py",
               "Assets/TextMesh Pro/Fonts/Exo_2/Exo2-Bold.ttf", "Assets/Sprites and Textures/Logo.png",
               "tools/demo-video/compose.py", "tools/demo-video/music/music.json",
               "tools/demo-video/music/track.ogg"}

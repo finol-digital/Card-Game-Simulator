@@ -10,7 +10,7 @@ The home page demo shows an older CGS interface and takes too long to explain th
 - Drive the current interface through an editable storyboard. Show Standard Playing Cards, Mahjong and Dominoes, dealing and moving cards, deck editing and game creation. Use English captions, a visible pointer and openly licensed instrumental music.
 - Capture two real LAN players side by side. Synchronize at gameplay checkpoints, trim loading time and verify replicated moves. Prove ten seconds on a hosted runner before building the full director.
 - Add a manual GitHub Actions workflow. Validate the selected revision, build and record from one commit, and check the finished video and audio before offering a download.
-- Include a thumbnail, contact sheet, YouTube description with credits, source revision, WebP poster and website metadata template. Keep YouTube upload and site publication manual. Publish and roll back the embedded player, links, metadata and poster together.
+- Include a thumbnail, contact sheet, YouTube description with credits, source revision and website metadata template. Keep YouTube upload and site publication manual. Publish and roll back the embedded player, links, metadata and poster together.
 
 ## Capabilities
 

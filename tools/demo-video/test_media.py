@@ -1,12 +1,13 @@
 """Validate rejection boundaries independently of the Unity renderer."""
 
 import json
+import struct
 import unittest
 from unittest.mock import patch
 
 from compose import LICENSES, TRACK, soundtrack, validate_streams, validate_track
 from media_checks import check_motion
-from package_demo import description
+from package_demo import POSTER, THUMBNAIL, description
 
 
 class MediaTests(unittest.TestCase):
@@ -27,6 +28,15 @@ class MediaTests(unittest.TestCase):
         self.assertIn("Arcmage", text)
         self.assertIn("licenses/by-sa/4.0", text)
         self.assertIn("licenses/by-nd/4.0", text)
+
+    def test_logo_thumbnail(self):
+        header = THUMBNAIL.read_bytes()[:24]
+        self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(struct.unpack(">II", header[16:]), (1280, 720))
+        docs = THUMBNAIL.parents[2] / "docs"
+        # The recording job unpacks only tools/demo-video.
+        if docs.is_dir():
+            self.assertTrue((docs / POSTER[1:]).is_file())
 
     def test_short_or_unlicensed_track(self):
         with self.assertRaisesRegex(ValueError, "short"):
