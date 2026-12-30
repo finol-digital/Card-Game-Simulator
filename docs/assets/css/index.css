@@ -1006,13 +1006,13 @@ a:hover {
 
 }
 
-/* Keep the bar clear of the logo in the smallest posters. */
+/* Keep the label and bar clear of the logo in the smallest posters. */
 @media (max-width: 340px) {
   .poster-bottom {
     padding: 4px 12px;
   }
 
-  .poster-bottom small {
+  .poster-label, .poster-bottom small {
     display: none;
   }
 
