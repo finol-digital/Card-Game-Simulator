@@ -37,8 +37,9 @@ namespace Cgs.CardGameView.Viewer
         private const string LabelStart = "<b><color=#FFD27F>";
         private const string LabelEnd = "</color></b>";
 
+        // Unity's other tag, quad, is left out because it stands alone, so it cannot be unbalanced
         private static readonly Regex MarkupTag =
-            new("<(/?)(b|i|size|color|material|quad)\\b[^<>]*>", RegexOptions.IgnoreCase);
+            new("<(/?)(b|i|size|color|material)\\b[^<>]*>", RegexOptions.IgnoreCase);
         private const float PageAxisPressDeadZone = 0.5f;
         private const float PropertyListScrollStep = 0.8f;
 
@@ -827,7 +828,9 @@ namespace Cgs.CardGameView.Viewer
             value ??= string.Empty;
             if (!line.EndsWith(value, System.StringComparison.Ordinal))
                 return SafeMarkup(line);
-            return LabelStart + SafeMarkup(line[..^value.Length].TrimEnd()) + LabelEnd + " " + SafeMarkup(value);
+            var prefix = line[..^value.Length];
+            var label = prefix.TrimEnd();
+            return LabelStart + SafeMarkup(label) + LabelEnd + prefix[label.Length..] + SafeMarkup(value);
         }
 
         // One unbalanced tag makes Unity show every tag in the text as is, so show the tags of such card data literally

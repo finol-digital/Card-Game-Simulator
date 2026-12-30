@@ -131,22 +131,23 @@ namespace Tests.PlayMode
             Assert.That(lines[3], Is.EqualTo("<b><color=#FFD27F>Rules:</color></b> Draw a card"));
         }
 
-        [TestCase("Set: Core (C1)", "Core (C1)", "Set:")]
-        [TestCase("Identifiant : 42", "42", "Identifiant :")]
-        [TestCase("ID：42", "42", "ID：")]
-        [TestCase("Cost: ", "", "Cost:")]
-        [TestCase("Cost: ", null, "Cost:")]
-        public void OnlyThePropertyNameIsEmphasized(string line, string value, string label)
+        [TestCase("Set: Core (C1)", "Core (C1)", "Set:", " ")]
+        [TestCase("Identifiant : 42", "42", "Identifiant :", " ")]
+        [TestCase("ID：42", "42", "ID：", "")]
+        [TestCase("Cost: ", "", "Cost:", " ")]
+        [TestCase("Cost: ", null, "Cost:", " ")]
+        public void OnlyThePropertyNameIsEmphasized(string line, string value, string label, string space)
         {
             var formatted = typeof(CardViewer).GetMethod("FormatLine", BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(null, new object[] { line, value });
 
-            Assert.That(formatted, Is.EqualTo("<b><color=#FFD27F>" + label + "</color></b> " + value));
+            Assert.That(formatted, Is.EqualTo("<b><color=#FFD27F>" + label + "</color></b>" + space + value));
         }
 
         [TestCase("Draw a card", "Draw a card")]
         [TestCase("<b>Flash</b> <i>(Fast)</i>", "<b>Flash</b> <i>(Fast)</i>")]
         [TestCase("<Flash> 1 < 2", "<Flash> 1 < 2")]
+        [TestCase("<b>Tap</b> <quad size=20 />", "<b>Tap</b> <quad size=20 />")]
         [TestCase("<b>Flash", "<<b></b>b>Flash")]
         [TestCase("Flash</i>", "Flash<<b></b>/i>")]
         [TestCase("<b><i>x</b></i>", "<<b></b>b><<b></b>i>x<<b></b>/b><<b></b>/i>")]
