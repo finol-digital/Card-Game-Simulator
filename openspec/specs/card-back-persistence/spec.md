@@ -1,7 +1,8 @@
 # card-back-persistence Specification
 
 ## Purpose
-TBD - created by archiving change fix-card-back-persistence. Update Purpose after archive.
+Keep the back a player chooses for an individual card when its game is saved and loaded again, including games that still use the older back field.
+
 ## Requirements
 ### Requirement: Per-card back assignment SHALL persist across reload
 When a card has an individual back-face selection saved from editor or import workflows, the system SHALL restore that same selection after loading cards from `AllCards.json`.

@@ -1,17 +1,13 @@
+# Spec Delta
+
+## Purpose
+
+Let each player choose how large dice and counters look on their own device, with a bigger default on mobile, without changing the shared table.
+
 ## ADDED Requirements
 
 ### Requirement: Device-local size preference
-CGS SHALL provide a persistent, device-local Dice and counter size setting with Auto, Standard, Large, and Extra large choices. Standard SHALL use a 1.0x visual multiplier, Large 1.5x, and Extra large 2.0x. Auto SHALL be the default for missing or invalid stored preferences and SHALL resolve to Large on native mobile platforms and positively identified mobile browsers, and Standard on desktop or unclassified environments. Touch hardware alone SHALL NOT classify a desktop as mobile. Explicit choices SHALL override Auto on every platform.
-
-#### Scenario: Default mobile presentation
-- **WHEN** a player with no saved choice starts play on Android, iOS, or a positively identified mobile browser
-- **THEN** Auto displays dice and counters at 1.5x their baseline visual dimensions
-- **AND** cards and other tabletop objects retain their existing dimensions
-
-#### Scenario: Default desktop presentation
-- **WHEN** a player with no saved choice starts play on desktop, including a desktop with a touchscreen
-- **THEN** Auto displays dice and counters at their existing 1.0x dimensions
-- **AND** desktop mouse acquisition has no added touch margin
+CGS SHALL provide a persistent, device-local Dice and counter size setting with Auto, Standard, Large, and Extra large choices. Standard SHALL use a 1.0x visual multiplier, Large 1.5x, and Extra large 2.0x. Auto SHALL be the default for missing or invalid stored preferences. Explicit choices SHALL override Auto on every platform.
 
 #### Scenario: Override and persistence
 - **WHEN** a player chooses Standard on mobile or Extra large on desktop and restarts the application
@@ -22,6 +18,19 @@ CGS SHALL provide a persistent, device-local Dice and counter size setting with 
 - **WHEN** a stored choice is unrecognized and the browser cannot be classified as mobile
 - **THEN** the effective setting is Auto with Standard sizing
 - **AND** all explicit size choices remain available
+
+### Requirement: Auto size follows the platform
+Auto SHALL resolve to Large on native mobile platforms and positively identified mobile browsers, and Standard on desktop or unclassified environments. Touch hardware alone SHALL NOT classify a desktop as mobile.
+
+#### Scenario: Default mobile presentation
+- **WHEN** a player with no saved choice starts play on Android, iOS, or a positively identified mobile browser
+- **THEN** Auto displays dice and counters at 1.5x their baseline visual dimensions
+- **AND** cards and other tabletop objects retain their existing dimensions
+
+#### Scenario: Default desktop presentation
+- **WHEN** a player with no saved choice starts play on desktop, including a desktop with a touchscreen
+- **THEN** Auto displays dice and counters at their existing 1.0x dimensions
+- **AND** desktop mouse acquisition has no added touch margin
 
 ### Requirement: Scale local presentation without altering logical geometry
 CGS SHALL apply the multiplier to the complete local dice and counter presentation, including artwork, values, counter logos, and selection feedback, centered on each piece's logical position. CGS MUST preserve logical root sizes, transforms, collider geometry, and shared state. Standard SHALL preserve the existing appearance and base interaction footprint; touch acquisition assistance is specified separately. Resizing SHALL NOT change tabletop zoom or the size of other object types.
