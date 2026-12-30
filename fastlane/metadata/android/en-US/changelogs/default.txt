@@ -1,4 +1,10 @@
 ## What's Changed
-* Highlight Move as the default action in the stack viewer and hand
-* Hide unavailable shortcuts in button tooltips
-* Double click in Move Menu
+* Fix missing cards in the Deck Editor and card size editing
+* Add shortcuts for Always and show counters at one
+* Show card art where a dragged card will land
+* Show cards moving instead of teleporting
+* Fit nine cards on each printed page
+* Show all card details at once and browse cards with the arrows
+* Open the Deck Load menu for built-in decks
+* Make card and game search work the same in every language
+* Make joining local network games more reliable
