@@ -231,6 +231,43 @@ namespace Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator RotatingKeepsAZoomBelowTheNewMinimum()
+        {
+            yield return OpenHostedTable();
+            var playArea = PlayController.Instance.PlayArea;
+            var viewport = playArea.viewport.rect.size;
+            // Fits at 0.1 when turned, and at more than the usual minimum when not
+            playArea.FitSize = new Vector2(viewport.y / 0.1f, viewport.y);
+            playArea.CurrentRotation = 90;
+            playArea.Fit();
+            playArea.ZoomEnabled = true;
+            playArea.CurrentZoom = 0.2f;
+            playArea.FitSize = Vector2.one * (viewport.y / 0.3f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0.2f, playArea.CurrentZoom);
+            Assert.AreEqual(0.2f, PlaySettings.DefaultZoom);
+        }
+
+        [UnityTest]
+        public IEnumerator NewDecksOnAFittedTableDoNotOverlap()
+        {
+            yield return OpenHostedTable();
+            var controller = PlayController.Instance;
+            // More than one column of the standard mat
+            for (var i = 0; i < 12; i++)
+            {
+                var position = controller.NewPlayablePosition;
+                Assert.IsNull(controller.FindOverlappingStack(position, Quaternion.identity), $"Deck {i}");
+                var count = controller.AllCardStacks.Count();
+                controller.CreateCardStack("Deck", CardGameManager.Current.Cards.Values.Take(2).ToList(), position,
+                    Quaternion.identity, new CardStackCreationOptions());
+                yield return null;
+                Assert.AreEqual(count + 1, controller.AllCardStacks.Count());
+            }
+        }
+
         private static void AssertWholeTableIsInView()
         {
             Canvas.ForceUpdateCanvases();
@@ -243,6 +280,16 @@ namespace Tests.PlayMode
             {
                 Assert.That(corner.x, Is.InRange(visible.xMin - 1, visible.xMax + 1));
                 Assert.That(corner.y, Is.InRange(visible.yMin - 1, visible.yMax + 1));
+            }
+
+            // The closed drawer covers the bottom of the screen
+            var matBottom = corners.Min(corner => corner.y);
+            foreach (Transform child in controller.Drawer.transform)
+            {
+                if (child.name != "Tabs" && child.name != "CardDrawer Handle")
+                    continue;
+                ((RectTransform)child).GetWorldCorners(corners);
+                Assert.Less(corners[1].y, matBottom, child.name);
             }
         }
 

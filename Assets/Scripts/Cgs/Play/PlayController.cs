@@ -75,8 +75,6 @@ namespace Cgs.Play
         private const float PlayAreaBuffer = 8;
         private const float DeckPositionBuffer = 50;
         private const float PlayMatFitMargin = 1.02f;
-        // The closed drawer with its tabs, which covers the bottom of the play area
-        private const float DrawerHeight = 190;
 
         public static PlayController Instance { get; private set; }
 
@@ -182,24 +180,34 @@ namespace Cgs.Play
                 // Positions on the table do not depend on how far this player has zoomed in
                 var tableCardSize = cardSize / playArea.CurrentZoom;
                 var tableLabelHeight = cardStackLabelHeight / playArea.CurrentZoom;
-                var nextOffset = new Rect(nextDeckPosition, tableCardSize);
-                while (allCardStacks.Any(stack =>
-                           (new Rect(stack.transform.localPosition, tableCardSize)).Overlaps(nextOffset)))
-                {
-                    nextDeckPosition += Vector2.down * (tableCardSize.y + tableLabelHeight);
-                    nextOffset = new Rect(nextDeckPosition, tableCardSize);
-                }
+                var limit = Vector2.Max(Vector2.zero, (CardGameManager.PixelsPerInch * new Vector2(
+                    CardGameManager.Current.PlayMatSize.X, CardGameManager.Current.PlayMatSize.Y) - tableCardSize) / 2);
+                nextDeckPosition = Vector2.Max(-limit, Vector2.Min(limit, nextDeckPosition));
 
-                var widthDelta = CardGameManager.Current.PlayMatSize.X * CardGameManager.PixelsPerInch / 2.0f;
-                var heightDelta = CardGameManager.Current.PlayMatSize.Y * CardGameManager.PixelsPerInch / 2.0f;
-                nextDeckPosition = new Vector2(
-                    Mathf.Clamp(nextDeckPosition.x, -widthDelta + tableCardSize.x / 2.0f,
-                        widthDelta - tableCardSize.x / 2.0f),
-                    Mathf.Clamp(nextDeckPosition.y, -heightDelta + tableCardSize.y / 2.0f,
-                        heightDelta - tableCardSize.y / 2.0f));
+                // Down from there and then in the next columns, or in the same place if the whole table is taken
+                var step = new Vector2(tableCardSize.x + DeckPositionBuffer, tableCardSize.y + tableLabelHeight);
+                var rotation = CgsNetManager.Instance.IsOnline && CgsNetManager.Instance.LocalPlayer != null
+                    ? CgsNetManager.Instance.LocalPlayer.DefaultRotation
+                    : Quaternion.identity;
+                foreach (var x in GetSteps(nextDeckPosition.x, step.x, limit.x))
+                foreach (var y in GetSteps(nextDeckPosition.y, -step.y, limit.y))
+                {
+                    var position = new Vector2(x, y);
+                    if (!allCardStacks.Any(stack => OverlapsStack(stack, position, rotation)))
+                        return position;
+                }
 
                 return nextDeckPosition;
             }
+        }
+
+        // From the start to the limit in the direction of the step, and then from the start the other way
+        private static IEnumerable<float> GetSteps(float start, float step, float limit)
+        {
+            for (var value = start; Mathf.Abs(value) <= limit; value += step)
+                yield return value;
+            for (var value = start - step; Mathf.Abs(value) <= limit; value -= step)
+                yield return value;
         }
 
         // Distinct extra group names in order of first appearance; defines each group's fixed slot offset
@@ -447,7 +455,6 @@ namespace Cgs.Play
             playMatImage.transform.SetAsFirstSibling();
 
             playArea.FitSize = playMatRectTransform.sizeDelta * PlayMatFitMargin;
-            playArea.FitBottomInset = DrawerHeight;
             if (playArea.IsFitted || !PlaySettings.HasSavedZoom)
                 playArea.Fit();
 

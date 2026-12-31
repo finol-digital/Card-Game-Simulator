@@ -85,7 +85,8 @@ namespace Cgs.Play
             }
 
             var isZoomChanged = Math.Abs(zoomSlider.value - _playController.PlayArea.CurrentZoom) > Tolerance;
-            var minimumZoom = _playController.PlayArea.MinimumZoom;
+            // Rotating or resizing can raise the minimum above the zoom, which stays until the player changes it
+            var minimumZoom = Mathf.Min(_playController.PlayArea.MinimumZoom, _playController.PlayArea.CurrentZoom);
             if (Math.Abs(zoomSlider.minValue - minimumZoom) > Mathf.Epsilon)
             {
                 // The slider reports a change if its value is below the new minimum, so move it first

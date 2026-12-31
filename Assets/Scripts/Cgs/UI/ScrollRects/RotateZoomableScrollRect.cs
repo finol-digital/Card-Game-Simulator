@@ -83,9 +83,6 @@ namespace Cgs.UI.ScrollRects
         /// <summary>The unscaled size of the content that <see cref="Fit"/> brings fully into view.</summary>
         public Vector2 FitSize { get; set; }
 
-        /// <summary>How much of the viewport's bottom is covered by other controls, which fitting leaves out.</summary>
-        public float FitBottomInset { get; set; }
-
         /// <summary>Whether the content is still fitted to the viewport, because the player has not zoomed since.</summary>
         public bool IsFitted { get; private set; }
 
@@ -97,7 +94,7 @@ namespace Cgs.UI.ScrollRects
             get
             {
                 var size = GetRotatedSize(FitSize);
-                var available = viewport.rect.size - new Vector2(0, FitBottomInset);
+                var available = viewport.rect.size;
                 return Mathf.Clamp(Mathf.Min(available.x / size.x, available.y / size.y), SmallestFitZoom, MaxZoom);
             }
         }
@@ -116,9 +113,6 @@ namespace Cgs.UI.ScrollRects
             content.localScale = Vector3.one * _currentZoom;
             StopMovement();
             normalizedPosition = Vector2.one * 0.5f;
-            // Center in the uncovered part of the viewport, as far as the content can scroll
-            var hiddenHeight = GetRotatedSize(content.rect.size).y * _currentZoom - _fittedViewportSize.y;
-            content.localPosition += Vector3.up * (Mathf.Clamp(hiddenHeight, 0, FitBottomInset) / 2);
         }
 
         private Vector2 GetRotatedSize(Vector2 size)
@@ -280,8 +274,9 @@ namespace Cgs.UI.ScrollRects
                     {
                         _blockPan = IsCtrl || !(_isOver || (EventSystem.current?.IsPointerOverGameObject() ?? false));
                         var delta = Mouse.current.scroll.ReadValue().y * Time.deltaTime;
-                        var zoomFactor = Mathf.Clamp(1 + delta, MinZoom, MaxZoom);
-                        CurrentZoom *= zoomFactor;
+                        // Without a scroll, setting the zoom could still raise it to a minimum that has changed
+                        if (delta != 0)
+                            CurrentZoom *= Mathf.Clamp(1 + delta, MinZoom, MaxZoom);
                     }
                 }
             }
