@@ -138,10 +138,19 @@ namespace Tests.PlayMode
         [TestCase("Cost: ", null, "Cost:", " ")]
         public void OnlyThePropertyNameIsEmphasized(string line, string value, string label, string space)
         {
-            var formatted = typeof(CardViewer).GetMethod("FormatLine", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[] { line, value });
+            var formatted = LabeledText.FormatLine(line, value);
 
             Assert.That(formatted, Is.EqualTo("<b><color=#FFD27F>" + label + "</color></b>" + space + value));
+        }
+
+        [TestCase("Pan: Drag.\r\nZoom / Rotate: Press T: hold.",
+            "<b><color=#FFD27F>Pan:</color></b> Drag.\n<b><color=#FFD27F>Zoom / Rotate:</color></b> Press T: hold.")]
+        [TestCase("Zoomer : pincez.", "<b><color=#FFD27F>Zoomer :</color></b> pincez.")]
+        [TestCase("ズーム：ピンチ。", "<b><color=#FFD27F>ズーム：</color></b>ピンチ。")]
+        [TestCase("No label", "No label")]
+        public void EveryLineOfHelpEmphasizesItsLabel(string text, string expected)
+        {
+            Assert.That(LabeledText.FormatLines(text), Is.EqualTo(expected));
         }
 
         [TestCase("Draw a card", "Draw a card")]
@@ -153,8 +162,7 @@ namespace Tests.PlayMode
         [TestCase("<b><i>x</b></i>", "<<b></b>b><<b></b>i>x<<b></b>/b><<b></b>/i>")]
         public void UnbalancedMarkupInCardDataIsShownLiterally(string text, string expected)
         {
-            var safe = typeof(CardViewer).GetMethod("SafeMarkup", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[] { text });
+            var safe = LabeledText.SafeMarkup(text);
 
             Assert.That(safe, Is.EqualTo(expected));
         }

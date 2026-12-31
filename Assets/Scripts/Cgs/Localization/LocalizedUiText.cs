@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization.Components;
@@ -11,6 +12,7 @@ namespace Cgs.Localization
     public sealed class LocalizedUiText : MonoBehaviour
     {
         private UiMessage _message;
+        private Func<string, string> _format;
         private LocalizedMessageBinding _binding;
         private UnityEngine.UI.Text _legacy;
         private TMP_Text _tmp;
@@ -27,7 +29,10 @@ namespace Cgs.Localization
             target.GetComponent<LocalizedUiText>()._number = value;
         }
 
-        public static void Set(Component target, UiMessage message)
+        /// <param name="target">The text component to show the message in.</param>
+        /// <param name="message">The message to show in the current language.</param>
+        /// <param name="format">Optionally adds markup to the message, again whenever the language changes.</param>
+        public static void Set(Component target, UiMessage message, Func<string, string> format = null)
         {
             if (target == null)
                 return;
@@ -38,6 +43,7 @@ namespace Cgs.Localization
             presenter._legacy = target as UnityEngine.UI.Text;
             presenter._tmp = target as TMP_Text;
             presenter._message = message;
+            presenter._format = format;
             presenter._number = null;
             presenter.Rebind();
         }
@@ -51,6 +57,7 @@ namespace Cgs.Localization
             if (presenter != null)
             {
                 presenter._message = null;
+                presenter._format = null;
                 presenter._number = null;
                 presenter.Rebind();
             }
@@ -92,6 +99,8 @@ namespace Cgs.Localization
         {
             if (!this)
                 return;
+            if (_format != null)
+                text = _format(text);
             if (_legacy != null)
             {
                 FitButtonLabel(_legacy);

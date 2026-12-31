@@ -4,11 +4,11 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.GameContent;
 using Cgs.Localization;
 using Cgs.Play;
+using Cgs.UI;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
@@ -34,12 +34,6 @@ namespace Cgs.CardGameView.Viewer
         private const string SetLabel = "Set";
         private const string IdLabel = "Id";
         private const string Delimiter = ": ";
-        private const string LabelStart = "<b><color=#FFD27F>";
-        private const string LabelEnd = "</color></b>";
-
-        // Unity's other tag, quad, is left out because it stands alone, so it cannot be unbalanced
-        private static readonly Regex MarkupTag =
-            new("<(/?)(b|i|size|color|material)\\b[^<>]*>", RegexOptions.IgnoreCase);
         private const float PageAxisPressDeadZone = 0.5f;
         private const float PropertyListScrollStep = 0.8f;
 
@@ -804,7 +798,7 @@ namespace Cgs.CardGameView.Viewer
         private static string IdLine(UnityCard card)
         {
             var message = UiMessage.With("cards.id", IdLabel + Delimiter + card.Id, ("cardId", card.Id));
-            return FormatLine(CgsLocalization.Text(message), card.Id);
+            return LabeledText.FormatLine(CgsLocalization.Text(message), card.Id);
         }
 
         private static string SetLine(LocalizationContext display, UnityCard card)
@@ -813,44 +807,14 @@ namespace Cgs.CardGameView.Viewer
                 ? GameContentPresentation.SetDescription(display, set)
                 : card.SetCode;
             var message = UiMessage.With("cards.set", SetLabel + Delimiter + setName, ("setName", setName));
-            return FormatLine(CgsLocalization.Text(message), setName);
+            return LabeledText.FormatLine(CgsLocalization.Text(message), setName);
         }
 
         private static string PropertyLine(LocalizationContext display, UnityCard card, string path, string label)
         {
             var value = display.PropertyValue(card, path);
-            return FormatLine(display.PropertyLabel(path, label) + Delimiter + value, value);
+            return LabeledText.FormatLine(display.PropertyLabel(path, label) + Delimiter + value, value);
         }
-
-        // Every language puts the value last, but the delimiter before it differs, so what precedes the value is the label
-        private static string FormatLine(string line, string value)
-        {
-            value ??= string.Empty;
-            if (!line.EndsWith(value, System.StringComparison.Ordinal))
-                return SafeMarkup(line);
-            var prefix = line[..^value.Length];
-            var label = prefix.TrimEnd();
-            return LabelStart + SafeMarkup(label) + LabelEnd + prefix[label.Length..] + SafeMarkup(value);
-        }
-
-        // One unbalanced tag makes Unity show every tag in the text as is, so show the tags of such card data literally
-        private static string SafeMarkup(string text)
-        {
-            var openTags = new Stack<string>();
-            foreach (var groups in MarkupTag.Matches(text).Select(tag => tag.Groups))
-            {
-                var name = groups[2].Value.ToLowerInvariant();
-                if (groups[1].Length == 0)
-                    openTags.Push(name);
-                else if (openTags.Count == 0 || openTags.Pop() != name)
-                    return ShowTags(text);
-            }
-
-            return openTags.Count == 0 ? text : ShowTags(text);
-        }
-
-        // An empty tag pair after the bracket is invisible, but keeps Unity from reading the rest as a tag
-        private static string ShowTags(string text) => MarkupTag.Replace(text, tag => "<<b></b>" + tag.Value[1..]);
 
         private void ResetPropertyListText()
         {
