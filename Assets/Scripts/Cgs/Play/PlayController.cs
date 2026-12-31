@@ -201,13 +201,19 @@ namespace Cgs.Play
             }
         }
 
-        // From the start to the limit in the direction of the step, and then from the start the other way
-        private static IEnumerable<float> GetSteps(float start, float step, float limit)
+        /// <summary>
+        /// From the start to the limit in the direction of the step, and then from the start the other way. Each way
+        /// ends at the limit itself, where there can be room even if a full step does not fit.
+        /// </summary>
+        internal static IEnumerable<float> GetSteps(float start, float step, float limit)
         {
-            for (var value = start; Mathf.Abs(value) <= limit; value += step)
+            var direction = Mathf.Sign(step);
+            for (var value = start; value * direction < limit; value += step)
                 yield return value;
-            for (var value = start - step; Mathf.Abs(value) <= limit; value -= step)
+            yield return direction * limit;
+            for (var value = start - step; value * direction > -limit; value -= step)
                 yield return value;
+            yield return -direction * limit;
         }
 
         // Distinct extra group names in order of first appearance; defines each group's fixed slot offset

@@ -250,6 +250,17 @@ namespace Tests.PlayMode
             Assert.AreEqual(0.2f, PlaySettings.DefaultZoom);
         }
 
+        [TestCase(150, -700, 545, new[] { 150f, -545, 545 })]
+        [TestCase(-100, 100, 200, new[] { -100f, 0, 100, 200, -200 })]
+        [TestCase(-200, 150, 200, new[] { -200f, -50, 100, 200, -200 })]
+        [TestCase(200, -150, 200, new[] { 200f, 50, -100, -200, 200 })]
+        [TestCase(200, 150, 200, new[] { 200f, 50, -100, -200 })]
+        [TestCase(0, 100, 0, new[] { 0f, 0 })]
+        public void NewDecksAreTriedUpToTheEdges(float start, float step, float limit, float[] expected)
+        {
+            CollectionAssert.AreEqual(expected, PlayController.GetSteps(start, step, limit).ToArray());
+        }
+
         [UnityTest]
         public IEnumerator NewDecksOnAFittedTableDoNotOverlap()
         {
