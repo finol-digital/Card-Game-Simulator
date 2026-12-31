@@ -119,6 +119,21 @@ namespace Tests.PlayMode
                 yield return null;
                 AssertClearOfSelection(viewport, panel, target);
 
+                // A flip squeezes the card's width to nothing and back, which must not pull the panel along.
+                target.localRotation = Quaternion.Euler(0, 0, 30);
+                target.localScale = Vector3.one;
+                target.localPosition = preferredBounds.center;
+                yield return null;
+                var beforeFlip = panel.anchoredPosition;
+                Assert.AreNotEqual(preferred.x, beforeFlip.x);
+                foreach (var flipScale in new[] { 0.5f, 0f, 0.5f, 1f })
+                {
+                    target.localScale = new Vector3(flipScale, 1, 1);
+                    yield return null;
+                    Assert.AreEqual(beforeFlip.x, panel.anchoredPosition.x, 0.1f, $"{entry} at flip {flipScale}");
+                    Assert.AreEqual(beforeFlip.y, panel.anchoredPosition.y, 0.1f, $"{entry} at flip {flipScale}");
+                }
+
                 // The panel keeps the size its viewport gives it, whatever the selection's size or position.
                 viewport.sizeDelta = new Vector2(800, 1800);
                 fit.SetAvoidanceTarget(null);

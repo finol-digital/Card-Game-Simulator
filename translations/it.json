@@ -750,30 +750,33 @@
       }
     },
     "common.flip": {
-      "text": "Gira",
+      "text": "Volta",
       "status": "machine",
       "sourceHash": "6eb94249672d194591430f4811a994f97bd7981aee6ec662390ed07af4859f81",
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "date": "2026-10-05",
+        "note": "2026-12-31: Reworded after Italian player feedback in issue #528."
       }
     },
     "common.flip.face": {
-      "text": "Gira la faccia",
+      "text": "Volta la carta",
       "status": "machine",
       "sourceHash": "11e0ebb01d40cbf3c2f6ff695152ea80cbe45e8517f5710e987d1f482797388e",
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "date": "2026-10-05",
+        "note": "2026-12-31: Reworded after Italian player feedback in issue #528."
       }
     },
     "common.flip.top.card.face": {
-      "text": "Gira la prima carta",
+      "text": "Volta la prima carta",
       "status": "machine",
       "sourceHash": "f8ff0e1b974359d72852048929be076b823340de598abbfce07ea6dfeb63726d",
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "date": "2026-10-05",
+        "note": "2026-12-31: Reworded after Italian player feedback in issue #528."
       }
     },
     "common.frames.per.second": {
@@ -1056,39 +1059,43 @@
       }
     },
     "common.move": {
-      "text": "Sposta",
+      "text": "Metti in",
       "status": "machine",
       "sourceHash": "1d7fe3e92c9c86b64aafdb86525ac82fad3a64444c34c82043e87b221f5e563d",
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "date": "2026-10-05",
+        "note": "2026-12-31: Reworded after Italian player feedback in issue #528."
       }
     },
     "common.move.confirm": {
-      "text": "Sposta!",
+      "text": "Metti qui!",
       "status": "machine",
       "sourceHash": "484cce4d79ef84b15c2151e1ff4ceb2ca552594c3737ad45cc337e5152a558ba",
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "date": "2026-10-05",
+        "note": "2026-12-31: Reworded after Italian player feedback in issue #528."
       }
     },
     "common.move.to": {
-      "text": "Sposta in...",
+      "text": "Metti in...",
       "status": "machine",
       "sourceHash": "48ed3dc3734e3669fc1381ca2378aaaa23be8e434f57096323982aa96edbca2e",
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "date": "2026-10-05",
+        "note": "2026-12-31: Reworded after Italian player feedback in issue #528."
       }
     },
     "common.move.top.card": {
-      "text": "Sposta la prima carta",
+      "text": "Metti la prima carta in...",
       "status": "machine",
       "sourceHash": "4f94392df9576a193f6b080b6514d16c0d612cf5321c8bd6e4c1fbc97984bd46",
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "date": "2026-10-05",
+        "note": "2026-12-31: Reworded after Italian player feedback in issue #528."
       }
     },
     "common.multi.player": {

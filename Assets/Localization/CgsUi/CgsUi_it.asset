@@ -390,17 +390,17 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277846
   - m_Id: 18162769940
-    m_Localized: Gira
+    m_Localized: Volta
     m_Metadata:
       m_Items:
       - rid: 7133309420632277847
   - m_Id: 18162769941
-    m_Localized: Gira la faccia
+    m_Localized: Volta la carta
     m_Metadata:
       m_Items:
       - rid: 7133309420632277848
   - m_Id: 18162769942
-    m_Localized: Gira la prima carta
+    m_Localized: Volta la prima carta
     m_Metadata:
       m_Items:
       - rid: 7133309420632277849
@@ -560,22 +560,22 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277880
   - m_Id: 18171158537
-    m_Localized: Sposta
+    m_Localized: Metti in
     m_Metadata:
       m_Items:
       - rid: 7133309420632277881
   - m_Id: 18171158538
-    m_Localized: Sposta!
+    m_Localized: Metti qui!
     m_Metadata:
       m_Items:
       - rid: 7133309420632277882
   - m_Id: 18171158539
-    m_Localized: Sposta in...
+    m_Localized: Metti in...
     m_Metadata:
       m_Items:
       - rid: 7133309420632277883
   - m_Id: 18171158540
-    m_Localized: Sposta la prima carta
+    m_Localized: Metti la prima carta in...
     m_Metadata:
       m_Items:
       - rid: 7133309420632277884
@@ -2518,15 +2518,15 @@ MonoBehaviour:
     - rid: 7133309420632277847
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Gira","status":"machine","sourceHash":"6eb94249672d194591430f4811a994f97bd7981aee6ec662390ed07af4859f81","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Volta","status":"machine","sourceHash":"6eb94249672d194591430f4811a994f97bd7981aee6ec662390ed07af4859f81","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05","note":"2026-12-31: Reworded after Italian player feedback in issue #528."}}'
     - rid: 7133309420632277848
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Gira la faccia","status":"machine","sourceHash":"11e0ebb01d40cbf3c2f6ff695152ea80cbe45e8517f5710e987d1f482797388e","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Volta la carta","status":"machine","sourceHash":"11e0ebb01d40cbf3c2f6ff695152ea80cbe45e8517f5710e987d1f482797388e","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05","note":"2026-12-31: Reworded after Italian player feedback in issue #528."}}'
     - rid: 7133309420632277849
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Gira la prima carta","status":"machine","sourceHash":"f8ff0e1b974359d72852048929be076b823340de598abbfce07ea6dfeb63726d","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Volta la prima carta","status":"machine","sourceHash":"f8ff0e1b974359d72852048929be076b823340de598abbfce07ea6dfeb63726d","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05","note":"2026-12-31: Reworded after Italian player feedback in issue #528."}}'
     - rid: 7133309420632277850
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2654,19 +2654,19 @@ MonoBehaviour:
     - rid: 7133309420632277881
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Sposta","status":"machine","sourceHash":"1d7fe3e92c9c86b64aafdb86525ac82fad3a64444c34c82043e87b221f5e563d","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Metti in","status":"machine","sourceHash":"1d7fe3e92c9c86b64aafdb86525ac82fad3a64444c34c82043e87b221f5e563d","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05","note":"2026-12-31: Reworded after Italian player feedback in issue #528."}}'
     - rid: 7133309420632277882
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Sposta!","status":"machine","sourceHash":"484cce4d79ef84b15c2151e1ff4ceb2ca552594c3737ad45cc337e5152a558ba","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Metti qui!","status":"machine","sourceHash":"484cce4d79ef84b15c2151e1ff4ceb2ca552594c3737ad45cc337e5152a558ba","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05","note":"2026-12-31: Reworded after Italian player feedback in issue #528."}}'
     - rid: 7133309420632277883
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Sposta in...","status":"machine","sourceHash":"48ed3dc3734e3669fc1381ca2378aaaa23be8e434f57096323982aa96edbca2e","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Metti in...","status":"machine","sourceHash":"48ed3dc3734e3669fc1381ca2378aaaa23be8e434f57096323982aa96edbca2e","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05","note":"2026-12-31: Reworded after Italian player feedback in issue #528."}}'
     - rid: 7133309420632277884
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Sposta la prima carta","status":"machine","sourceHash":"4f94392df9576a193f6b080b6514d16c0d612cf5321c8bd6e4c1fbc97984bd46","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Metti la prima carta in...","status":"machine","sourceHash":"4f94392df9576a193f6b080b6514d16c0d612cf5321c8bd6e4c1fbc97984bd46","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05","note":"2026-12-31: Reworded after Italian player feedback in issue #528."}}'
     - rid: 7133309420632277885
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
