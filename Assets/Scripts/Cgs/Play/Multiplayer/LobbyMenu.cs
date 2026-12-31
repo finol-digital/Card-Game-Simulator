@@ -54,6 +54,7 @@ namespace Cgs.Play.Multiplayer
         [SerializeField] Button joinButton;
         [SerializeField] InputField roomIdIpInputField;
         [SerializeField] InputField passwordInputField;
+        [SerializeField] InputField playerNameInputField;
 
         [UsedImplicitly]
         public bool IsLanConnectionSource
@@ -82,7 +83,9 @@ namespace Cgs.Play.Multiplayer
             set => IsLanConnectionSource = !value;
         }
 
-        private Dictionary<string, DiscoveryResponseData> DiscoveredServers { get; } = new();
+        private readonly LanRoomList _lanRooms = new();
+
+        private Dictionary<string, DiscoveryResponseData> DiscoveredServers => _lanRooms.Rooms;
 
         // Browser LAN lists rooms in this browser (by room ID) and on this network (by lobby ID).
         private Dictionary<string, DiscoveryResponseData> BrowserRooms { get; } = new();
@@ -101,7 +104,8 @@ namespace Cgs.Play.Multiplayer
 
         private Modal _menu;
 
-        private bool IsBlocked => Menu.IsBlocked || roomIdIpInputField.isFocused || passwordInputField.isFocused;
+        private bool IsBlocked => Menu.IsBlocked || roomIdIpInputField.isFocused || passwordInputField.isFocused ||
+                                  playerNameInputField.isFocused;
 
         private float _secondsSinceRefresh;
 
@@ -133,6 +137,8 @@ namespace Cgs.Play.Multiplayer
 
             roomIdIpInputField.onValidateInput += (_, _, addedChar) => Tags.FilterFocusInput(addedChar);
             passwordInputField.onValidateInput += (_, _, addedChar) => Tags.FilterFocusInput(addedChar);
+            playerNameInputField.onValidateInput += (_, _, addedChar) => Tags.FilterFocusInput(addedChar);
+            playerNameInputField.onValueChanged.AddListener(SetPlayerName);
         }
 
         // Online services start only for the Internet list; LAN play never signs in
@@ -221,8 +227,14 @@ namespace Cgs.Play.Multiplayer
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
 
+            // The placeholder asks players who have not chosen a name yet
+            var playerName = Scoreboard.SavedPlayerName;
+            playerNameInputField.SetTextWithoutNotify(playerName == Scoreboard.DefaultPlayerName
+                ? string.Empty
+                : playerName);
+
             _selectedServer = string.Empty;
-            DiscoveredServers.Clear();
+            _lanRooms.Clear();
             BrowserRooms.Clear();
             NetworkRooms.Clear();
             if (BrowserLanTransport.IsBrowser)
@@ -255,6 +267,8 @@ namespace Cgs.Play.Multiplayer
             }
             else
             {
+                if (!BrowserLanTransport.IsBrowser)
+                    DropClosedLanRooms();
                 CgsNetManager.Instance.RefreshLanDiscovery();
                 if (BrowserLanTransport.IsBrowser && !_isFindingNetworkRooms)
                     StartCoroutine(FindNetworkRooms());
@@ -262,6 +276,18 @@ namespace Cgs.Play.Multiplayer
             }
 
             _secondsSinceRefresh = 0;
+        }
+
+        private void DropClosedLanRooms()
+        {
+            var dropped = _lanRooms.BeginSearch();
+            if (dropped.Count < 1)
+                return;
+
+            // An entered address may still be reachable, even if it stopped answering searches
+            if (string.IsNullOrEmpty(roomIdIpInputField.text) && dropped.Contains(_selectedServer))
+                _selectedServer = string.Empty;
+            _shouldRedisplay = true;
         }
 
         private IEnumerator FindNetworkRooms()
@@ -334,6 +360,8 @@ namespace Cgs.Play.Multiplayer
                 };
                 if (lobby.Data != null && lobby.Data.TryGetValue(LobbyData.KeyRelayJoinCode, out var code))
                     lobbyData.RelayJoinCode = code.Value;
+                if (lobby.Data != null && lobby.Data.TryGetValue(LobbyData.KeyHostName, out var hostName))
+                    lobbyData.HostName = hostName.Value;
                 Lobbies[lobbyData.Id] = lobbyData;
             }
 
@@ -360,7 +388,7 @@ namespace Cgs.Play.Multiplayer
         private void OnServerFound(string sender, DiscoveryResponseData response)
         {
             Debug.Log($"OnServerFound {sender} {response}");
-            DiscoveredServers[sender] = response;
+            _lanRooms.Found(sender, response);
             _shouldRedisplay = true;
         }
 
@@ -420,6 +448,13 @@ namespace Cgs.Play.Multiplayer
                 return;
 
             Menu.FocusInputField();
+        }
+
+        private static void SetPlayerName(string playerName)
+        {
+            Scoreboard.SavedPlayerName = playerName;
+            if (PlayController.Instance != null)
+                PlayController.Instance.Scoreboard.NameInputField.SetTextWithoutNotify(Scoreboard.SavedPlayerName);
         }
 
         [UsedImplicitly]

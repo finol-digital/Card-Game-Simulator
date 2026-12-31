@@ -8,15 +8,18 @@ namespace Cgs.Play.Multiplayer
     {
         public const string KeyRelayJoinCode = nameof(RelayJoinCode);
 
+        public const string KeyHostName = nameof(HostName);
+
         public string Id { get; set; }
         public string Name { get; set; }
+        public string HostName { get; set; }
         public int PlayerCount { get; set; }
         public int MaxPlayers { get; set; }
         public string RelayJoinCode { get; set; }
 
         public override string ToString()
         {
-            return $"{Name}\n{PlayerCount} / {MaxPlayers}";
+            return RoomLabel.Format(Name, HostName, PlayerCount, MaxPlayers);
         }
     }
 }

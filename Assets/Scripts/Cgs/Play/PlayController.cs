@@ -74,6 +74,9 @@ namespace Cgs.Play
         public const float PlayableMoveSpeed = 600f;
         private const float PlayAreaBuffer = 8;
         private const float DeckPositionBuffer = 50;
+        private const float PlayMatFitMargin = 1.02f;
+        // The closed drawer with its tabs, which covers the bottom of the play area
+        private const float DrawerHeight = 190;
 
         public static PlayController Instance { get; private set; }
 
@@ -131,6 +134,7 @@ namespace Cgs.Play
         [SerializeField] CardDrawer drawer;
         [SerializeField] PlayMenu menu;
         [SerializeField] Scoreboard scoreboard;
+        [SerializeField] PlayerNameplates playerNameplates;
 
         public Transform StackViewers => stackViewers;
 
@@ -143,6 +147,8 @@ namespace Cgs.Play
         public PlayMenu Menu => menu;
 
         public Scoreboard Scoreboard => scoreboard;
+
+        public PlayerNameplates PlayerNameplates => playerNameplates;
 
         public bool IsBlocked => CardViewer.IsShown || CardViewer.WasShown ||
                                  CardViewer.IsZoomed || PlayableViewer.IsShown ||
@@ -173,19 +179,24 @@ namespace Cgs.Play
                     (up + right),
                     null, out var nextDeckPosition);
 
-                var nextOffset = new Rect(nextDeckPosition, cardSize);
+                // Positions on the table do not depend on how far this player has zoomed in
+                var tableCardSize = cardSize / playArea.CurrentZoom;
+                var tableLabelHeight = cardStackLabelHeight / playArea.CurrentZoom;
+                var nextOffset = new Rect(nextDeckPosition, tableCardSize);
                 while (allCardStacks.Any(stack =>
-                           (new Rect(stack.transform.localPosition, cardSize)).Overlaps(nextOffset)))
+                           (new Rect(stack.transform.localPosition, tableCardSize)).Overlaps(nextOffset)))
                 {
-                    nextDeckPosition += Vector2.down * (cardSize.y + cardStackLabelHeight);
-                    nextOffset = new Rect(nextDeckPosition, cardSize);
+                    nextDeckPosition += Vector2.down * (tableCardSize.y + tableLabelHeight);
+                    nextOffset = new Rect(nextDeckPosition, tableCardSize);
                 }
 
                 var widthDelta = CardGameManager.Current.PlayMatSize.X * CardGameManager.PixelsPerInch / 2.0f;
                 var heightDelta = CardGameManager.Current.PlayMatSize.Y * CardGameManager.PixelsPerInch / 2.0f;
                 nextDeckPosition = new Vector2(
-                    Mathf.Clamp(nextDeckPosition.x, -widthDelta + cardSize.x / 2.0f, widthDelta - cardSize.x / 2.0f),
-                    Mathf.Clamp(nextDeckPosition.y, -heightDelta + cardSize.y / 2.0f, heightDelta - cardSize.y / 2.0f));
+                    Mathf.Clamp(nextDeckPosition.x, -widthDelta + tableCardSize.x / 2.0f,
+                        widthDelta - tableCardSize.x / 2.0f),
+                    Mathf.Clamp(nextDeckPosition.y, -heightDelta + tableCardSize.y / 2.0f,
+                        heightDelta - tableCardSize.y / 2.0f));
 
                 return nextDeckPosition;
             }
@@ -434,6 +445,11 @@ namespace Cgs.Play
                 CardGameManager.Current.PlayMatSize.Y) * CardGameManager.PixelsPerInch;
             GameContentImage.Set(playMatImage, CardGameManager.Current, CardGameManager.Current.PlayMatImageSprite, false, "playMatImageUrl");
             playMatImage.transform.SetAsFirstSibling();
+
+            playArea.FitSize = playMatRectTransform.sizeDelta * PlayMatFitMargin;
+            playArea.FitBottomInset = DrawerHeight;
+            if (playArea.IsFitted || !PlaySettings.HasSavedZoom)
+                playArea.Fit();
 
             if (isOfflineOrHost)
                 CreateZones();

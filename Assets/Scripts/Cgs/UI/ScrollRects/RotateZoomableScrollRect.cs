@@ -20,9 +20,10 @@ namespace Cgs.UI.ScrollRects
         public const float RotationSpeed = 50;
         private const float MinRotation = -180; // Also in rotation slider
         private const float MaxRotation = 180; // Also in rotation slider
-        public const float MinZoom = 0.25f; // Also in zoom slider
+        public const float MinZoom = 0.25f; // Also in zoom slider; see MinimumZoom
         public const float DefaultZoom = 0.5f;
         public const float MaxZoom = 1.5f; // Also in zoom slider
+        private const float SmallestFitZoom = 0.02f;
         private const float MouseRotationSensitivity = 360;
         private const float ZoomLerpSpeed = 7.5f;
         private const float ZoomThreshold = 0.001f;
@@ -64,12 +65,74 @@ namespace Cgs.UI.ScrollRects
             {
                 if (!ZoomEnabled)
                     return;
-                _currentZoom = Mathf.Clamp(value, MinZoom, MaxZoom);
+                var zoom = Mathf.Clamp(value, MinimumZoom, MaxZoom);
+                // This is also set while the zoom is only enabled, which is not a choice to remember
+                if (Mathf.Approximately(zoom, _currentZoom))
+                    return;
+                _currentZoom = zoom;
+                IsFitted = false;
                 PlaySettings.DefaultZoom = _currentZoom;
             }
         }
 
         private float _currentZoom = DefaultZoom;
+
+        /// <summary>The unscaled size of the content that <see cref="Fit"/> brings fully into view.</summary>
+        public Vector2 FitSize { get; set; }
+
+        /// <summary>How much of the viewport's bottom is covered by other controls, which fitting leaves out.</summary>
+        public float FitBottomInset { get; set; }
+
+        /// <summary>Whether the content is still fitted to the viewport, because the player has not zoomed since.</summary>
+        public bool IsFitted { get; private set; }
+
+        /// <summary>The smallest zoom, which is low enough to see all of even a very large table.</summary>
+        public float MinimumZoom => FitSize.x > 0 && FitSize.y > 0 ? Mathf.Min(MinZoom, FitZoom) : MinZoom;
+
+        private float FitZoom
+        {
+            get
+            {
+                var size = GetRotatedSize(FitSize);
+                var available = viewport.rect.size - new Vector2(0, FitBottomInset);
+                return Mathf.Clamp(Mathf.Min(available.x / size.x, available.y / size.y), SmallestFitZoom, MaxZoom);
+            }
+        }
+
+        private Vector2 _fittedViewportSize;
+
+        /// <summary>Zooms and centers so that all of the content is in view, without saving that as the player's zoom.</summary>
+        public void Fit()
+        {
+            if (FitSize.x <= 0 || FitSize.y <= 0)
+                return;
+
+            _currentZoom = FitZoom;
+            IsFitted = true;
+            _fittedViewportSize = viewport.rect.size;
+            content.localScale = Vector3.one * _currentZoom;
+            StopMovement();
+            normalizedPosition = Vector2.one * 0.5f;
+            // Center in the uncovered part of the viewport, as far as the content can scroll
+            var hiddenHeight = GetRotatedSize(content.rect.size).y * _currentZoom - _fittedViewportSize.y;
+            content.localPosition += Vector3.up * (Mathf.Clamp(hiddenHeight, 0, FitBottomInset) / 2);
+        }
+
+        private Vector2 GetRotatedSize(Vector2 size)
+        {
+            var radians = CurrentRotation * Mathf.Deg2Rad;
+            var cos = Mathf.Abs(Mathf.Cos(radians));
+            var sin = Mathf.Abs(Mathf.Sin(radians));
+            return new Vector2(size.x * cos + size.y * sin, size.x * sin + size.y * cos);
+        }
+
+        protected override void LateUpdate()
+        {
+            base.LateUpdate();
+            // Such as when a phone is turned or the window is resized
+            if (IsFitted && viewport.rect.size != _fittedViewportSize)
+                Fit();
+        }
 
         public bool ZoomEnabled
         {
@@ -215,7 +278,7 @@ namespace Cgs.UI.ScrollRects
                         _blockPan = IsCtrl || !(_isOver || (EventSystem.current?.IsPointerOverGameObject() ?? false));
                         var delta = Mouse.current.scroll.ReadValue().y * Time.deltaTime;
                         var zoomFactor = Mathf.Clamp(1 + delta, MinZoom, MaxZoom);
-                        CurrentZoom = Mathf.Clamp(CurrentZoom * zoomFactor, MinZoom, MaxZoom);
+                        CurrentZoom *= zoomFactor;
                     }
                 }
             }

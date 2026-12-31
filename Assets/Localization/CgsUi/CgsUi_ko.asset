@@ -200,22 +200,22 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309421012649330
   - m_Id: 18158575620
-    m_Localized: "\uCE74\uB4DC \uB098\uB204\uAE30"
+    m_Localized: "\uBF51\uAE30"
     m_Metadata:
       m_Items:
       - rid: 7133309421012649331
   - m_Id: 18158575621
-    m_Localized: "X\uC7A5\uC758 \uD328\uB97C \uB098\uB20C\uAE4C\uC694?"
+    m_Localized: "\uCE74\uB4DC X\uC7A5\uC744 \uC190\uD328\uB85C \uBF51\uC744\uAE4C\uC694?"
     m_Metadata:
       m_Items:
       - rid: 7133309421012649332
   - m_Id: 18158575622
-    m_Localized: "X\uC7A5 \uB098\uB204\uAE30"
+    m_Localized: "X\uC7A5 \uBF51\uAE30"
     m_Metadata:
       m_Items:
       - rid: 7133309421012649333
   - m_Id: 18158575623
-    m_Localized: "\uCE74\uB4DC X\uC7A5 \uB098\uB204\uAE30"
+    m_Localized: "\uCE74\uB4DC X\uC7A5 \uBF51\uAE30"
     m_Metadata:
       m_Items:
       - rid: 7133309421012649334
@@ -2039,6 +2039,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 7021820426922491907
+  - m_Id: 31421381886337024
+    m_Localized: "\uD638\uC2A4\uD2B8\uAC00 \uB098\uAC14\uAC70\uB098 \uC5F0\uACB0\uC774 \uB04A\uC5B4\uC838 \uAC8C\uC784\uC774 \uC885\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items:
+      - rid: 5784078394072498274
+  - m_Id: 31421381907308544
+    m_Localized: "{name} \uB2D8\uC774 \uAC8C\uC784\uC5D0\uC11C \uB098\uAC14\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012649295
+      - rid: 5784078394072498275
+  - m_Id: 31421381907308545
+    m_Localized: "{name}\n\uD328: {count}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012649295
+      - rid: 5784078394072498276
   references:
     version: 2
     RefIds:
@@ -2090,6 +2107,18 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"\uBE0C\uB77C\uC6B0\uC800\uAC00 \uD074\uB9BD\uBCF4\uB4DC\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uD074\uB9BD\uBCF4\uB4DC \uC811\uADFC\uC744 \uD5C8\uC6A9\uD558\uAC70\uB098, \uD14D\uC2A4\uD2B8 \uD544\uB4DC\uB97C \uD074\uB9AD\uD55C \uB4A4 Ctrl+V(Mac\uC5D0\uC11C\uB294 Command+V)\uB85C \uBD99\uC5EC\uB123\uC73C\uC138\uC694.\",\"status\":\"machine\",\"sourceHash\":\"18950706c771c3844c35e1fdd8b352586967220bce46f40bc8d3217a7c8af744\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-11-26\"}}"
+    - rid: 5784078394072498274
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\uD638\uC2A4\uD2B8\uAC00 \uB098\uAC14\uAC70\uB098 \uC5F0\uACB0\uC774 \uB04A\uC5B4\uC838 \uAC8C\uC784\uC774 \uC885\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.\",\"status\":\"machine\",\"sourceHash\":\"c7ab33e432fefdba7c9288dd893a63fa434e653ab6f0189fce2f27c742cfe014\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 5784078394072498275
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"{name} \uB2D8\uC774 \uAC8C\uC784\uC5D0\uC11C \uB098\uAC14\uC2B5\uB2C8\uB2E4.\",\"status\":\"machine\",\"sourceHash\":\"6079107de8fcc8cac3f787ee6d5d2fba66ff2c51eb7ca742f617320b10f3ac16\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 5784078394072498276
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"{name}\\n\uD328: {count}\",\"status\":\"machine\",\"sourceHash\":\"bd514623cc780def6665f76a4a530503b652da5b857ad071c8b11416881fc6b0\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 7021820424872263683
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2158,6 +2187,8 @@ MonoBehaviour:
         - id: 4715992727347200
         - id: 5713604222373888
         - id: 7237786089279488
+        - id: 31421381907308544
+        - id: 31421381907308545
     - rid: 7133309421012649296
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2301,19 +2332,19 @@ MonoBehaviour:
     - rid: 7133309421012649331
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"\uCE74\uB4DC \uB098\uB204\uAE30\",\"status\":\"machine\",\"sourceHash\":\"2959b286bc8f5538e4484be1db59d644bb1d93e66205e0aedafc33aca9a7f9c9\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-10-05\"}}"
+        m_CommentText: "{\"text\":\"\uBF51\uAE30\",\"status\":\"machine\",\"sourceHash\":\"bacdaaa322b3f071c6a72cddd49628aa58507862d8a225fbe23cd0f4bf77a604\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 7133309421012649332
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"X\uC7A5\uC758 \uD328\uB97C \uB098\uB20C\uAE4C\uC694?\",\"status\":\"machine\",\"sourceHash\":\"4f5ba8c3e0057ceeb902e463ae9bdf885976ffbda79094e39f47af40483f8819\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-10-05\"}}"
+        m_CommentText: "{\"text\":\"\uCE74\uB4DC X\uC7A5\uC744 \uC190\uD328\uB85C \uBF51\uC744\uAE4C\uC694?\",\"status\":\"machine\",\"sourceHash\":\"a06cd10263f2df0f65b240ed5e68914e9e23b5d4f13476444d2daade3a4af71c\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 7133309421012649333
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"X\uC7A5 \uB098\uB204\uAE30\",\"status\":\"machine\",\"sourceHash\":\"f87cebec72ed42e7e4923e3752d593e18d165f9cf6254c6d840b03daef1d9aba\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-10-05\"}}"
+        m_CommentText: "{\"text\":\"X\uC7A5 \uBF51\uAE30\",\"status\":\"machine\",\"sourceHash\":\"ed264a6549248fff5b25bddb6857e943016cce3ad1687e57b784fab91b165e3f\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 7133309421012649334
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"\uCE74\uB4DC X\uC7A5 \uB098\uB204\uAE30\",\"status\":\"machine\",\"sourceHash\":\"81115de632de939f49d24b90ef3b105a5417bfa5fc9ffe1e4bf08ff325325adc\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-10-05\"}}"
+        m_CommentText: "{\"text\":\"\uCE74\uB4DC X\uC7A5 \uBF51\uAE30\",\"status\":\"machine\",\"sourceHash\":\"989c0b34d96ce80ca818630706263de060ee9cca902e6d7d4b605926c163b79b\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 7133309421012649335
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

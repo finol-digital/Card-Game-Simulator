@@ -84,6 +84,11 @@ namespace Cgs.Play
                 changed = true;
             }
 
+            // Before the value, which the slider would otherwise raise to its minimum
+            var minimumZoom = _playController.PlayArea.MinimumZoom;
+            if (Math.Abs(zoomSlider.minValue - minimumZoom) > Mathf.Epsilon)
+                zoomSlider.minValue = minimumZoom;
+
             if (Math.Abs(zoomSlider.value - _playController.PlayArea.CurrentZoom) > Tolerance)
             {
                 zoomSlider.value = _playController.PlayArea.CurrentZoom;
@@ -132,10 +137,7 @@ namespace Cgs.Play
             {
                 var zoomFactor = Mathf.Clamp(1 + delta, RotateZoomableScrollRect.MinZoom,
                     RotateZoomableScrollRect.MaxZoom);
-                _playController.PlayArea.CurrentZoom = Mathf.Clamp(
-                    _playController.PlayArea.CurrentZoom * zoomFactor,
-                    RotateZoomableScrollRect.MinZoom,
-                    RotateZoomableScrollRect.MaxZoom);
+                _playController.PlayArea.CurrentZoom *= zoomFactor;
             }
             else
                 _playController.PlayArea.verticalNormalizedPosition =
@@ -212,7 +214,8 @@ namespace Cgs.Play
         public void ResetZoom()
         {
             _timeSinceChange = 0;
-            _playController.PlayArea.CurrentZoom = RotateZoomableScrollRect.DefaultZoom;
+            PlaySettings.ClearSavedZoom();
+            _playController.PlayArea.Fit();
         }
 
         protected void OnDisable()

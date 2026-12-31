@@ -35,7 +35,7 @@ namespace Cgs.Play.Multiplayer
         private const string StartHostFailedDetail = "The host could not start.";
 
         private const int DefaultPort = 7777;
-        private const int MaxPlayers = 10;
+        internal const int MaxPlayers = 10;
         private const string RelayClientDisconnectedErrorMessage = "The network client disconnected before joining the host.";
         private string _relayJoinReference;
         private LobbyConnectionDiagnostics.Context _relayJoinContext;
@@ -125,6 +125,9 @@ namespace Cgs.Play.Multiplayer
             "Couldn't connect to that game over the local network. Make sure both devices are on the same network " +
             "and the game is still hosted, or use Internet multiplayer.";
 
+        public const string HostLeftMessage =
+            "The game has ended because the host left or the connection was lost.";
+
         public string RoomIdIp
         {
             get
@@ -196,6 +199,35 @@ namespace Cgs.Play.Multiplayer
         {
             gameObject.GetOrAddComponent<GameContentNetwork>();
             Transports = GetComponent<Transports>();
+            OnClientConnectedCallback += OnJoinedGame;
+            OnClientStopped += OnGameStopped;
+        }
+
+        // Whether this player is in another player's game, so that a stop they did not ask for means the host is gone
+        private bool _isInJoinedGame;
+
+        private void OnJoinedGame(ulong clientId)
+        {
+            if (!IsServer && clientId == LocalClientId)
+                _isInJoinedGame = true;
+        }
+
+        private void OnGameStopped(bool wasHost)
+        {
+            if (!_isInJoinedGame)
+                return;
+            _isInJoinedGame = false;
+
+            var table = PlayController.Instance;
+            if (table == null || CardGameManager.Instance == null)
+                return;
+            Debug.Log(HostLeftMessage);
+            CardGameManager.Instance.Messenger.Ask(new UiMessage("network.host.left", HostLeftMessage), null, null,
+                true, () =>
+                {
+                    if (table != null)
+                        table.BackToMainMenu();
+                });
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -398,7 +430,8 @@ namespace Cgs.Play.Multiplayer
             Lobby lobby;
             var data = new Dictionary<string, DataObject>
             {
-                [LobbyData.KeyRelayJoinCode] = new(DataObject.VisibilityOptions.Public, relayJoinCode)
+                [LobbyData.KeyRelayJoinCode] = new(DataObject.VisibilityOptions.Public, relayJoinCode),
+                [LobbyData.KeyHostName] = new(DataObject.VisibilityOptions.Public, Scoreboard.SavedPlayerName)
             };
             var createLobbyOptions = new CreateLobbyOptions
             {
@@ -431,12 +464,13 @@ namespace Cgs.Play.Multiplayer
             if (BrowserLanTransport.IsBrowser)
             {
                 NetworkConfig.NetworkTransport = BrowserTransport;
-                BrowserTransport.ServerName = CardGameManager.Current.Name;
+                var roomName = RoomLabel.FormatName(CardGameManager.Current.Name, Scoreboard.SavedPlayerName);
+                BrowserTransport.ServerName = roomName;
                 if (!StartHost())
                     return false;
                 // Tabs of this browser find the room through BroadcastChannel; other devices through Lobby.
                 var roomId = BrowserTransport.RoomId;
-                StartCoroutine(BrowserNetworkLan.Advertise(roomId, CardGameManager.Current.Name,
+                StartCoroutine(BrowserNetworkLan.Advertise(roomId, roomName,
                     () => IsServer && NetworkConfig.NetworkTransport == BrowserTransport &&
                           BrowserTransport.RoomId == roomId));
                 return true;
@@ -840,6 +874,7 @@ namespace Cgs.Play.Multiplayer
 
         public void Stop()
         {
+            _isInJoinedGame = false;
             ClearRelayConnectionTracking();
             ClearLanConnectionTracking();
             StopLanDiscovery();

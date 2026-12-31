@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
-using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
-#endif
 using Cgs.Localization;
 using Cgs.GameContent;
 using System;
@@ -186,6 +183,11 @@ namespace Cgs.Play.Multiplayer
 
         public Quaternion DefaultRotation => Quaternion.Euler(new Vector3(0, 0, DefaultZRotation));
 
+        /// <summary>How many cards are in the player's current hand.</summary>
+        public int HandCount => CurrentHand >= 0 && CurrentHand < _handCards.Count
+            ? _handCards[CurrentHand].ToListString().Count
+            : 0;
+
         public string GetHandCount()
         {
             var handCards = HandCards;
@@ -279,8 +281,7 @@ namespace Cgs.Play.Multiplayer
             if (IsServer)
             {
                 AdoptLocalTable();
-                RequestNameUpdate(PlayerPrefs.GetString(Scoreboard.PlayerNamePlayerPrefs,
-                    Scoreboard.DefaultPlayerName));
+                RequestNameUpdate(Scoreboard.SavedPlayerName);
                 ApplyPlayerTranslationServerRpc();
             }
             else
@@ -365,7 +366,7 @@ namespace Cgs.Play.Multiplayer
                 StartCoroutine(WaitToStartGame());
             }
 
-            RequestNameUpdate(PlayerPrefs.GetString(Scoreboard.PlayerNamePlayerPrefs, Scoreboard.DefaultPlayerName));
+            RequestNameUpdate(Scoreboard.SavedPlayerName);
             ApplyPlayerRotationServerRpc();
         }
 
@@ -384,7 +385,10 @@ namespace Cgs.Play.Multiplayer
                     seatIndex % CardGameManager.Current.GamePlayPlayerRotations.Count]
                 : 0;
             Debug.Log("[CgsNet Player] Set PlayMat rotation based off seat index: " + DefaultZRotation);
-            PlayController.Instance.PlayArea.CurrentRotation = DefaultZRotation;
+            var playArea = PlayController.Instance.PlayArea;
+            playArea.CurrentRotation = DefaultZRotation;
+            if (playArea.IsFitted)
+                playArea.Fit();
 
             ApplyPlayerTranslationServerRpc();
         }
@@ -400,7 +404,10 @@ namespace Cgs.Play.Multiplayer
         // ReSharper disable once MemberCanBeMadeStatic.Local
         private void ApplyPlayerTranslationOwnerClientRpc(ClientRpcParams clientRpcParams = default)
         {
-            PlayController.Instance.PlayArea.verticalNormalizedPosition = 0;
+            // A zoomed-in table starts at the player's own edge; otherwise all of it is already in view
+            var playArea = PlayController.Instance.PlayArea;
+            if (!playArea.IsFitted)
+                playArea.verticalNormalizedPosition = 0;
         }
 
         private IEnumerator DownloadGame(string url)
@@ -1346,6 +1353,11 @@ namespace Cgs.Play.Multiplayer
 
         public override void OnNetworkDespawn()
         {
+            // Every player is despawned when the game ends, but otherwise only one who left
+            var isLeaving = !IsOwner && NetworkManager == CgsNetManager.Instance && !NetworkManager.ShutdownInProgress;
+            if (isLeaving && PlayController.Instance != null)
+                PlayController.Instance.PlayerNameplates.ShowLeft(Name);
+
             _currentDeck.OnValueChanged -= OnCurrentDeckChanged;
             _handCards.OnListChanged -= OnHandCardsChanged;
             _seenHandEdits.OnValueChanged -= OnSeenHandEditsChanged;

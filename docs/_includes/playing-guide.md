@@ -19,7 +19,7 @@ CGS is a virtual tabletop: you move cards, manage your hand, and follow your cho
 
 **No. You do not need a CGS account, email address, or account password to play locally or online.** Internet multiplayer uses an automatic anonymous sign-in behind the scenes. You do not need to create a Unity account either.
 
-- **Player name:** a display name for the table, not an account registration.
+- **Player name:** a display name for the table, not an account registration. Set it in the multiplayer lobby or the scoreboard. Other players see it at the table, and everyone browsing the room list sees the host's name.
 - **Room Id:** a code for joining a particular multiplayer session, not a user account or game identifier.
 - **Room password:** an optional password chosen by the host for that session, not an account password.
 - **App stores and community sites:** a store may require its own account to install an app; GitHub or Discord may require accounts to contribute or chat. Those are separate from playing CGS. The [browser app](https://cgs.gg/) lets you start without a CGS registration.
@@ -43,7 +43,7 @@ This practice session uses **Standard Playing Cards**, included with CGS. It tea
 
    To load this game's starting decks without the prompt from now on, choose **Always** instead. To be asked again, open the play settings during a game and turn off **Always Load Start Decks**.
 
-4. **Put cards in your hand.** If a deal/draw prompt appears, set the number of cards and confirm. For practice, use two cards. Your hand is in the drawer at the bottom of the screen; open it to see your cards. Use **Deal X** to choose a hand size or **Draw 1** to draw one card from your play deck. On a keyboard, with no card selected or dialog open, the corresponding shortcuts are **0** and **1**.
+4. **Put cards in your hand.** If a draw prompt appears, set the number of cards and confirm. For practice, use two cards. Your hand is in the drawer at the bottom of the screen; open it to see your cards. Use **Draw X** (**Deal X** in older versions) to choose a hand size or **Draw 1** to draw one card from your play deck. On a keyboard, with no card selected or dialog open, the corresponding shortcuts are **0** and **1**.
 5. **Play a card.** Drag one card from your hand onto an empty part of the table. Select it and use **Flip** in its action panel to turn it over. The card stays on the table and its displayed face changes.
 
    [![A selected two of spades on the table, the deck stack at left, one card remaining in the bottom hand drawer, and the Flip tooltip below its button in the card action panel.](../assets/img/how-to-play/first-table.png)](../assets/img/how-to-play/first-table.png)
@@ -79,7 +79,7 @@ Everyone should use compatible CGS app versions and the same card game and game 
 1. Select the same game, choose **Multi-player**, and choose **Internet**.
 2. Select the host's lobby from the list, or enter the code they shared in **Room Id**.
 3. Enter the room password if required, then choose **Join**.
-4. Confirm that you see the shared table and the other players in the scoreboard. Follow any prompts for your own deck or hand.
+4. Confirm that you see the shared table and the other players' names around it. Follow any prompts for your own deck or hand.
 5. Try moving one card and ask a friend to confirm that they see it move. Once everyone is connected, follow your game's turn order and rules.
 
 **On the same local network:** installed app versions can also host/join using **LAN**. The host must select LAN. Other players can select LAN to join a discovered table, or enter the host's local address in **Room Id**. Use **Internet** for browser play. Local network discovery and direct IP connections can depend on your network/firewall settings.

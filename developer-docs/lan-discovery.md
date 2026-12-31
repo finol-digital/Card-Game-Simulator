@@ -2,8 +2,16 @@
 
 Native clients search immediately when the Join menu opens, then repeat the search
 every five seconds while LAN is selected. UDP requests use port 47777 and retain
-the existing application header and response format. The game port comes from the
-host's response.
+the existing application header. The game port comes from the host's response.
+
+Responses carry the port and game name, then the host's player name, player count and
+player limit. Hosts from before v1.176 stop after the game name, and clients from before
+v1.176 ignore the rest, so old and new versions still list each other's rooms. Add any
+new field at the end, and read it only if the response has more data.
+
+A room that leaves three searches in a row unanswered is dropped from the list before
+the next one (`LanRoomList`), about 20 seconds after it closes. Fewer misses are
+tolerated, because networks can lose UDP packets.
 
 Each search sends to `255.255.255.255` and the subnet broadcast address of each
 active IPv4 adapter, calculated using its actual subnet mask. Duplicate targets,
