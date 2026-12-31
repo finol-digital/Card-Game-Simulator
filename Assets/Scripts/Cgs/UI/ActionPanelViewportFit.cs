@@ -170,7 +170,7 @@ namespace Cgs.UI
 
             var sourceCamera = GetCanvasCamera(_targetCanvas);
             var destinationCamera = GetCanvasCamera(_canvas);
-            _avoidanceTarget.GetWorldCorners(_targetCorners);
+            GetUnflippedWorldCorners(_avoidanceTarget, _targetCorners);
             var minimum = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
             var maximum = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
             foreach (var corner in _targetCorners)
@@ -185,6 +185,20 @@ namespace Cgs.UI
             }
 
             return Rect.MinMaxRect(minimum.x, minimum.y, maximum.x, maximum.y);
+        }
+
+        // A flip squeezes only the width of a card, which is otherwise scaled evenly. Using the height's scale for both
+        // keeps the panel still while the card flips.
+        private static void GetUnflippedWorldCorners(RectTransform target, Vector3[] corners)
+        {
+            target.GetLocalCorners(corners);
+            var scale = target.localScale;
+            scale.x = scale.y;
+            var toWorld = Matrix4x4.TRS(target.localPosition, target.localRotation, scale);
+            if (target.parent != null)
+                toWorld = target.parent.localToWorldMatrix * toWorld;
+            for (var i = 0; i < corners.Length; i++)
+                corners[i] = toWorld.MultiplyPoint3x4(corners[i]);
         }
 
         private static Camera GetCanvasCamera(Canvas canvas)
