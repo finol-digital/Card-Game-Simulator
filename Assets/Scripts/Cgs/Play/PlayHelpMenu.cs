@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using Cgs.Localization;
 using Cgs.Menu;
+using Cgs.UI;
 using Cgs.UI.ScrollRects;
 using JetBrains.Annotations;
 using UnityEngine;
@@ -62,7 +63,7 @@ namespace Cgs.Play
         {
             if (Application.isMobilePlatform)
             {
-                LocalizedUiText.Set(helpText, new UiMessage("help.mobile", MobileHelpText));
+                LocalizedUiText.Set(helpText, new UiMessage("help.mobile", MobileHelpText), LabeledText.FormatLines);
                 return;
             }
 
@@ -71,7 +72,7 @@ namespace Cgs.Play
             LocalizedUiText.Set(helpText, UiMessage.With(key, text,
                 ("move", GetBindingDisplayString(Tags.PlayerMove)),
                 ("page", GetBindingDisplayString(Tags.PlayerPage)),
-                ("toggle", GetBindingDisplayString(Tags.PlayGameToggleZoomRotation))));
+                ("toggle", GetBindingDisplayString(Tags.PlayGameToggleZoomRotation))), LabeledText.FormatLines);
         }
 
         protected void Update()
