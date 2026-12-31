@@ -190,11 +190,13 @@ namespace Cgs.Play
                     ? CgsNetManager.Instance.LocalPlayer.DefaultRotation
                     : Quaternion.identity;
                 foreach (var x in GetSteps(nextDeckPosition.x, step.x, limit.x))
-                foreach (var y in GetSteps(nextDeckPosition.y, -step.y, limit.y))
                 {
-                    var position = new Vector2(x, y);
-                    if (!allCardStacks.Any(stack => OverlapsStack(stack, position, rotation)))
-                        return position;
+                    foreach (var y in GetSteps(nextDeckPosition.y, -step.y, limit.y))
+                    {
+                        var position = new Vector2(x, y);
+                        if (!allCardStacks.Any(stack => OverlapsStack(stack, position, rotation)))
+                            return position;
+                    }
                 }
 
                 return nextDeckPosition;
