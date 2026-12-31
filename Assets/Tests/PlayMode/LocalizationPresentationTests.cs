@@ -80,6 +80,44 @@ namespace Tests.PlayMode
             Assert.IsTrue(condition(), "Localized presentation did not settle within 15 seconds.");
         }
 
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator PlayHelpEmphasizesItsLabelsWhenTheLanguageChanges()
+        {
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            CgsLocalization.SelectLanguage("en");
+            yield return Until(() => LocalizationSettings.SelectedLocale.Identifier.Code == "en");
+
+            var root = new GameObject("Play help", typeof(Canvas));
+            try
+            {
+                root.SetActive(false);
+                var menu = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Prefabs/Menus/Play Help Menu.prefab"), root.transform).GetComponent<Cgs.Play.PlayHelpMenu>();
+                // Exercise the help text without the menu's global game/input manager.
+                menu.enabled = false;
+                menu.gameObject.SetActive(true);
+                root.SetActive(true);
+                var text = (Text)typeof(Cgs.Play.PlayHelpMenu).GetField("helpText", privateInstance).GetValue(menu);
+                Assert.That(text.supportRichText, Is.True);
+
+                typeof(Cgs.Play.PlayHelpMenu).GetMethod("RefreshHelp", privateInstance).Invoke(menu, null);
+                foreach (var (code, label) in new[] { ("en", "Select Card:"), ("de", "Karte auswählen:") })
+                {
+                    CgsLocalization.SelectLanguage(code);
+                    yield return Until(() => text.text.Contains(label));
+                    Assert.That(text.text, Does.StartWith("<b><color=#FFD27F>" + label + "</color></b> "));
+                    Assert.That(text.text.Split('\n'), Has.All.StartsWith("<b><color=#FFD27F>"));
+                    Assert.That(text.font.name, Is.EqualTo("OpenSans-Regular"));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+#endif
+
         [UnityTest]
         public IEnumerator ScoreboardLabels_ReuseBindingsAndTrackConnectionAndLocale()
         {

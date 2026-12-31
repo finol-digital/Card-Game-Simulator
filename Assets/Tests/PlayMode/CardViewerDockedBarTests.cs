@@ -9,8 +9,6 @@ using System.Reflection;
 using Cgs;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.CardGameView.Viewer;
-using Cgs.Localization;
-using Cgs.Play;
 using Cgs.UI;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
@@ -153,21 +151,6 @@ namespace Tests.PlayMode
         public void EveryLineOfHelpEmphasizesItsLabel(string text, string expected)
         {
             Assert.That(LabeledText.FormatLines(text), Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void PlayHelpEmphasizesItsLabels()
-        {
-            var menu = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Menus/Play Help Menu.prefab")
-                .GetComponent<PlayHelpMenu>();
-            var prefabText = (Text)typeof(PlayHelpMenu).GetField("helpText", PrivateInstance).GetValue(menu);
-            Assert.That(prefabText.supportRichText, Is.True);
-            Assert.That(prefabText.font.name, Is.EqualTo("OpenSans-Regular"));
-
-            var text = Object.Instantiate(prefabText, _root.transform);
-            LocalizedUiText.Set(text, new UiMessage("test.missing", "Pan: Drag."), LabeledText.FormatLines);
-
-            Assert.That(text.text, Is.EqualTo("<b><color=#FFD27F>Pan:</color></b> Drag."));
         }
 
         [TestCase("Draw a card", "Draw a card")]
