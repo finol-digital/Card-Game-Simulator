@@ -50,6 +50,9 @@ namespace Cgs.UI.ScrollRects
                 _currentEulerAngles = Vector3.forward * Mathf.Clamp(desiredRotation, MinRotation, MaxRotation);
                 _currentRotation.eulerAngles = _currentEulerAngles;
                 content.rotation = _currentRotation;
+                // The table takes up a different width and height in each direction
+                if (IsFitted)
+                    Fit();
             }
         }
 

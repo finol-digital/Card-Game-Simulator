@@ -385,10 +385,7 @@ namespace Cgs.Play.Multiplayer
                     seatIndex % CardGameManager.Current.GamePlayPlayerRotations.Count]
                 : 0;
             Debug.Log("[CgsNet Player] Set PlayMat rotation based off seat index: " + DefaultZRotation);
-            var playArea = PlayController.Instance.PlayArea;
-            playArea.CurrentRotation = DefaultZRotation;
-            if (playArea.IsFitted)
-                playArea.Fit();
+            PlayController.Instance.PlayArea.CurrentRotation = DefaultZRotation;
 
             ApplyPlayerTranslationServerRpc();
         }

@@ -35,7 +35,7 @@ namespace Cgs.Play.Multiplayer
         private const string StartHostFailedDetail = "The host could not start.";
 
         private const int DefaultPort = 7777;
-        internal const int MaxPlayers = 10;
+        private const int MaxPlayers = 10;
         private const string RelayClientDisconnectedErrorMessage = "The network client disconnected before joining the host.";
         private string _relayJoinReference;
         private LobbyConnectionDiagnostics.Context _relayJoinContext;

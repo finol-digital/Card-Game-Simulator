@@ -70,7 +70,7 @@ namespace Cgs.Play
             if (zoomLockToggle.isOn != _playController.PlayArea.ZoomEnabled)
                 zoomLockToggle.SetIsOnWithoutNotify(_playController.PlayArea.ZoomEnabled);
 
-            // Sync sliders
+            // Sync sliders, without treating what they show as the player's own choice
             if (rotationSlider.interactable != _playController.PlayArea.RotationEnabled)
                 rotationSlider.interactable = _playController.PlayArea.RotationEnabled;
             if (zoomSlider.interactable != _playController.PlayArea.ZoomEnabled)
@@ -79,19 +79,24 @@ namespace Cgs.Play
             var changed = false;
             if (Math.Abs(rotationSlider.value - _playController.PlayArea.CurrentRotation) > Tolerance)
             {
-                rotationSlider.value = _playController.PlayArea.CurrentRotation;
+                rotationSlider.SetValueWithoutNotify(_playController.PlayArea.CurrentRotation);
                 _timeSinceChange = 0;
                 changed = true;
             }
 
-            // Before the value, which the slider would otherwise raise to its minimum
+            var isZoomChanged = Math.Abs(zoomSlider.value - _playController.PlayArea.CurrentZoom) > Tolerance;
             var minimumZoom = _playController.PlayArea.MinimumZoom;
             if (Math.Abs(zoomSlider.minValue - minimumZoom) > Mathf.Epsilon)
-                zoomSlider.minValue = minimumZoom;
-
-            if (Math.Abs(zoomSlider.value - _playController.PlayArea.CurrentZoom) > Tolerance)
             {
-                zoomSlider.value = _playController.PlayArea.CurrentZoom;
+                // The slider reports a change if its value is below the new minimum, so move it first
+                zoomSlider.SetValueWithoutNotify(_playController.PlayArea.CurrentZoom);
+                zoomSlider.minValue = minimumZoom;
+                isZoomChanged = true;
+            }
+
+            if (isZoomChanged)
+            {
+                zoomSlider.SetValueWithoutNotify(_playController.PlayArea.CurrentZoom);
                 _timeSinceChange = 0;
                 changed = true;
             }

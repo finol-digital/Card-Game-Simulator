@@ -63,7 +63,8 @@ namespace Cgs.Play.Multiplayer
                 Port = CgsNetManager.Instance.Transport.ConnectionData.Port,
                 HostName = Scoreboard.SavedPlayerName,
                 PlayerCount = CgsNetManager.Instance.ConnectedClientsIds.Count,
-                MaxPlayers = CgsNetManager.MaxPlayers
+                // Only Internet rooms are limited, by their relay
+                MaxPlayers = RoomLabel.NoPlayerLimit
             };
             return true;
         }

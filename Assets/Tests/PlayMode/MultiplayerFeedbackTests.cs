@@ -12,6 +12,7 @@ using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
+using Cgs.UI.ScrollRects;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Netcode;
@@ -115,6 +116,7 @@ namespace Tests.PlayMode
 
         [TestCase("Cards", "Ada", 2, 10, "Cards\nAda · 2 / 10")]
         [TestCase("Cards", "Unnamed Player", 2, 10, "Cards\n2 / 10")]
+        [TestCase("Cards", "Ada", 12, RoomLabel.NoPlayerLimit, "Cards\nAda · 12 / ∞")]
         [TestCase("Cards", null, 0, 0, "Cards")]
         public void RoomsShowWhatIsKnownAboutThem(string game, string host, int count, int max, string expected)
         {
@@ -184,6 +186,51 @@ namespace Tests.PlayMode
             Assert.IsFalse(PlaySettings.HasSavedZoom);
         }
 
+        [UnityTest]
+        public IEnumerator TheWholeTableStaysInViewWhenRotated()
+        {
+            yield return OpenHostedTable();
+            var controller = PlayController.Instance;
+            var playArea = controller.PlayArea;
+            var mat = (RectTransform)controller.PlayAreaCardZone.transform.GetChild(0);
+            mat.sizeDelta = new Vector2(3600, 1200);
+            playArea.FitSize = mat.sizeDelta;
+            playArea.Fit();
+            AssertWholeTableIsInView();
+
+            var zoomController = Object.FindAnyObjectByType<PlayMatRotationZoomController>();
+            zoomController.UpdateRotation(90);
+            AssertWholeTableIsInView();
+            zoomController.ResetRotation();
+            AssertWholeTableIsInView();
+            Assert.IsFalse(PlaySettings.HasSavedZoom);
+
+            playArea.ZoomEnabled = true;
+            playArea.CurrentZoom = 1;
+            zoomController.UpdateRotation(90);
+            Assert.AreEqual(1, playArea.CurrentZoom, "Rotating keeps the player's own zoom");
+        }
+
+        [UnityTest]
+        public IEnumerator ShowingAFittedZoomOnTheSliderDoesNotSaveIt()
+        {
+            yield return OpenHostedTable();
+            var playArea = PlayController.Instance.PlayArea;
+            playArea.ZoomEnabled = true;
+            foreach (var size in new[] { 40000, 1000, 40000 })
+            {
+                playArea.FitSize = Vector2.one * size;
+                playArea.Fit();
+                var fittedZoom = playArea.CurrentZoom;
+                Assert.AreEqual(size > 1000, fittedZoom < RotateZoomableScrollRect.MinZoom);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(fittedZoom, playArea.CurrentZoom);
+                Assert.IsTrue(playArea.IsFitted);
+                Assert.IsFalse(PlaySettings.HasSavedZoom);
+            }
+        }
+
         private static void AssertWholeTableIsInView()
         {
             Canvas.ForceUpdateCanvases();
@@ -238,6 +285,14 @@ namespace Tests.PlayMode
                 port = (ushort)((IPEndPoint)reservation.Client.LocalEndPoint).Port;
             transport.SetConnectionData("127.0.0.1", port, "127.0.0.1");
             Assert.IsTrue(_peer.StartHost());
+            Assert.IsTrue(manager.StartJoin("127.0.0.1", port));
+            yield return WaitUntil(() => manager.IsConnectedClient);
+            Assert.IsTrue(manager.IsConnectedClient);
+
+            manager.Stop();
+            yield return WaitUntil(() => !manager.IsListening && !manager.ShutdownInProgress);
+            yield return null;
+            Assert.IsFalse(CardGameManager.Instance.Messenger.IsShowing, "Leaving someone's game shows no message");
             Assert.IsTrue(manager.StartJoin("127.0.0.1", port));
             yield return WaitUntil(() => manager.IsConnectedClient);
             Assert.IsTrue(manager.IsConnectedClient);

@@ -9,6 +9,10 @@ player limit. Hosts from before v1.176 stop after the game name, and clients fro
 v1.176 ignore the rest, so old and new versions still list each other's rooms. Add any
 new field at the end, and read it only if the response has more data.
 
+Native LAN games take any number of players, so they send a limit of 0, which the list shows
+as ∞. Enforcing a limit through Netcode's connection approval would change the network
+configuration that clients must match, and so turn away older versions.
+
 A room that leaves three searches in a row unanswered is dropped from the list before
 the next one (`LanRoomList`), about 20 seconds after it closes. Fewer misses are
 tolerated, because networks can lose UDP packets.
