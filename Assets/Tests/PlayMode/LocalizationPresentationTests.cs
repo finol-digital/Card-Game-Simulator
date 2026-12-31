@@ -100,6 +100,7 @@ namespace Tests.PlayMode
                 root.SetActive(true);
                 var text = (Text)typeof(Cgs.Play.PlayHelpMenu).GetField("helpText", privateInstance).GetValue(menu);
                 Assert.That(text.supportRichText, Is.True);
+                Assert.That(text.fontStyle, Is.EqualTo(FontStyle.Normal));
 
                 typeof(Cgs.Play.PlayHelpMenu).GetMethod("RefreshHelp", privateInstance).Invoke(menu, null);
                 foreach (var (code, label) in new[] { ("en", "Select Card:"), ("de", "Karte auswählen:") })
