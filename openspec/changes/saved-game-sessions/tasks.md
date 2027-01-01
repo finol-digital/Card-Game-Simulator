@@ -3,26 +3,31 @@
 ## 1. Session model and storage
 
 - [ ] 1.1 Add the `GameSession` model and version 1 JSON (design D1); verify with tests for round trip, unknown fields, and a newer version
-- [ ] 1.2 Add `GameSessionStore` with replace-and-backup writes, last session, list, and a limit of 10 per game; verify with tests for a damaged file, a damaged file with a good backup, both damaged, pruning, and an unwritable folder
-- [ ] 1.3 Delete sessions with their game and move them when a game's ID changes; verify with tests for both, and that an exported game contains no session
-- [ ] 1.4 Document the format and folder in `developer-docs/saved-sessions.md` and link it from `AGENTS.md` if needed; verify the example in it loads in a test
+- [ ] 1.2 Add `GameSessionStore` with two alternating files per session, last session, list, and a limit of 10 per game; verify with tests for an interrupted write at every step including the first after recovery, one and both files damaged, pruning, and an unwritable folder
+- [ ] 1.3 Add the single ordered writer and synchronous flush (design D3); verify with a test that blocks the worker on an older save, flushes a newer one, and reloads the newer
+- [ ] 1.4 Delete sessions with their game and move them when a game's ID changes; verify with tests for both, and that an exported game contains no session
+- [ ] 1.5 Document the format and folder in `developer-docs/saved-sessions.md` and link it from `AGENTS.md` if needed; verify the example in it loads in a test
+- [ ] 1.6 Compile the store into a non-Editor player build; verify the build succeeds and uses the persistent data folder
 
 ## 2. Capture and automatic saving
 
-- [ ] 2.1 Add `GameSessionCapture` for an offline table: boards, stacks, cards, zones, dice, counters, hands, points; verify with a test that checks each field
-- [ ] 2.2 Capture a hosted table, including every guest's seat, hands and piece ownership; verify with a host-and-client test
-- [ ] 2.3 Add a test that fails when a networked variable of a piece or player is neither captured nor listed as excluded; verify it fails for a deliberately added variable
-- [ ] 2.4 Add `GameSessionRecorder` with the 2-second compare, waiting while pieces move, and worker-thread writes; verify with tests that changes are saved within 5 seconds, no change writes nothing, an empty table creates nothing, and a drag never saves a card twice or not at all
-- [ ] 2.5 Save on background, quit, leaving, stopping hosting, and before restart, then close the recorder; verify with a test for each that the saved table is not empty
-- [ ] 2.6 Begin a new session on restart and new game, and report a failed save once; verify with tests
-- [ ] 2.7 Measure capture with 500 cards on the reference phone and record it in `developer-docs/saved-sessions.md`; verify it is under 2 ms of main-thread time, or apply the fallback in design D3 and measure again
+- [ ] 2.1 Deal on the server in one step, track cards that guests hold, and reset all hands, points and decks on the server when restarting (design D3); verify with host-and-client tests for disconnecting right after a deal and during a drag, and for a guest restart with several filled hands
+- [ ] 2.2 Add `GameSessionCapture` for an offline table: boards, stacks, cards, zones, dice, counters, hands, points, and order across piece types; verify with a test that checks each field and interleaved overlapping pieces
+- [ ] 2.3 Capture a hosted table, including every guest's seat, hands and piece ownership; verify with a host-and-client test
+- [ ] 2.4 Add a test that fails when a networked variable of a piece or player is neither captured nor listed as excluded; verify it fails for a deliberately added variable
+- [ ] 2.5 Add `GameSessionRecorder` with the 2-second compare, waiting while pieces move, and worker-thread writes; verify with tests that changes are saved within 5 seconds, no change writes nothing, an empty table creates nothing, a drag by the host or a guest never saves a card twice or not at all, and an earlier guest hand edit does not stop later saves
+- [ ] 2.6 Flush on background and focus loss and keep recording; flush and close on quit, leaving and network shutdown; verify with a test for each that the saved table is the latest one, and that a change after returning from the background is saved
+- [ ] 2.7 Begin a new session on a new game and on restart, as a boundary on the server whoever asks; verify that both the old and new saves are correct and late hand edits are ignored
+- [ ] 2.8 Report a failed save once and retry after later changes; verify with a test
+- [ ] 2.9 Measure capture with 500 cards on the reference phone and record it in `developer-docs/saved-sessions.md`; verify it is under 2 ms of main-thread time, or apply the fallback in design D3 and measure again
 
 ## 3. Restore
 
 - [ ] 3.1 Add `GameSessionRestore` for an offline table, without merging stacks or showing start prompts; verify that capture, restore, capture gives an equal session, including zones, layering, hand names, and current deck
 - [ ] 3.2 Handle missing cards, boards and zones, and continue those under a new session; verify with tests for the count shown and the unchanged original
 - [ ] 3.3 Fall back to a new game when restoring fails part-way; verify with a test that injects a failure
-- [ ] 3.4 Keep hand names and held seats when hosting adopts the table; verify by restoring, hosting on the LAN, capturing, and comparing
+- [ ] 3.4 Keep hand names, held seats and piece order when hosting adopts the table; verify by restoring, hosting on the LAN, capturing, and comparing
+- [ ] 3.5 Rebuild the offline table when the network shuts down after adoption; verify with a test that fails lobby creation after a successful host start and compares hands, pieces and the save
 
 ## 4. Single-player
 
@@ -34,9 +39,9 @@
 
 ## 5. Seats
 
-- [ ] 5.1 Add the held-seat registry, fed by loaded sessions and leaving guests and cleared by restart; verify with host-and-client tests, including that stopping the host does not add seats
-- [ ] 5.2 Add the installation secret and per-session key, sent only to the server; verify with tests that keys differ between sessions and are not replicated to other guests
-- [ ] 5.3 Decide the seat before rotation, decks and hands, and restore a recognized guest; verify with tests for a dropped connection, a reloaded session, and seats rejoined out of order
+- [ ] 5.1 Add the held-seat registry, fed by loaded sessions and leaving guests and cleared by restart; verify with host-and-client tests, including that stopping the host does not add seats, that a guest with only points keeps their index while someone else joins, and that an unused seat is freed
+- [ ] 5.2 Add the installation secret and per-table key, sent only to the server; verify with tests that keys differ between tables, survive a restart and a copied session, and are not replicated to other guests
+- [ ] 5.3 Decide the seat before rotation, decks and hands, and restore a recognized guest; verify with tests for a dropped connection, a reloaded session, a restart before disconnecting, and seats rejoined out of order
 - [ ] 5.4 Ask the host about unrecognized guests and show the guest a waiting message; verify with tests for accept, decline, dismissal, a guest leaving while waiting, and two waiting guests
 - [ ] 5.5 Transfer the seat's pieces that are still host-owned; verify with ownership tests, including a piece that someone else took
 - [ ] 5.6 Localize the seat messages and describe the join order in `developer-docs/multiplayer-debugging.md`; verify with the localization validator

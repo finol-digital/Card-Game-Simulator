@@ -6,6 +6,9 @@ See proposal.md for motivation. What shapes the approach:
 
 - A solo table starts local and is then hosted on the LAN by `PlayController.HostSoloTableWhenReady`. The host keeps what is already there through `CgsNetPlayer.AdoptLocalTable` and `PlayController.SpawnLocalTable`. "Single-player" is therefore an offline table for a moment and a hosted one afterward.
 - State lives in two places depending on `IsSpawned`/`IsOnline`, but the public properties of `CgsNetPlayable` and its subclasses already hide that. Hands do not: offline they are in `CardDrawer`, online in each `CgsNetPlayer`'s `_handCards`.
+- Some moves are in neither place for a while on the host. `DealServerRpc` removes cards from the deck, and the guest then adds them to their hand with another RPC. When a guest drags a card out of a hand or stack viewer, the host removes it at the start of the drag and learns of it again at the drop.
+- `_sentHandEdits` counts only on the sending client, so `HasUnconfirmedHandEdits` means something only for the local player.
+- A restart despawns the table on the server first; each client then clears its own drawer. The server's `_handCards` are not reset.
 - Table pieces have `DontDestroyWithOwner`, so they outlive a guest's connection. The player object, and with it the hand, does not.
 - Boards come from decks. Zones come only from the game definition, and players cannot move them.
 - `CreateCardStack` merges overlapping stacks, and `ResetPlayArea` resets points.
@@ -32,7 +35,7 @@ See proposal.md for motivation. What shapes the approach:
 
 ```json
 {
-  "version": 1, "id": "<guid>", "gameId": "...", "savedAt": "<UTC>", "appVersion": "...",
+  "version": 1, "id": "<guid>", "tableId": "<guid>", "sequence": 42, "gameId": "...", "savedAt": "<UTC>", "appVersion": "...",
   "soloDeckLoads": 1,
   "seats": [ { "index": 0, "playerKey": null, "name": "...", "points": 20, "currentDeck": 0,
                "currentHand": 0, "hands": [ { "name": "Hand", "cards": ["id"] } ] } ],
@@ -41,7 +44,8 @@ See proposal.md for motivation. What shapes the approach:
 ```
 
 - Positions and sizes are in inches on the play mat, not pixels, so they do not depend on the screen or `PixelsPerInch`. Rotations are degrees.
-- `currentDeck` is an index into `stacks`; each piece has an `ownerSeat`; list order is sibling order, so layering is kept.
+- `currentDeck` is an index into `stacks`; each piece has an `ownerSeat`.
+- Each piece on the mat has an `order`: its rank among all pieces there, of every type, so a card under a stack stays under it. Restoring creates and then hosting spawns pieces in that order, not type by type (zones still come first).
 - Stacks keep their `GameContentLabel`, so translated deck names still work.
 - A card in a zone stores the zone's index, type and name, its place in the row, and also its position on the mat. If the zone no longer matches, the mat position is used.
 - Unknown fields are ignored. A `version` above the supported one is not loaded.
@@ -54,19 +58,30 @@ The offline player or the server captures; guests never do. The host has every h
 
 ### D3: Poll and compare, instead of marking changes
 
-A `GameSessionRecorder` on the play screen captures every 2 seconds, serializes, and writes only if the text differs from the last write, ignoring `savedAt`. Any change is included, no matter which code made it. Hooks in every mutator would be cheaper but fail silently when one is forgotten, and losing a game is the failure this change exists to prevent.
+A `GameSessionRecorder` on the play screen captures every 2 seconds, serializes, and writes only if the text differs from the last write, ignoring `savedAt` and `sequence`. Any change is included, no matter which code made it. Hooks in every mutator would be cheaper but fail silently when one is forgotten, and losing a game is the failure this change exists to prevent.
 
 To keep it cheap: reuse lists for `GetComponentsInChildren`, read each player's hands once per capture (`HandCards` is slow, so read IDs directly), and serialize and write on a worker thread, except on the web, which has none. Target: under 2 ms of main-thread time per capture with 500 cards on the reference phone. If that fails, spread the capture over frames and discard it if the table changed meanwhile.
 
-Capture is skipped while `IsAnyDragging`, a card has `IsMovePending`, or a hand has unconfirmed edits, and is retried on the next frame that is at rest. Cards in flight are already at their logical destination. If an interruption arrives mid-move, the last complete save stands.
+**Complete captures.** A capture runs at the end of a frame, when RPCs that arrived together have all been applied, and must find every card exactly once:
+- *Deals*: the server moves cards from the deck to `_handCards` in the same call. The client callback only shows them arriving and sends no hand edit.
+- *Cards a guest is holding*: the guest reports when it starts and stops holding cards, in order with its other RPCs. While it holds, the server remembers each card it removes for that guest, with its source and index. Captures put those cards back at their source, or in the guest's hand if the source is gone. So do held seats, when a guest disconnects mid-drag. When the guest stops holding, the list is cleared.
+- *The local player*: capture is skipped while the host itself is dragging, has a card with `IsMovePending`, or has unconfirmed hand edits, and is retried on the next frame at rest. Guests never block a capture.
 
-It flushes synchronously on `OnApplicationPause(true)`, focus loss on mobile and web, quit, `BackToMainMenu`, before `CgsNetManager.Stop` shuts down, and before a restart. `CgsNetManager.OnApplicationQuit` also stops the network, so the flush must run inside `Stop`'s path rather than depend on callback order. Once shutdown begins the recorder is closed, so despawning never saves an empty table.
+If an interruption arrives while a capture would be skipped, the last complete save stands.
+
+**One ordered writer.** Each capture is an immutable text with an increasing `sequence`. One writer handles them in order and replaces a waiting older capture with a newer one. A flush captures, waits for a write in progress, then writes on the calling thread. A late worker can therefore never replace a newer save.
+
+**When to flush.** On `OnApplicationPause(true)`, focus loss on mobile and web, quit, `BackToMainMenu`, before `CgsNetManager` shuts down, and before a restart. `CgsNetManager.OnApplicationQuit` also stops the network, so the flush runs from the manager's own shutdown path rather than depending on callback order. That path must include the direct `Shutdown()` call when creating a lobby fails.
+
+**When to close.** Only leaving the table, quitting and network shutdown close the recorder, so that despawning never saves an empty table. Going to the background or losing focus flushes and keeps recording.
+
+**Restart.** The server treats it as a boundary, whoever asked: flush the old session, stop recording, despawn, reset every player's hands, hand names, points, current deck and held cards on the server, clear held seats, then begin a new session. Hand edits carry the restart count that the client last saw, and the server ignores those from before the restart.
 
 ### D4: Files
 
-`<data path>/sessions/<safe game id>/<session id>.json`, using `PreviewProfile.DataPath` like the games folder. Tests use their own root.
+`<data path>/sessions/<safe game id>/<session id>.a.json` and `.b.json`. The data path is chosen with the same `#if` as `UnityCardGame.GamesDirectoryPath`, because `PreviewProfile` exists only in the Editor and macOS demo builds. It is read on the main thread before any storage work. Tests use their own root.
 
-- Write to a temporary file, move the current file to `.bak`, then move the temporary file into place. Reading falls back to `.bak`.
+- Saves alternate between the two files: always overwrite the one that does not hold the newest readable save. Reading takes the readable one with the highest `sequence`. There are no renames, so at every moment one complete save exists, including on the first write after recovering from a damaged file. A partly written file is not valid JSON and is skipped.
 - The last session is the one with the newest `savedAt` in a readable file. There is no separate index that could disagree.
 - Keep 10 per game, pruned when a new session is first written. Files of a newer version are neither counted nor pruned.
 - `CardGameManager.Delete` removes the folder. The move in `UnityCardGame.ReadProperties` when a game's ID changes also moves the sessions folder, and the folder rather than the `gameId` field decides which game a session belongs to.
@@ -82,24 +97,30 @@ Restoring always builds a local table first. Single-player then continues with `
 
 Restore uses `ResetPlayArea` (zones and mat), then creates pieces with `autoStackCards: false` and the `CardZone` insertion path, then hands through `CardDrawer`, then points. It does not go through `LoadDeck` or `DecksCallback`, so no start prompts can appear. The model is validated against the game's cards before the table is touched. An exception part-way resets the table and falls back to a new game.
 
-With missing cards, the recorder continues under a new session ID, which leaves the original intact in case the game is fixed.
+With missing cards, the recorder continues under a new session ID with the same `tableId`, which leaves the original intact in case the game is fixed.
 
-If Internet hosting fails after restoring, the restored table stays usable offline, and the failure is reported as today.
+Internet hosting can fail before the host starts, which leaves the offline table as it is, or after: the lobby is created only once the pieces have been spawned, and its failure shuts the network down. In that case, flush first, close the recorder, and when the shutdown is complete restore that capture to an offline table and record again under the same session. The failure is reported as today.
 
 ### D6: Held seats and a per-session player key
 
 The server keeps a registry of held seats. A seat is added from a loaded session, or in the player's despawn on the server while the network is not shutting down. Captures write present players and held seats alike. Restart clears the registry.
 
-Recognition: each installation has a random secret in `PlayerPrefs`. On joining, the host sends the session ID and the guest answers with `SHA-256(secret + session id)`. The host saves that as `playerKey`. It cannot be linked across sessions or replayed in another one. It is sent by RPC to the server only and never put in a replicated variable.
+Every held seat reserves its index, even with no cards in hand, so a returning player can never collide with someone who took their place. A leaving guest's seat is not held at all if it has no cards in hand, no pieces, no current deck and unchanged points; its key is then forgotten, and the guest returns as a new player.
+
+Recognition: each installation has a random secret in `PlayerPrefs`. On joining, the host sends the session's `tableId` and the guest answers with `SHA-256(secret + tableId)`. The host saves that as `playerKey`. It is sent by RPC to the server only and never put in a replicated variable.
+
+`tableId` is created with a new game and copied to every session that follows from it, by restarting or by continuing with missing cards. Keys therefore stay valid for connected and absent players without asking anyone again.
+
+*Trust boundary:* the key separates tables of honest hosts, whose IDs are random. A modified host could repeat an ID that it knows from elsewhere, and so recognize a guest or pose as them at that table. What that yields is one hand in one casual game, and hosts already receive every hand, so this is accepted and documented rather than answered with a consent prompt on every join.
 
 *Alternatives:* player names are not unique and default to "Unnamed Player", so anyone could take a hand by copying a name. Unity's player ID does not exist for LAN play. Netcode connection approval would deliver the key earlier, but it is off today and changes every connection path.
 
 Joining order becomes: spawn with a provisional seat, game selection, game loaded, key sent, seat decided, then start. The decision is one of:
 1. The key matches a held seat: restore it.
-2. No match, but held seats with cards exist: ask the host about each in turn with the existing yes/no dialog.
+2. No match, but held seats exist: ask the host about each in turn with the existing yes/no dialog.
 3. Otherwise: the lowest free seat, and today's `WaitToStartGame` continues with decks, points and a new hand.
 
-Rotation is applied after the seat is decided, not before. A reclaimed seat skips decks, points and the new hand, and the server sets those variables. Held seats without cards in hand are not offered or reserved against new players, so that leaving guests do not use up a two-seat game.
+Rotation is applied after the seat is decided, not before. A reclaimed seat skips decks, points and the new hand, and the server sets those variables.
 
 Two guests can wait at once; the host's questions are queued, and each is re-checked when answered.
 
@@ -122,8 +143,9 @@ A **Load Session** button beside Host opens a `SessionLoadMenu` based on `Select
 - [Capturing stutters on large tables] → Worker-thread serialization, a measured budget, and the spread-out fallback in D3.
 - [A new piece property is added later and not saved] → A round-trip test compares every networked variable on each piece type with an explicit list of excluded ones, so an unlisted one fails.
 - [Despawning at shutdown saves an empty table] → The recorder closes before shutdown, with tests for each way of leaving.
-- [Joining waits for the host's answer] → Only when an unrecognized guest joins and a held seat has cards. The guest sees a waiting message.
+- [Joining waits for the host's answer] → Only when an unrecognized guest joins and a seat is held. The guest sees a waiting message.
 - [Web storage is cleared, or the secret is lost] → The guest is not recognized, and the host can give them the seat.
+- [Captures put back cards that a guest is still holding] → Loading such a save shows the card where the drag began, which is the intended result.
 - [Different CGS versions] → RPCs already have to match; no new handling.
 - [A session file shows every hand in plain text] → It is only on the host's device, and the host already receives every hand. Encrypting it with a key on the same device would not help.
 - [Overlap with `optimize-startup-performance`] → Re-run its benchmark for a game with and without a session before completing.

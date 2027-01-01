@@ -74,6 +74,10 @@ The Lobby menu SHALL have a Load Session control that lists the selected game's 
 - **WHEN** hosting the chosen session fails
 - **THEN** the failure is reported as for other hosting, and the saved session can still be loaded
 
+#### Scenario: Internet room fails after hosting starts
+- **WHEN** the session's table is already hosted and creating the Internet room then fails
+- **THEN** the same table with all its hands stays on screen for offline play, and later changes are saved to that session
+
 #### Scenario: Keyboard or gamepad only
 - **WHEN** the player uses only a keyboard or gamepad
 - **THEN** they can open the list, choose a session and go back
