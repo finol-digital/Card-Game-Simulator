@@ -51,7 +51,7 @@
 - [ ] 6.1 Add `SessionLoadMenu` and its prefab, with dates, players, and mouse, touch, keyboard and gamepad use; verify with tests and by using it with only a gamepad
 - [x] 6.2 Add Load Session to the Lobby menu, hosting the chosen session with the current connection type and password; verify with tests for LAN, no sessions, closing the list, an invalid password, and failed hosting
 - [x] 6.3 Localize the new text and update the `docs/how-to-play` text for multiplayer; verify with the localization validator and `npm --prefix edge-worker test`
-- [ ] 6.4 Check the lobby and play settings layouts in the longest shipped language on phone and desktop sizes; verify from screenshots that no text is cut off
+- [x] 6.4 Check the lobby and play settings layouts in the longest shipped language on phone and desktop sizes; verify from screenshots that no text is cut off
 
 ## 7. Integration checks
 
