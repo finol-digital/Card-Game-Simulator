@@ -200,22 +200,22 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309421012648414
   - m_Id: 18158575620
-    m_Localized: Distribuir
+    m_Localized: Comprar
     m_Metadata:
       m_Items:
       - rid: 7133309421012648415
   - m_Id: 18158575621
-    m_Localized: "Distribuir uma m\xE3o de X cartas?"
+    m_Localized: "Comprar uma m\xE3o de X cartas?"
     m_Metadata:
       m_Items:
       - rid: 7133309421012648416
   - m_Id: 18158575622
-    m_Localized: Distribuir X
+    m_Localized: Comprar X
     m_Metadata:
       m_Items:
       - rid: 7133309421012648417
   - m_Id: 18158575623
-    m_Localized: Distribuir X cartas
+    m_Localized: Comprar X cartas
     m_Metadata:
       m_Items:
       - rid: 7133309421012648418
@@ -2057,6 +2057,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 7021820426922491912
+  - m_Id: 31421381886337024
+    m_Localized: "O jogo terminou porque o anfitri\xE3o saiu ou a conex\xE3o foi perdida."
+    m_Metadata:
+      m_Items:
+      - rid: 5784078394072498289
+  - m_Id: 31421381907308544
+    m_Localized: '{name} saiu do jogo.'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012648379
+      - rid: 5784078394072498290
+  - m_Id: 31421381907308545
+    m_Localized: "{name}\nM\xE3o: {count}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012648379
+      - rid: 5784078394072498291
   references:
     version: 2
     RefIds:
@@ -2108,6 +2125,18 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"O navegador n\xE3o conseguiu ler a \xE1rea de transfer\xEAncia. Permita o acesso \xE0 \xE1rea de transfer\xEAncia ou clique no campo de texto e cole com Ctrl+V (Command+V no Mac).\",\"status\":\"machine\",\"sourceHash\":\"18950706c771c3844c35e1fdd8b352586967220bce46f40bc8d3217a7c8af744\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-11-26\"}}"
+    - rid: 5784078394072498289
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"O jogo terminou porque o anfitri\xE3o saiu ou a conex\xE3o foi perdida.\",\"status\":\"machine\",\"sourceHash\":\"c7ab33e432fefdba7c9288dd893a63fa434e653ab6f0189fce2f27c742cfe014\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 5784078394072498290
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"{name} saiu do jogo.","status":"machine","sourceHash":"6079107de8fcc8cac3f787ee6d5d2fba66ff2c51eb7ca742f617320b10f3ac16","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 5784078394072498291
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"{name}\\nM\xE3o: {count}\",\"status\":\"machine\",\"sourceHash\":\"bd514623cc780def6665f76a4a530503b652da5b857ad071c8b11416881fc6b0\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 7021820424872263688
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2176,6 +2205,8 @@ MonoBehaviour:
         - id: 4715992727347200
         - id: 5713604222373888
         - id: 7237786089279488
+        - id: 31421381907308544
+        - id: 31421381907308545
     - rid: 7133309421012648380
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2319,19 +2350,19 @@ MonoBehaviour:
     - rid: 7133309421012648415
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Distribuir","status":"machine","sourceHash":"2959b286bc8f5538e4484be1db59d644bb1d93e66205e0aedafc33aca9a7f9c9","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Comprar","status":"machine","sourceHash":"bacdaaa322b3f071c6a72cddd49628aa58507862d8a225fbe23cd0f4bf77a604","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7133309421012648416
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"Distribuir uma m\xE3o de X cartas?\",\"status\":\"machine\",\"sourceHash\":\"4f5ba8c3e0057ceeb902e463ae9bdf885976ffbda79094e39f47af40483f8819\",\"provenance\":{\"method\":\"Codex contextual machine draft; English context and CGS glossary\",\"date\":\"2026-10-05\"}}"
+        m_CommentText: "{\"text\":\"Comprar uma m\xE3o de X cartas?\",\"status\":\"machine\",\"sourceHash\":\"a06cd10263f2df0f65b240ed5e68914e9e23b5d4f13476444d2daade3a4af71c\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 7133309421012648417
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Distribuir X","status":"machine","sourceHash":"f87cebec72ed42e7e4923e3752d593e18d165f9cf6254c6d840b03daef1d9aba","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Comprar X","status":"machine","sourceHash":"ed264a6549248fff5b25bddb6857e943016cce3ad1687e57b784fab91b165e3f","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7133309421012648418
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Distribuir X cartas","status":"machine","sourceHash":"81115de632de939f49d24b90ef3b105a5417bfa5fc9ffe1e4bf08ff325325adc","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Comprar X cartas","status":"machine","sourceHash":"989c0b34d96ce80ca818630706263de060ee9cca902e6d7d4b605926c163b79b","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7133309421012648419
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

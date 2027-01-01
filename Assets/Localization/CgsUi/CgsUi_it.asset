@@ -200,22 +200,22 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277808
   - m_Id: 18158575620
-    m_Localized: Distribuisci
+    m_Localized: Pesca
     m_Metadata:
       m_Items:
       - rid: 7133309420632277809
   - m_Id: 18158575621
-    m_Localized: Distribuire una mano di X carte?
+    m_Localized: Pescare una mano di X carte?
     m_Metadata:
       m_Items:
       - rid: 7133309420632277810
   - m_Id: 18158575622
-    m_Localized: Distribuisci X
+    m_Localized: Pesca X
     m_Metadata:
       m_Items:
       - rid: 7133309420632277811
   - m_Id: 18158575623
-    m_Localized: Distribuisci X carte
+    m_Localized: Pesca X carte
     m_Metadata:
       m_Items:
       - rid: 7133309420632277812
@@ -2071,6 +2071,25 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 7021820426922491909
+  - m_Id: 31421381886337024
+    m_Localized: "La partita \xE8 terminata perch\xE9 l\u2019host \xE8 uscito o la connessione \xE8 stata persa."
+    m_Metadata:
+      m_Items:
+      - rid: 5784078394072498280
+  - m_Id: 31421381907308544
+    m_Localized: '{name} ha lasciato la partita.'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277773
+      - rid: 5784078394072498281
+  - m_Id: 31421381907308545
+    m_Localized: '{name}
+
+      Mano: {count}'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277773
+      - rid: 5784078394072498282
   references:
     version: 2
     RefIds:
@@ -2122,6 +2141,18 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"Il browser non ha potuto leggere gli appunti. Consenti l\u2019accesso agli appunti, oppure fai clic nel campo di testo e incolla con Ctrl+V (Comando+V su un Mac).\",\"status\":\"machine\",\"sourceHash\":\"18950706c771c3844c35e1fdd8b352586967220bce46f40bc8d3217a7c8af744\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-11-26\"}}"
+    - rid: 5784078394072498280
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"La partita \xE8 terminata perch\xE9 l\u2019host \xE8 uscito o la connessione \xE8 stata persa.\",\"status\":\"machine\",\"sourceHash\":\"c7ab33e432fefdba7c9288dd893a63fa434e653ab6f0189fce2f27c742cfe014\",\"provenance\":{\"method\":\"Claude Code contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 5784078394072498281
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"{name} ha lasciato la partita.","status":"machine","sourceHash":"6079107de8fcc8cac3f787ee6d5d2fba66ff2c51eb7ca742f617320b10f3ac16","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 5784078394072498282
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"{name}\nMano: {count}","status":"machine","sourceHash":"bd514623cc780def6665f76a4a530503b652da5b857ad071c8b11416881fc6b0","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7021820424872263685
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2190,6 +2221,8 @@ MonoBehaviour:
         - id: 4715992727347200
         - id: 5713604222373888
         - id: 7237786089279488
+        - id: 31421381907308544
+        - id: 31421381907308545
     - rid: 7133309420632277774
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2333,19 +2366,19 @@ MonoBehaviour:
     - rid: 7133309420632277809
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Distribuisci","status":"machine","sourceHash":"2959b286bc8f5538e4484be1db59d644bb1d93e66205e0aedafc33aca9a7f9c9","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Pesca","status":"machine","sourceHash":"bacdaaa322b3f071c6a72cddd49628aa58507862d8a225fbe23cd0f4bf77a604","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7133309420632277810
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Distribuire una mano di X carte?","status":"machine","sourceHash":"4f5ba8c3e0057ceeb902e463ae9bdf885976ffbda79094e39f47af40483f8819","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Pescare una mano di X carte?","status":"machine","sourceHash":"a06cd10263f2df0f65b240ed5e68914e9e23b5d4f13476444d2daade3a4af71c","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7133309420632277811
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Distribuisci X","status":"machine","sourceHash":"f87cebec72ed42e7e4923e3752d593e18d165f9cf6254c6d840b03daef1d9aba","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Pesca X","status":"machine","sourceHash":"ed264a6549248fff5b25bddb6857e943016cce3ad1687e57b784fab91b165e3f","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7133309420632277812
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Distribuisci X carte","status":"machine","sourceHash":"81115de632de939f49d24b90ef3b105a5417bfa5fc9ffe1e4bf08ff325325adc","provenance":{"method":"Codex contextual machine draft; English context and CGS glossary","date":"2026-10-05"}}'
+        m_CommentText: '{"text":"Pesca X carte","status":"machine","sourceHash":"989c0b34d96ce80ca818630706263de060ee9cca902e6d7d4b605926c163b79b","provenance":{"method":"Claude Code contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 7133309420632277813
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

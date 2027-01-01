@@ -51,6 +51,8 @@ namespace UnityExtensionMethods
         public static float GetFloat(string key, float fallback = 0) =>
             Active ? Read(key, fallback) : PlayerPrefs.GetFloat(key, fallback);
 
+        public static bool HasKey(string key) => Active ? Values.ContainsKey(key) : PlayerPrefs.HasKey(key);
+
         public static void SetInt(string key, int value)
         {
             if (Active)

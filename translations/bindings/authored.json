@@ -332,7 +332,7 @@
       "path": "PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button",
       "type": "Cgs.UI.ToolTip",
       "property": "tooltip",
-      "text": "Deal X Cards",
+      "text": "Draw X Cards",
       "id": "GlobalObjectId_V1-2-2098bfb4b9fc27142a2ae2e8fce9af6e-2158292492009578937-5515635765027719385",
       "key": "common.deal.x.cards"
     },
@@ -341,7 +341,7 @@
       "path": "PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button/Label",
       "type": "UnityEngine.UI.Text",
       "property": "text",
-      "text": "Deal X",
+      "text": "Draw X",
       "id": "GlobalObjectId_V1-2-2098bfb4b9fc27142a2ae2e8fce9af6e-1225731662693509678-5515635765027719385",
       "key": "common.deal.x"
     },
@@ -6633,7 +6633,7 @@
       "path": "Hand Dealer Variant/Frame/Prompt Label",
       "type": "UnityEngine.UI.Text",
       "property": "text",
-      "text": "Deal hand of X cards?",
+      "text": "Draw a hand of X cards?",
       "id": "GlobalObjectId_V1-1-743c496c97559c94c87f8e6ae3360c32-5654140450429539469-0",
       "key": "common.deal.hand.of.x.cards"
     },
@@ -6705,7 +6705,7 @@
       "path": "Hand Dealer Variant/Frame/Yes Button Variant",
       "type": "Cgs.UI.ToolTip",
       "property": "tooltip",
-      "text": "Deal",
+      "text": "Draw",
       "id": "GlobalObjectId_V1-1-743c496c97559c94c87f8e6ae3360c32-4047756820895961498-0",
       "key": "common.deal"
     },
@@ -6780,6 +6780,33 @@
       "text": "No Rooms Found",
       "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-6259256610052023587-0",
       "key": "common.no.rooms.found"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Lobby Menu.prefab",
+      "path": "Lobby Menu/Frame/Connection Panel/Player Name/Player Name Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Name",
+      "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-5321441380517756159-0",
+      "key": "common.name"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Lobby Menu.prefab",
+      "path": "Lobby Menu/Frame/Connection Panel/Player Name/Player Name InputField/Placeholder",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Enter your name...",
+      "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-6073595353531383270-0",
+      "key": "common.enter.your.name"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Lobby Menu.prefab",
+      "path": "Lobby Menu/Frame/Connection Panel/Player Name/Player Name InputField/Text",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "",
+      "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-6073498338254082936-0",
+      "exclusion": "Supplied model/user content. Its owning presenter uses a literal value; names are never translated."
     },
     {
       "asset": "Assets/Prefabs/Menus/Lobby Menu.prefab",
@@ -7426,7 +7453,7 @@
       "path": "Card Drawer/DeckStack Controls/Deal Button",
       "type": "Cgs.UI.ToolTip",
       "property": "tooltip",
-      "text": "Deal X Cards",
+      "text": "Draw X Cards",
       "id": "GlobalObjectId_V1-1-73eb2297a0629694bbe390c58d10e332-2158292492009578937-0",
       "key": "common.deal.x.cards"
     },
@@ -7435,7 +7462,7 @@
       "path": "Card Drawer/DeckStack Controls/Deal Button/Label",
       "type": "UnityEngine.UI.Text",
       "property": "text",
-      "text": "Deal X",
+      "text": "Draw X",
       "id": "GlobalObjectId_V1-1-73eb2297a0629694bbe390c58d10e332-1225731662693509678-0",
       "key": "common.deal.x"
     },
@@ -7883,6 +7910,24 @@
       "text": "Always Load Start Decks",
       "id": "GlobalObjectId_V1-1-ddf938ce2c5b322429c63267cd84d076-8618342359876317504-0",
       "key": "common.always.load.start.decks"
+    },
+    {
+      "asset": "Assets/Prefabs/Play/Multiplayer/Player Nameplates.prefab",
+      "path": "Player Nameplates/Plates/Plate Template/Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "",
+      "id": "GlobalObjectId_V1-1-9028df6210b80413082fbcb771762eed-7682256049076069799-0",
+      "exclusion": "Empty/template value; populated by its owning presenter."
+    },
+    {
+      "asset": "Assets/Prefabs/Play/Multiplayer/Player Nameplates.prefab",
+      "path": "Player Nameplates/Notice/Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "",
+      "id": "GlobalObjectId_V1-1-9028df6210b80413082fbcb771762eed-9070425409478347540-0",
+      "exclusion": "Empty/template value; populated by its owning presenter."
     }
   ]
 }

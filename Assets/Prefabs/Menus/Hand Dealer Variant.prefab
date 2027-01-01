@@ -683,7 +683,7 @@ PrefabInstance:
     - target: {fileID: 6960506880217691888, guid: eb9a84c1b0b6d25479b907acb118cde9,
         type: 3}
       propertyPath: m_Text
-      value: Deal hand of X cards?
+      value: Draw a hand of X cards?
       objectReference: {fileID: 0}
     - target: {fileID: 7755028453825778640, guid: eb9a84c1b0b6d25479b907acb118cde9,
         type: 3}
@@ -765,7 +765,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 1
-  english: Deal hand of X cards?
+  english: Draw a hand of X cards?
   references:
     version: 2
     RefIds: []
@@ -1444,7 +1444,7 @@ PrefabInstance:
     - target: {fileID: 5669377753387585809, guid: c35fca13280ec4344b2150cb17e647ca,
         type: 3}
       propertyPath: tooltip
-      value: Deal
+      value: Draw
       objectReference: {fileID: 0}
     - target: {fileID: 5669377753387585809, guid: c35fca13280ec4344b2150cb17e647ca,
         type: 3}

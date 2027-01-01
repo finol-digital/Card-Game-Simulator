@@ -28,6 +28,17 @@ namespace Cgs.Play
         public const string DefaultPlayerName = "Unnamed Player";
         public const string PlayerNamePlayerPrefs = "PlayerName";
 
+        /// <summary>The name that this player is shown with, or the default if they have not chosen one.</summary>
+        public static string SavedPlayerName
+        {
+            get
+            {
+                var playerName = PlayerPrefs.GetString(PlayerNamePlayerPrefs, DefaultPlayerName);
+                return string.IsNullOrWhiteSpace(playerName) ? DefaultPlayerName : playerName;
+            }
+            set => PlayerPrefs.SetString(PlayerNamePlayerPrefs, value);
+        }
+
         [SerializeField] Transform scoreboardPanel;
 
         [SerializeField] Text roomNameText;
@@ -83,7 +94,7 @@ namespace Cgs.Play
 
         protected void Start()
         {
-            nameInputField.text = PlayerPrefs.GetString(PlayerNamePlayerPrefs, DefaultPlayerName);
+            nameInputField.text = SavedPlayerName;
         }
 
         protected void Update()
@@ -136,7 +147,7 @@ namespace Cgs.Play
         [UsedImplicitly]
         public void ChangeName(string newName)
         {
-            PlayerPrefs.SetString(PlayerNamePlayerPrefs, newName);
+            SavedPlayerName = newName;
             if (IsOnline && CgsNetManager.Instance.LocalPlayer != null &&
                 CgsNetManager.Instance.LocalPlayer.Name != newName)
                 CgsNetManager.Instance.LocalPlayer.RequestNameUpdate(newName);

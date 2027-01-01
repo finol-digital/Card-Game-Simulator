@@ -200,22 +200,22 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277350
   - m_Id: 18158575620
-    m_Localized: Deal
+    m_Localized: Draw
     m_Metadata:
       m_Items:
       - rid: 7133309420632277351
   - m_Id: 18158575621
-    m_Localized: Deal hand of X cards?
+    m_Localized: Draw a hand of X cards?
     m_Metadata:
       m_Items:
       - rid: 7133309420632277352
   - m_Id: 18158575622
-    m_Localized: Deal X
+    m_Localized: Draw X
     m_Metadata:
       m_Items:
       - rid: 7133309420632277353
   - m_Id: 18158575623
-    m_Localized: Deal X Cards
+    m_Localized: Draw X Cards
     m_Metadata:
       m_Items:
       - rid: 7133309420632277354
@@ -2115,6 +2115,25 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 7021820426922491905
+  - m_Id: 31421381886337024
+    m_Localized: The game has ended because the host left or the connection was lost.
+    m_Metadata:
+      m_Items:
+      - rid: 5784078394072498268
+  - m_Id: 31421381907308544
+    m_Localized: '{name} left the game.'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277315
+      - rid: 5784078394072498269
+  - m_Id: 31421381907308545
+    m_Localized: '{name}
+
+      Hand: {count}'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277315
+      - rid: 5784078394072498270
   references:
     version: 2
     RefIds:
@@ -2166,6 +2185,18 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"The browser couldn''t read the clipboard. Allow clipboard access, or click the text field and paste with Ctrl+V (Command+V on a Mac).","context":"Message in the Web version after a Paste button could not read the browser clipboard; it explains the keyboard alternative. Keep key names Ctrl+V and Command+V recognizable.","arguments":{},"smart":false}'
+    - rid: 5784078394072498268
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"The game has ended because the host left or the connection was lost.","context":"Message shown to a player who joined someone else''s multiplayer game, after the hosting player leaves or the connection drops. Closing it returns to the main menu.","arguments":{},"smart":false}'
+    - rid: 5784078394072498269
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"{name} left the game.","context":"Short notice at the top of the table when another player leaves the multiplayer game.","arguments":{"name":"The departed player''s chosen name, unchanged."},"smart":true}'
+    - rid: 5784078394072498270
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"{name}\nHand: {count}","context":"Small two-line nameplate at the edge of the table for each player: their name, then how many cards are in their hand. Keep the second line short.","arguments":{"name":"The player''s chosen name, unchanged.","count":"Non-negative integer number of cards in the player''s hand."},"smart":true}'
     - rid: 7021820424872263681
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2234,6 +2265,8 @@ MonoBehaviour:
         - id: 4715992727347200
         - id: 5713604222373888
         - id: 7237786089279488
+        - id: 31421381907308544
+        - id: 31421381907308545
     - rid: 7133309420632277316
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -2377,19 +2410,19 @@ MonoBehaviour:
     - rid: 7133309420632277351
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Deal","context":"Tooltip explaining a control at Hand Dealer Variant/Frame/Yes Button Variant in Assets/Prefabs/Menus/Hand Dealer Variant.prefab. Keep control labels concise.","arguments":{},"smart":false}'
+        m_CommentText: '{"text":"Draw","context":"Tooltip explaining a control at Hand Dealer Variant/Frame/Yes Button Variant in Assets/Prefabs/Menus/Hand Dealer Variant.prefab. Keep control labels concise.","arguments":{},"smart":false}'
     - rid: 7133309420632277352
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Deal hand of X cards?","context":"Interface label or button at Hand Dealer Variant/Frame/Prompt Label in Assets/Prefabs/Menus/Hand Dealer Variant.prefab. Keep control labels concise.","arguments":{},"smart":false}'
+        m_CommentText: '{"text":"Draw a hand of X cards?","context":"Interface label or button at Hand Dealer Variant/Frame/Prompt Label in Assets/Prefabs/Menus/Hand Dealer Variant.prefab. Keep control labels concise.","arguments":{},"smart":false}'
     - rid: 7133309420632277353
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Deal X","context":"Interface label or button at PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button/Label in Assets/Scenes/PlayGame.unity. Keep control labels concise.","arguments":{},"smart":false}'
+        m_CommentText: '{"text":"Draw X","context":"Interface label or button at PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button/Label in Assets/Scenes/PlayGame.unity. Keep control labels concise.","arguments":{},"smart":false}'
     - rid: 7133309420632277354
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Deal X Cards","context":"Tooltip explaining a control at PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button in Assets/Scenes/PlayGame.unity. Keep control labels concise.","arguments":{},"smart":false}'
+        m_CommentText: '{"text":"Draw X Cards","context":"Tooltip explaining a control at PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button in Assets/Scenes/PlayGame.unity. Keep control labels concise.","arguments":{},"smart":false}'
     - rid: 7133309420632277355
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

@@ -3,8 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 using Cgs.Menu;
-using Cgs.Play.Multiplayer;
-using FinolDigital.Cgs.Json;
 using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.Events;
@@ -15,28 +13,8 @@ namespace Cgs.Play.Drawer
 {
     public class HandDealer : Modal
     {
-        private static bool ShouldDeal
-        {
-            get
-            {
-                switch (CardGameManager.Current.DeckSharePreference)
-                {
-                    case SharePreference.Ask:
-                        var localPlayer = CgsNetManager.Instance.LocalPlayer;
-                        return localPlayer != null && localPlayer.IsDeckShared;
-                    case SharePreference.Share:
-                        return true;
-                    case SharePreference.Individual:
-                    default:
-                        return false;
-                }
-
-            }
-        }
-
-        private static string DealDraw => ShouldDeal ? "Deal" : "Draw";
-
-        private string PromptMessage => $"{DealDraw} hand of {Count} cards?";
+        // Each player takes their own cards, even from a shared deck, so this is never a deal to the whole table
+        private string PromptMessage => $"Draw a hand of {Count} cards?";
 
         [SerializeField] Text promptText;
         [SerializeField] Text countText;
@@ -89,7 +67,7 @@ namespace Cgs.Play.Drawer
         private void RefreshText()
         {
             Localization.LocalizedUiText.Set(promptText, Localization.UiMessage.With(
-                ShouldDeal ? "play.hand.deal" : "play.hand.draw", PromptMessage, ("count", Count)));
+                "play.hand.draw", PromptMessage, ("count", Count)));
             Localization.LocalizedUiText.Set(countText, Localization.UiMessage.With(
                 "common.count", Count.ToString(), ("count", Count)));
         }

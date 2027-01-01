@@ -399,39 +399,39 @@
       }
     },
     "common.deal": {
-      "text": "Раздать",
+      "text": "Взять",
       "status": "machine",
-      "sourceHash": "2959b286bc8f5538e4484be1db59d644bb1d93e66205e0aedafc33aca9a7f9c9",
+      "sourceHash": "bacdaaa322b3f071c6a72cddd49628aa58507862d8a225fbe23cd0f4bf77a604",
       "provenance": {
-        "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "method": "Claude Code contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "common.deal.hand.of.x.cards": {
-      "text": "Раздать по X карт в руку?",
+      "text": "Набрать руку из X карт?",
       "status": "machine",
-      "sourceHash": "4f5ba8c3e0057ceeb902e463ae9bdf885976ffbda79094e39f47af40483f8819",
+      "sourceHash": "a06cd10263f2df0f65b240ed5e68914e9e23b5d4f13476444d2daade3a4af71c",
       "provenance": {
-        "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "method": "Claude Code contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "common.deal.x": {
-      "text": "Раздать X",
+      "text": "Взять X",
       "status": "machine",
-      "sourceHash": "f87cebec72ed42e7e4923e3752d593e18d165f9cf6254c6d840b03daef1d9aba",
+      "sourceHash": "ed264a6549248fff5b25bddb6857e943016cce3ad1687e57b784fab91b165e3f",
       "provenance": {
-        "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "method": "Claude Code contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "common.deal.x.cards": {
-      "text": "Раздать X карт",
+      "text": "Взять X карт",
       "status": "machine",
-      "sourceHash": "81115de632de939f49d24b90ef3b105a5417bfa5fc9ffe1e4bf08ff325325adc",
+      "sourceHash": "989c0b34d96ce80ca818630706263de060ee9cca902e6d7d4b605926c163b79b",
       "provenance": {
-        "method": "Codex contextual machine draft; English context and CGS glossary",
-        "date": "2026-10-05"
+        "method": "Claude Code contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "common.deck": {
@@ -2847,6 +2847,33 @@
         "date": "2026-10-05"
       }
     },
+    "network.host.left": {
+      "text": "Игра завершена: хост вышел или соединение потеряно.",
+      "status": "machine",
+      "sourceHash": "c7ab33e432fefdba7c9288dd893a63fa434e653ab6f0189fce2f27c742cfe014",
+      "provenance": {
+        "method": "Claude Code contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "network.join.code.rejected": {
+      "text": "Игровой сервис отклонил этот ID комнаты. Попробуйте выбрать ведущего в списке интернет-игр или попросите его создать новую комнату. Номер обращения: {reference}",
+      "status": "machine",
+      "sourceHash": "4097e314208ad5a6e8faf5017495bc8437c1224dd911478e3ce66fddcca3064b",
+      "provenance": {
+        "method": "Codex contextual machine draft; English connection error context",
+        "date": "2026-10-18"
+      }
+    },
+    "network.join.failed": {
+      "text": "Не удалось присоединиться к игре. Убедитесь, что ведущий всё ещё в сети и пароль комнаты указан верно, затем повторите попытку. Номер обращения: {reference}",
+      "status": "machine",
+      "sourceHash": "52124dda1e4ab1a185ce2eae3db470e44ce0c5a9708ec35978539a271b92851d",
+      "provenance": {
+        "method": "Codex contextual machine draft; English connection error context",
+        "date": "2026-10-18"
+      }
+    },
     "network.password.invalid": {
       "text": "Пароль должен содержать от 1 до 64 символов. Чтобы играть без пароля, оставьте поле пустым. Исправьте пароль и повторите попытку.",
       "status": "machine",
@@ -2854,6 +2881,15 @@
       "provenance": {
         "method": "Codex contextual machine draft; password validation and optional empty input",
         "date": "2026-10-18"
+      }
+    },
+    "network.player.left": {
+      "text": "{name} покидает игру.",
+      "status": "machine",
+      "sourceHash": "6079107de8fcc8cac3f787ee6d5d2fba66ff2c51eb7ca742f617320b10f3ac16",
+      "provenance": {
+        "method": "Claude Code contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "network.room.id": {
@@ -3115,6 +3151,15 @@
       "provenance": {
         "method": "Codex contextual machine draft; local display size preference",
         "date": "2026-10-16"
+      }
+    },
+    "play.player.hand": {
+      "text": "{name}\nРука: {count}",
+      "status": "machine",
+      "sourceHash": "bd514623cc780def6665f76a4a530503b652da5b857ad071c8b11416881fc6b0",
+      "provenance": {
+        "method": "Claude Code contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "play.restart": {
@@ -3520,24 +3565,6 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
-      }
-    },
-    "network.join.code.rejected": {
-      "text": "Игровой сервис отклонил этот ID комнаты. Попробуйте выбрать ведущего в списке интернет-игр или попросите его создать новую комнату. Номер обращения: {reference}",
-      "status": "machine",
-      "sourceHash": "4097e314208ad5a6e8faf5017495bc8437c1224dd911478e3ce66fddcca3064b",
-      "provenance": {
-        "method": "Codex contextual machine draft; English connection error context",
-        "date": "2026-10-18"
-      }
-    },
-    "network.join.failed": {
-      "text": "Не удалось присоединиться к игре. Убедитесь, что ведущий всё ещё в сети и пароль комнаты указан верно, затем повторите попытку. Номер обращения: {reference}",
-      "status": "machine",
-      "sourceHash": "52124dda1e4ab1a185ce2eae3db470e44ce0c5a9708ec35978539a271b92851d",
-      "provenance": {
-        "method": "Codex contextual machine draft; English connection error context",
-        "date": "2026-10-18"
       }
     }
   }

@@ -98,6 +98,11 @@ namespace Cgs.Play
             set => PlayerPrefs.SetFloat(PlayerPrefsDefaultZoom, value);
         }
 
+        /// <summary>Whether the player has chosen a zoom; until then, tables open fully in view.</summary>
+        public static bool HasSavedZoom => PlayerPrefs.HasKey(PlayerPrefsDefaultZoom);
+
+        public static void ClearSavedZoom() => PlayerPrefs.DeleteKey(PlayerPrefsDefaultZoom);
+
         /// <summary>Whether starting the game with <paramref name="gameId"/> loads its start decks without asking.</summary>
         public static bool GetAlwaysLoadStartDecks(string gameId) =>
             !string.IsNullOrEmpty(gameId) && PlayerPrefs.GetInt(PlayerPrefsAlwaysLoadStartDecksPrefix + gameId) == 1;

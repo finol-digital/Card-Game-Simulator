@@ -19,16 +19,32 @@ namespace Cgs.Play.Multiplayer
     {
         public ushort Port;
         public string ServerName;
+        public string HostName;
+        public int PlayerCount;
+        public int MaxPlayers;
 
         public override string ToString()
         {
-            return $"{ServerName}";
+            return RoomLabel.Format(ServerName, HostName, PlayerCount, MaxPlayers);
         }
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref Port);
             serializer.SerializeValue(ref ServerName);
+
+            // Older versions send only the fields above, and ignore anything after them
+            if (serializer.IsReader)
+            {
+                var reader = serializer.GetFastBufferReader();
+                if (reader.Position >= reader.Length)
+                    return;
+            }
+
+            HostName ??= string.Empty;
+            serializer.SerializeValue(ref HostName);
+            serializer.SerializeValue(ref PlayerCount);
+            serializer.SerializeValue(ref MaxPlayers);
         }
     }
 
@@ -44,7 +60,11 @@ namespace Cgs.Play.Multiplayer
             response = new DiscoveryResponseData
             {
                 ServerName = CardGameManager.Current.Name,
-                Port = CgsNetManager.Instance.Transport.ConnectionData.Port
+                Port = CgsNetManager.Instance.Transport.ConnectionData.Port,
+                HostName = Scoreboard.SavedPlayerName,
+                PlayerCount = CgsNetManager.Instance.ConnectedClientsIds.Count,
+                // Only Internet rooms are limited, by their relay
+                MaxPlayers = RoomLabel.NoPlayerLimit
             };
             return true;
         }

@@ -280,25 +280,25 @@
       "smart": false
     },
     "common.deal": {
-      "text": "Deal",
+      "text": "Draw",
       "context": "Tooltip explaining a control at Hand Dealer Variant/Frame/Yes Button Variant in Assets/Prefabs/Menus/Hand Dealer Variant.prefab. Keep control labels concise.",
       "arguments": {},
       "smart": false
     },
     "common.deal.hand.of.x.cards": {
-      "text": "Deal hand of X cards?",
+      "text": "Draw a hand of X cards?",
       "context": "Interface label or button at Hand Dealer Variant/Frame/Prompt Label in Assets/Prefabs/Menus/Hand Dealer Variant.prefab. Keep control labels concise.",
       "arguments": {},
       "smart": false
     },
     "common.deal.x": {
-      "text": "Deal X",
+      "text": "Draw X",
       "context": "Interface label or button at PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button/Label in Assets/Scenes/PlayGame.unity. Keep control labels concise.",
       "arguments": {},
       "smart": false
     },
     "common.deal.x.cards": {
-      "text": "Deal X Cards",
+      "text": "Draw X Cards",
       "context": "Tooltip explaining a control at PlayGame Canvas/Card Drawer/DeckStack Controls/Deal Button in Assets/Scenes/PlayGame.unity. Keep control labels concise.",
       "arguments": {},
       "smart": false
@@ -1994,11 +1994,41 @@
       "arguments": {},
       "smart": false
     },
+    "network.host.left": {
+      "text": "The game has ended because the host left or the connection was lost.",
+      "context": "Message shown to a player who joined someone else's multiplayer game, after the hosting player leaves or the connection drops. Closing it returns to the main menu.",
+      "arguments": {},
+      "smart": false
+    },
+    "network.join.code.rejected": {
+      "text": "The game service rejected this Room Id. Try selecting the host from the Internet game list, or ask the host to create a new room. Reference: {reference}",
+      "context": "Connection failure message. Reference identifies the local diagnostic attempt; preserve it unchanged. Internet refers to the multiplayer connection source.",
+      "arguments": {
+        "reference": "Diagnostic attempt identifier, unchanged."
+      },
+      "smart": true
+    },
+    "network.join.failed": {
+      "text": "Unable to join the game. Check that the host is still online and the room password is correct, then try again. Reference: {reference}",
+      "context": "Connection failure message. Reference identifies the local diagnostic attempt; preserve it unchanged. Internet refers to the multiplayer connection source.",
+      "arguments": {
+        "reference": "Diagnostic attempt identifier, unchanged."
+      },
+      "smart": true
+    },
     "network.password.invalid": {
       "text": "Password must contain 1–64 characters, or be empty for no password. Please correct it and try again.",
       "context": "Invalid Internet room password. Hosting/joining is blocked, the typed password is retained. Empty means no password.",
       "arguments": {},
       "smart": false
+    },
+    "network.player.left": {
+      "text": "{name} left the game.",
+      "context": "Short notice at the top of the table when another player leaves the multiplayer game.",
+      "arguments": {
+        "name": "The departed player's chosen name, unchanged."
+      },
+      "smart": true
     },
     "network.room.id": {
       "text": "Room Id:",
@@ -2192,6 +2222,15 @@
       "context": "Local dice and counter display size preference. Auto uses larger visuals on mobile; other options override the default. Does not change shared tabletop geometry.",
       "arguments": {},
       "smart": false
+    },
+    "play.player.hand": {
+      "text": "{name}\nHand: {count}",
+      "context": "Small two-line nameplate at the edge of the table for each player: their name, then how many cards are in their hand. Keep the second line short.",
+      "arguments": {
+        "name": "The player's chosen name, unchanged.",
+        "count": "Non-negative integer number of cards in the player's hand."
+      },
+      "smart": true
     },
     "play.restart": {
       "text": "Restart?",
@@ -2474,22 +2513,6 @@
       "context": "CGS runtime welcome.mobile presentation; keep supplied names and model data unchanged.",
       "arguments": {},
       "smart": false
-    },
-    "network.join.code.rejected": {
-      "text": "The game service rejected this Room Id. Try selecting the host from the Internet game list, or ask the host to create a new room. Reference: {reference}",
-      "context": "Connection failure message. Reference identifies the local diagnostic attempt; preserve it unchanged. Internet refers to the multiplayer connection source.",
-      "arguments": {
-        "reference": "Diagnostic attempt identifier, unchanged."
-      },
-      "smart": true
-    },
-    "network.join.failed": {
-      "text": "Unable to join the game. Check that the host is still online and the room password is correct, then try again. Reference: {reference}",
-      "context": "Connection failure message. Reference identifies the local diagnostic attempt; preserve it unchanged. Internet refers to the multiplayer connection source.",
-      "arguments": {
-        "reference": "Diagnostic attempt identifier, unchanged."
-      },
-      "smart": true
     }
   }
 }
