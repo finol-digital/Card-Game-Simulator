@@ -7,7 +7,7 @@ Lets players continue a saved game, from a prompt when they start single-player 
 ## ADDED Requirements
 
 ### Requirement: Single-player offers the last session
-When a player starts single-player and the selected game has a loadable session, CGS SHALL ask whether to load the last one before offering start decks, with the answers No, Yes and Always. The prompt SHALL say when the session was last saved.
+When a player starts single-player, the selected game has a loadable session, and the Load Last Session setting is Ask, which is the default, CGS SHALL ask whether to load the last one before offering start decks, with the answers No, Yes and Always. The prompt SHALL say when the session was last saved.
 
 #### Scenario: Player accepts
 - **WHEN** the player answers Yes
@@ -41,14 +41,18 @@ Answering Always SHALL load the session and make later single-player starts of t
 - **THEN** a new game starts and becomes the last session
 
 ### Requirement: The choice can be changed in play settings
-The play settings menu SHALL show an Always Load Last Session setting with the choice for the game being played, and changing it SHALL take effect at the next single-player start.
+The play settings menu SHALL show a Load Last Session dropdown with the options Always, Ask and Never and the choice for the game being played, and changing it SHALL take effect at the next single-player start. With Never, CGS SHALL start a new game without asking, and SHALL still save it.
 
-#### Scenario: Turned off
-- **WHEN** the player turns the setting off and starts single-player again with that game
+#### Scenario: Changed to Never
+- **WHEN** the player chooses Never and starts single-player again with that game
+- **THEN** a new game starts without the session prompt, and its table is saved for the Lobby menu to load
+
+#### Scenario: Changed to Ask
+- **WHEN** the player chooses Ask and starts single-player again with that game
 - **THEN** CGS asks whether to load the last session
 
-#### Scenario: Turned on before ever being asked
-- **WHEN** the player turns the setting on during their first game and later starts single-player with that game
+#### Scenario: Changed to Always before ever being asked
+- **WHEN** the player chooses Always in the settings during their first game and later starts single-player with that game
 - **THEN** the last session loads without a prompt
 
 ### Requirement: The Lobby menu can host a saved session

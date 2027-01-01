@@ -7931,21 +7931,59 @@
     },
     {
       "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
-      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle",
-      "type": "Cgs.UI.ToolTip",
-      "property": "tooltip",
-      "text": "Load this game's last session without asking when you start in single-player.",
-      "id": "GlobalObjectId_V1-1-ddf938ce2c5b322429c63267cd84d076-1203165097013859428-0",
-      "key": "help.always.load.last.session"
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/LoadLastSession Dropdown/Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Load Last Session",
+      "key": "play.load.last.session"
     },
     {
       "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
-      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle/Label",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/LoadLastSession Dropdown/Dropdown",
+      "type": "UnityEngine.UI.Dropdown",
+      "property": "options.0",
+      "text": "Always",
+      "key": "play.load.last.session.always"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/LoadLastSession Dropdown/Dropdown",
+      "type": "UnityEngine.UI.Dropdown",
+      "property": "options.1",
+      "text": "Ask",
+      "key": "play.load.last.session.ask"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/LoadLastSession Dropdown/Dropdown",
+      "type": "UnityEngine.UI.Dropdown",
+      "property": "options.2",
+      "text": "Never",
+      "key": "play.load.last.session.never"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/LoadLastSession Dropdown/Dropdown",
+      "type": "Cgs.UI.ToolTip",
+      "property": "tooltip",
+      "text": "When you start this game in single-player, load its last session, ask first, or start a new game.",
+      "key": "help.load.last.session"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/LoadLastSession Dropdown/Dropdown/Label",
       "type": "UnityEngine.UI.Text",
       "property": "text",
-      "text": "Always Load Last Session",
-      "id": "GlobalObjectId_V1-1-ddf938ce2c5b322429c63267cd84d076-5074815297190412879-0",
-      "key": "common.always.load.last.session"
+      "text": "Ask",
+      "exclusion": "Dropdown-owned caption/item label. LocalizedDropdown supplies options."
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/LoadLastSession Dropdown/Dropdown/Template/Viewport/Content/Item/Item Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Option A",
+      "exclusion": "Dropdown-owned caption/item label. LocalizedDropdown supplies options."
     },
     {
       "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",

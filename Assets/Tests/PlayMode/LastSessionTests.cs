@@ -67,7 +67,7 @@ namespace Tests.PlayMode
             yield return WaitUntil(() => CgsNetManager.Instance.IsHost, "The loaded table is hosted");
             Assert.IsFalse(Messenger.IsShowing, "Nothing else is asked");
             AssertLoaded();
-            Assert.IsFalse(PlaySettings.GetAlwaysLoadLastSession(CardGameManager.Current.Id));
+            Assert.AreEqual(LastSessionLoading.Ask, PlaySettings.GetLoadLastSession(CardGameManager.Current.Id));
         }
 
         [UnityTest]
@@ -90,18 +90,16 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AlwaysLoadsNowAndNextTimeUntilItIsTurnedOffInTheSettings()
+        public IEnumerator AlwaysLoadsNowAndNextTimeUntilItIsChangedInTheSettings()
         {
             yield return OpenWithSessions();
             yield return WaitUntil(() => IsAsking, "The last session is offered");
             Messenger.ChooseAlways();
             Assert.IsTrue(IsLoaded);
-            Assert.IsTrue(PlaySettings.GetAlwaysLoadLastSession(CardGameManager.Current.Id));
-            Assert.IsFalse(PlaySettings.GetAlwaysLoadLastSession("another"), "Other games still ask");
+            Assert.AreEqual(LastSessionLoading.Always, PlaySettings.GetLoadLastSession(CardGameManager.Current.Id));
+            Assert.AreEqual(LastSessionLoading.Ask, PlaySettings.GetLoadLastSession("another"), "Other games still ask");
 
-            CgsNetManager.Instance.Stop();
-            yield return null;
-            yield return SceneManager.LoadSceneAsync(Tags.PlayModeSceneIndex);
+            yield return StartAgain();
             var wasAsked = false;
             yield return WaitUntil(() =>
             {
@@ -110,21 +108,52 @@ namespace Tests.PlayMode
             }, "It is loaded again");
             Assert.IsFalse(wasAsked);
 
-            Table.ShowPlaySettingsMenu();
-            yield return null;
-            var menu = Object.FindObjectsByType<PlaySettingsMenu>().Single();
-            var toggle = (Toggle)typeof(PlaySettingsMenu).GetField("alwaysLoadLastSessionToggle",
-                BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu);
-            Assert.IsTrue(toggle.gameObject.activeInHierarchy);
-            Assert.IsTrue(toggle.isOn);
-            toggle.isOn = false;
-            Assert.IsFalse(PlaySettings.GetAlwaysLoadLastSession(CardGameManager.Current.Id));
-            menu.Hide();
+            yield return ChangeSetting(LastSessionLoading.Always, LastSessionLoading.Ask);
+            yield return StartAgain();
+            yield return WaitUntil(() => IsAsking, "It asks again");
+        }
 
+        [UnityTest]
+        public IEnumerator NeverStartsANewGameWithoutAskingAndStillSaves()
+        {
+            yield return OpenWithSessions();
+            yield return WaitUntil(() => IsAsking, "The last session is offered");
+            Messenger.ChooseYes();
+            yield return ChangeSetting(LastSessionLoading.Ask, LastSessionLoading.Never);
+            yield return StartAgain();
+            var wasAsked = false;
+            yield return WaitUntil(() =>
+            {
+                wasAsked |= IsAsking;
+                AnswerStartPrompts();
+                return Table != null && Table.Drawer.HasCards;
+            }, "The start decks are loaded");
+            Assert.IsFalse(wasAsked);
+            Assert.AreNotEqual("last", Table.Recorder.SessionId);
+            Table.Recorder.Flush();
+            Assert.AreEqual(3, Saved.Count, "The new table is saved, so the Lobby can load it");
+        }
+
+        private static IEnumerator StartAgain()
+        {
             CgsNetManager.Instance.Stop();
             yield return null;
             yield return SceneManager.LoadSceneAsync(Tags.PlayModeSceneIndex);
-            yield return WaitUntil(() => IsAsking, "It asks again");
+        }
+
+        private static IEnumerator ChangeSetting(LastSessionLoading before, LastSessionLoading after)
+        {
+            Table.ShowPlaySettingsMenu();
+            yield return null;
+            var menu = Object.FindObjectsByType<PlaySettingsMenu>().Single();
+            var dropdown = (Dropdown)typeof(PlaySettingsMenu).GetField("loadLastSessionDropdown",
+                BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu);
+            Assert.IsTrue(dropdown.gameObject.activeInHierarchy);
+            Assert.AreEqual(Enum.GetNames(typeof(LastSessionLoading)).Length, dropdown.options.Count);
+            Assert.AreEqual((int)before, dropdown.value);
+            dropdown.value = (int)after;
+            Assert.AreEqual(after, PlaySettings.GetLoadLastSession(CardGameManager.Current.Id));
+            menu.Hide();
         }
 
         [UnityTest]

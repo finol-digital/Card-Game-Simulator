@@ -65,7 +65,7 @@ You have now loaded a deck, drawn a hand, and played a card. To play a full game
 
 CGS saves your table on your device as you play, including the cards, hands, and points. You do not need to save it yourself.
 
-- **Single-player:** when you start a game that has a saved table, CGS asks whether to load the last session. Choose the green checkmark to continue, or the red cancel button to start a new table. Choose **Always** to continue without being asked. To be asked again, open the play settings during a game and turn off **Always Load Last Session**.
+- **Single-player:** when you start a game that has a saved table, CGS asks whether to load the last session. Choose the green checkmark to continue, or the red cancel button to start a new table. Choose **Always** to continue without being asked. To change this for a game, open the play settings while playing it and set **Load Last Session** to **Always**, **Ask** or **Never**. With **Never**, the game always starts with a new table, and your tables are still saved.
 - **Multiplayer:** only the host saves the table. To continue it, the host opens **Multi-player** and chooses **Load Session**, then picks the table by its date and players. Each player who rejoins from the same device gets their hand, points, and pieces back. If CGS does not recognize a player, it asks the host whose place they should take.
 
 CGS keeps the 10 most recent tables for each game. Deleting a game also deletes its saved tables.

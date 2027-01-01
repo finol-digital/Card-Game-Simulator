@@ -25,7 +25,7 @@ namespace Tests.PlayMode
 
         private static string AsidePath => UnityCardGame.SessionsRootPath + "-set-aside-by-tests";
 
-        private bool _wasAlwaysLoading;
+        private LastSessionLoading _previousLoading;
         private bool _isSetAside;
 
         protected static PlayController Table => PlayController.Instance;
@@ -49,8 +49,8 @@ namespace Tests.PlayMode
             }
 
             _isSetAside = true;
-            _wasAlwaysLoading = PlaySettings.GetAlwaysLoadLastSession(Tags.StandardPlayingCardsDirectoryName);
-            PlaySettings.SetAlwaysLoadLastSession(Tags.StandardPlayingCardsDirectoryName, false);
+            _previousLoading = PlaySettings.GetLoadLastSession(Tags.StandardPlayingCardsDirectoryName);
+            PlaySettings.SetLoadLastSession(Tags.StandardPlayingCardsDirectoryName, LastSessionLoading.Ask);
             GameSessionRecorder.IsDisabled = false;
         }
 
@@ -63,7 +63,7 @@ namespace Tests.PlayMode
             if (PlayController.Instance != null)
                 PlayController.Instance.Recorder.Close();
             GameSessionRecorder.IsDisabled = true;
-            PlaySettings.SetAlwaysLoadLastSession(Tags.StandardPlayingCardsDirectoryName, _wasAlwaysLoading);
+            PlaySettings.SetLoadLastSession(Tags.StandardPlayingCardsDirectoryName, _previousLoading);
             DeleteSaved();
             if (Directory.Exists(AsidePath))
                 Directory.Move(AsidePath, UnityCardGame.SessionsRootPath);

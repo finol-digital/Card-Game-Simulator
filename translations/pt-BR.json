@@ -137,15 +137,6 @@
         "date": "2026-11-26"
       }
     },
-    "common.always.load.last.session": {
-      "text": "Sempre carregar a última sessão",
-      "status": "machine",
-      "sourceHash": "cf0da7944d9b9b00cd483fdbadda733d098c0d68f751f1248c0a64684f73d5b6",
-      "provenance": {
-        "method": "Claude contextual machine draft; English context and CGS glossary",
-        "date": "2026-12-31"
-      }
-    },
     "common.always.load.start.decks": {
       "text": "Sempre carregar os baralhos iniciais",
       "status": "machine",
@@ -2486,15 +2477,6 @@
         "date": "2026-11-26"
       }
     },
-    "help.always.load.last.session": {
-      "text": "Carregar a última sessão deste jogo ao começar no modo um jogador, sem perguntar.",
-      "status": "machine",
-      "sourceHash": "8e1d357ef8945a1337b9f07168ef2f890d0d26c9aad6cc966d6d7f97f1cb3971",
-      "provenance": {
-        "method": "Claude contextual machine draft; English context and CGS glossary",
-        "date": "2026-12-31"
-      }
-    },
     "help.always.load.start.decks": {
       "text": "Carregar os baralhos iniciais deste jogo ao começar, sem perguntar.",
       "status": "machine",
@@ -2628,6 +2610,15 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "help.load.last.session": {
+      "text": "Ao começar este jogo no modo um jogador, carregar a última sessão, perguntar antes ou começar um novo jogo.",
+      "status": "machine",
+      "sourceHash": "c88b6f91701935f7bed3117ce3140931cd9197b45e6923144ef8085717e466a4",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
       }
     },
     "help.mobile": {
@@ -3151,6 +3142,42 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "play.load.last.session": {
+      "text": "Carregar a última sessão",
+      "status": "machine",
+      "sourceHash": "69823a1e3625d633f7279fac5cc2b3ff14260a54e8543ed87b96791db02d6f78",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
+    "play.load.last.session.always": {
+      "text": "Sempre",
+      "status": "machine",
+      "sourceHash": "ef301baa8a1ddf2cef25e78cc19bc39deaadbbf4f28d71748d5b43ef3a3fa60a",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
+    "play.load.last.session.ask": {
+      "text": "Perguntar",
+      "status": "machine",
+      "sourceHash": "5cc9f8b15eb6c2f31036191c1f4b1afd09f61ee9298dbb4a8887059410657100",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
+    "play.load.last.session.never": {
+      "text": "Nunca",
+      "status": "machine",
+      "sourceHash": "7ef999ed61ba4da13367fa79c721bc8ddff4c79db8c9323146744b7e825fb3e1",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
       }
     },
     "play.no.autoupdate": {

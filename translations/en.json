@@ -103,12 +103,6 @@
       "arguments": {},
       "smart": false
     },
-    "common.always.load.last.session": {
-      "text": "Always Load Last Session",
-      "context": "Interface label at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle/Label in Assets/Prefabs/Menus/Play Settings Menu.prefab. A session is the saved table of a game in progress. When on, starting single-player continues the last one without asking. Keep control labels concise.",
-      "arguments": {},
-      "smart": false
-    },
     "common.always.load.start.decks": {
       "text": "Always Load Start Decks",
       "context": "Interface label at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadStartDecks Toggle/Label in Assets/Prefabs/Menus/Play Settings Menu.prefab. When on, starting the current game loads its start decks without asking. Keep control labels concise.",
@@ -1739,12 +1733,6 @@
       "arguments": {},
       "smart": false
     },
-    "help.always.load.last.session": {
-      "text": "Load this game's last session without asking when you start in single-player.",
-      "context": "Tooltip explaining a control at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle in Assets/Prefabs/Menus/Play Settings Menu.prefab. The setting applies only to the game being played.",
-      "arguments": {},
-      "smart": false
-    },
     "help.always.load.start.decks": {
       "text": "Load this game's start decks without asking when it starts.",
       "context": "Tooltip explaining a control at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadStartDecks Toggle in Assets/Prefabs/Menus/Play Settings Menu.prefab. The setting applies only to the game being played. Keep control labels concise.",
@@ -1840,6 +1828,12 @@
     "help.hide.reprints": {
       "text": "When searching/filtering cards, only show the first card with a given name and hide duplicates.",
       "context": "Tooltip explaining a control at Settings Canvas/Settings ScrollView/Viewport/Content/HideReprints Toggle in Assets/Scenes/Settings.unity. Keep control labels concise.",
+      "arguments": {},
+      "smart": false
+    },
+    "help.load.last.session": {
+      "text": "When you start this game in single-player, load its last session, ask first, or start a new game.",
+      "context": "Tooltip of the Load Last Session dropdown in the play settings, which describes its choices Always, Ask and Never in that order. The setting applies only to the game being played.",
       "arguments": {},
       "smart": false
     },
@@ -2225,6 +2219,30 @@
         "names": "Supplied game/user value, unchanged."
       },
       "smart": true
+    },
+    "play.load.last.session": {
+      "text": "Load Last Session",
+      "context": "Label of a dropdown in the play settings with the choices Always, Ask and Never. A session is the saved table of a game in progress. Keep control labels concise.",
+      "arguments": {},
+      "smart": false
+    },
+    "play.load.last.session.always": {
+      "text": "Always",
+      "context": "Choice in the Load Last Session dropdown of the play settings. A session is the saved table of a game in progress. Starting single-player then continues the last one without asking. Keep it to a word or two.",
+      "arguments": {},
+      "smart": false
+    },
+    "play.load.last.session.ask": {
+      "text": "Ask",
+      "context": "Choice in the Load Last Session dropdown of the play settings. A session is the saved table of a game in progress. Starting single-player then asks whether to continue the last one. Keep it to a word or two.",
+      "arguments": {},
+      "smart": false
+    },
+    "play.load.last.session.never": {
+      "text": "Never",
+      "context": "Choice in the Load Last Session dropdown of the play settings. A session is the saved table of a game in progress. Starting single-player then starts a new game without asking. Keep it to a word or two.",
+      "arguments": {},
+      "smart": false
     },
     "play.no.autoupdate": {
       "text": "This game has not configured a valid autoupdate url!",

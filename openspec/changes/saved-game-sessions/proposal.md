@@ -9,7 +9,7 @@ CGS keeps a game only in memory. Closing the app, a crash, a phone ending a back
 - The current session is always saved automatically while playing, in single-player and when hosting multiplayer. There is no save button.
 - Single-player and multiplayer sessions use one format, so a session saved in either mode can be continued in the other.
 - Starting single-player offers to load the last session of the selected game, with **No**, **Yes** and **Always**. No starts a new game as today.
-- A new **Always Load Last Session** setting in the play settings menu shows and changes that choice for the game being played.
+- A new **Load Last Session** setting in the play settings menu, with **Always**, **Ask** and **Never**, shows and changes that choice for the game being played. It is **Ask** by default, and **Never** starts a new game without asking.
 - The Lobby menu gets **Load Session**, which lists the saved sessions of the selected game and hosts the chosen one over LAN or Internet.
 - A player who rejoins gets back their seat, name, points, hands and pieces. The host can also give an absent player's seat to someone else who joins.
 - Recent sessions are kept for each game, so declining the prompt or restarting does not lose the earlier table. Older ones are removed automatically.

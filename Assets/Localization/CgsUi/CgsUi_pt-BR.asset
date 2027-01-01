@@ -2074,11 +2074,11 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309421012648379
       - rid: 5784078394072498291
-  - m_Id: 31543734435831808
-    m_Localized: "Sempre carregar a \xFAltima sess\xE3o"
+  - m_Id: 31828549148073984
+    m_Localized: "Carregar a \xFAltima sess\xE3o"
     m_Metadata:
       m_Items:
-      - rid: 8382933960306458803
+      - rid: 8382933960306459168
   - m_Id: 31543734536495104
     m_Localized: "Carregar sess\xE3o"
     m_Metadata:
@@ -2089,11 +2089,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8382933960306458805
-  - m_Id: 31543734578438144
-    m_Localized: "Carregar a \xFAltima sess\xE3o deste jogo ao come\xE7ar no modo um jogador, sem perguntar."
+  - m_Id: 31828549122908160
+    m_Localized: "Ao come\xE7ar este jogo no modo um jogador, carregar a \xFAltima sess\xE3o, perguntar antes ou come\xE7ar um novo jogo."
     m_Metadata:
       m_Items:
-      - rid: 8382933960306458806
+      - rid: 8382933960306459169
   - m_Id: 31543734595215360
     m_Localized: "{player} continua no lugar de {seat}, que n\xE3o est\xE1 aqui?"
     m_Metadata:
@@ -2134,6 +2134,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8382933960306459012
+  - m_Id: 31828549148073985
+    m_Localized: Sempre
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459170
+  - m_Id: 31828549148073986
+    m_Localized: Perguntar
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459171
+  - m_Id: 31828549148073987
+    m_Localized: Nunca
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459172
   references:
     version: 2
     RefIds:
@@ -3788,10 +3803,6 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"N\xE3o foi poss\xEDvel entrar na partida. Verifique se o anfitri\xE3o ainda est\xE1 online e se a senha da sala est\xE1 correta. Depois, tente novamente. Refer\xEAncia: {reference}\",\"status\":\"machine\",\"sourceHash\":\"52124dda1e4ab1a185ce2eae3db470e44ce0c5a9708ec35978539a271b92851d\",\"provenance\":{\"method\":\"Codex contextual machine draft; English connection error context\",\"date\":\"2026-10-18\"}}"
-    - rid: 8382933960306458803
-      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
-      data:
-        m_CommentText: "{\"text\":\"Sempre carregar a \xFAltima sess\xE3o\",\"status\":\"machine\",\"sourceHash\":\"cf0da7944d9b9b00cd483fdbadda733d098c0d68f751f1248c0a64684f73d5b6\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 8382933960306458804
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3800,10 +3811,6 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"Nenhuma sess\xE3o salva\",\"status\":\"machine\",\"sourceHash\":\"2ac51b8caf374378454d7727825b87bebbb3f9ef2faa0aa6e155806e3bde698c\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
-    - rid: 8382933960306458806
-      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
-      data:
-        m_CommentText: "{\"text\":\"Carregar a \xFAltima sess\xE3o deste jogo ao come\xE7ar no modo um jogador, sem perguntar.\",\"status\":\"machine\",\"sourceHash\":\"8e1d357ef8945a1337b9f07168ef2f890d0d26c9aad6cc966d6d7f97f1cb3971\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 8382933960306458807
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3832,3 +3839,23 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"Nome:","status":"machine","sourceHash":"a21eabfa54fc161ebd816c29ad89882d1a39bf547fe5df08af43813a97e8842d","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306459168
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Carregar a \xFAltima sess\xE3o\",\"status\":\"machine\",\"sourceHash\":\"69823a1e3625d633f7279fac5cc2b3ff14260a54e8543ed87b96791db02d6f78\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2027-01-01\"}}"
+    - rid: 8382933960306459169
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Ao come\xE7ar este jogo no modo um jogador, carregar a \xFAltima sess\xE3o, perguntar antes ou come\xE7ar um novo jogo.\",\"status\":\"machine\",\"sourceHash\":\"c88b6f91701935f7bed3117ce3140931cd9197b45e6923144ef8085717e466a4\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2027-01-01\"}}"
+    - rid: 8382933960306459170
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Sempre","status":"machine","sourceHash":"ef301baa8a1ddf2cef25e78cc19bc39deaadbbf4f28d71748d5b43ef3a3fa60a","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459171
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Perguntar","status":"machine","sourceHash":"5cc9f8b15eb6c2f31036191c1f4b1afd09f61ee9298dbb4a8887059410657100","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459172
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Nunca","status":"machine","sourceHash":"7ef999ed61ba4da13367fa79c721bc8ddff4c79db8c9323146744b7e825fb3e1","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'

@@ -130,7 +130,7 @@ Ownership: restored pieces are host-owned with their saved `ownerSeat` remembere
 
 `PlayController.StartLobby` gains a step before `StartDecks`: if the game has a last session, load it (Always) or ask. `_isStartingDecks` is generalized to cover this, since hosting waits on it. The list of files is read on a worker thread while the Play scene loads, so games without sessions are not delayed.
 
-`PlaySettings.Get/SetAlwaysLoadLastSession(gameId)` uses the key `AlwaysLoadLastSession:<game id>`. The toggle is always shown in play settings, since every game can have sessions. The choice applies only to single-player, as the maintainer confirmed: the Lobby never loads a session that the host did not pick.
+`PlaySettings.Get/SetLoadLastSession(gameId)` uses the key `LoadLastSession:<game id>` for a `LastSessionLoading` of Always, Ask (the default) or Never. The dropdown is always shown in play settings, since every game can have sessions. Never starts a new game without even reading the sessions, but tables are still saved, so the Lobby can load them. The prompt itself only offers No, Yes and Always. The choice applies only to single-player, as the maintainer confirmed: the Lobby never loads a session that the host did not pick.
 
 The startup benchmark and demo director set an explicit "start new" flag, and do not record sessions.
 

@@ -2088,11 +2088,11 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277086
       - rid: 5784078394072498267
-  - m_Id: 31543734435831808
-    m_Localized: Letzte Sitzung immer laden
+  - m_Id: 31828549148073984
+    m_Localized: Letzte Sitzung laden
     m_Metadata:
       m_Items:
-      - rid: 8382933960306458713
+      - rid: 8382933960306459123
   - m_Id: 31543734536495104
     m_Localized: Sitzung laden
     m_Metadata:
@@ -2103,11 +2103,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8382933960306458715
-  - m_Id: 31543734578438144
-    m_Localized: Die letzte Sitzung dieses Spiels beim Start im Einzelspieler ohne Nachfrage laden.
+  - m_Id: 31828549122908160
+    m_Localized: Beim Start dieses Spiels im Einzelspieler die letzte Sitzung laden, vorher fragen oder ein neues Spiel beginnen.
     m_Metadata:
       m_Items:
-      - rid: 8382933960306458716
+      - rid: 8382933960306459124
   - m_Id: 31543734595215360
     m_Localized: "Spielt {player} f\xFCr {seat} weiter? {seat} ist nicht da."
     m_Metadata:
@@ -2148,6 +2148,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8382933960306459003
+  - m_Id: 31828549148073985
+    m_Localized: Immer
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459125
+  - m_Id: 31828549148073986
+    m_Localized: Fragen
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459126
+  - m_Id: 31828549148073987
+    m_Localized: Nie
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459127
   references:
     version: 2
     RefIds:
@@ -3802,10 +3817,6 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"Beitritt zum Spiel nicht m\xF6glich. Pr\xFCfe, ob der Gastgeber noch online und das Raumpasswort korrekt ist, und versuche es erneut. Referenz: {reference}\",\"status\":\"machine\",\"sourceHash\":\"52124dda1e4ab1a185ce2eae3db470e44ce0c5a9708ec35978539a271b92851d\",\"provenance\":{\"method\":\"Codex contextual machine draft; English connection error context\",\"date\":\"2026-10-18\"}}"
-    - rid: 8382933960306458713
-      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
-      data:
-        m_CommentText: '{"text":"Letzte Sitzung immer laden","status":"machine","sourceHash":"cf0da7944d9b9b00cd483fdbadda733d098c0d68f751f1248c0a64684f73d5b6","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 8382933960306458714
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3814,10 +3825,6 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"Keine gespeicherten Sitzungen","status":"machine","sourceHash":"2ac51b8caf374378454d7727825b87bebbb3f9ef2faa0aa6e155806e3bde698c","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
-    - rid: 8382933960306458716
-      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
-      data:
-        m_CommentText: '{"text":"Die letzte Sitzung dieses Spiels beim Start im Einzelspieler ohne Nachfrage laden.","status":"machine","sourceHash":"8e1d357ef8945a1337b9f07168ef2f890d0d26c9aad6cc966d6d7f97f1cb3971","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 8382933960306458717
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3846,3 +3853,23 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"Name:","status":"machine","sourceHash":"a21eabfa54fc161ebd816c29ad89882d1a39bf547fe5df08af43813a97e8842d","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306459123
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Letzte Sitzung laden","status":"machine","sourceHash":"69823a1e3625d633f7279fac5cc2b3ff14260a54e8543ed87b96791db02d6f78","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459124
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Beim Start dieses Spiels im Einzelspieler die letzte Sitzung laden, vorher fragen oder ein neues Spiel beginnen.","status":"machine","sourceHash":"c88b6f91701935f7bed3117ce3140931cd9197b45e6923144ef8085717e466a4","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459125
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Immer","status":"machine","sourceHash":"ef301baa8a1ddf2cef25e78cc19bc39deaadbbf4f28d71748d5b43ef3a3fa60a","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459126
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Fragen","status":"machine","sourceHash":"5cc9f8b15eb6c2f31036191c1f4b1afd09f61ee9298dbb4a8887059410657100","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459127
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Nie","status":"machine","sourceHash":"7ef999ed61ba4da13367fa79c721bc8ddff4c79db8c9323146744b7e825fb3e1","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'

@@ -31,8 +31,8 @@
 
 ## 4. Single-player
 
-- [x] 4.1 Add the per-game Always Load Last Session choice and ask before start decks; verify with tests for Yes, No, Always, dismissal, no session, and hosting waiting for the answer
-- [x] 4.2 Add the toggle to the play settings menu and prefab; verify with tests that it shows, changes and applies per game
+- [x] 4.1 Add the per-game Load Last Session choice and ask before start decks; verify with tests for Yes, No, Always, Never, dismissal, no session, and hosting waiting for the answer
+- [x] 4.2 Add the Always, Ask and Never dropdown to the play settings menu and prefab; verify with tests that it shows, changes and applies per game
 - [x] 4.3 Make the startup benchmark and demo recording always start a new game and save nothing; verify with their existing tests and a session present
 - [x] 4.4 Add the prompt, setting and error messages to every shipped language and the inventory; verify with `python tools/localization/validate.py` and the localization tests
 - [x] 4.5 Explain the setting in its tooltip, since the in-app play help only lists controls, and update the `docs/how-to-play` text for single-player per `developer-docs/player-documentation.md`; verify with `npm --prefix edge-worker test`

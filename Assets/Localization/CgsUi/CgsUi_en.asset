@@ -2134,11 +2134,11 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277315
       - rid: 5784078394072498270
-  - m_Id: 31543734435831808
-    m_Localized: Always Load Last Session
+  - m_Id: 31828549148073984
+    m_Localized: Load Last Session
     m_Metadata:
       m_Items:
-      - rid: 8382933960306458723
+      - rid: 8382933960306459128
   - m_Id: 31543734536495104
     m_Localized: Load Session
     m_Metadata:
@@ -2149,11 +2149,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8382933960306458725
-  - m_Id: 31543734578438144
-    m_Localized: Load this game's last session without asking when you start in single-player.
+  - m_Id: 31828549122908160
+    m_Localized: When you start this game in single-player, load its last session, ask first, or start a new game.
     m_Metadata:
       m_Items:
-      - rid: 8382933960306458726
+      - rid: 8382933960306459129
   - m_Id: 31543734595215360
     m_Localized: Does {player} continue for {seat}, who is not here?
     m_Metadata:
@@ -2194,6 +2194,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8382933960306459004
+  - m_Id: 31828549148073985
+    m_Localized: Always
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459130
+  - m_Id: 31828549148073986
+    m_Localized: Ask
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459131
+  - m_Id: 31828549148073987
+    m_Localized: Never
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459132
   references:
     version: 2
     RefIds:
@@ -3848,10 +3863,6 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"Unable to join the game. Check that the host is still online and the room password is correct, then try again. Reference: {reference}","context":"Connection failure message. Reference identifies the local diagnostic attempt; preserve it unchanged. Internet refers to the multiplayer connection source.","arguments":{"reference":"Diagnostic attempt identifier, unchanged."},"smart":true}'
-    - rid: 8382933960306458723
-      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
-      data:
-        m_CommentText: '{"text":"Always Load Last Session","context":"Interface label at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle/Label in Assets/Prefabs/Menus/Play Settings Menu.prefab. A session is the saved table of a game in progress. When on, starting single-player continues the last one without asking. Keep control labels concise.","arguments":{},"smart":false}'
     - rid: 8382933960306458724
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3860,10 +3871,6 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"No Sessions Saved","context":"Shown in Assets/Prefabs/Menus/Session Load Menu.prefab when the list of saved sessions is empty.","arguments":{},"smart":false}'
-    - rid: 8382933960306458726
-      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
-      data:
-        m_CommentText: '{"text":"Load this game''s last session without asking when you start in single-player.","context":"Tooltip explaining a control at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle in Assets/Prefabs/Menus/Play Settings Menu.prefab. The setting applies only to the game being played.","arguments":{},"smart":false}'
     - rid: 8382933960306458727
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3892,3 +3899,23 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"Name:","context":"Label beside the input for the player''s own name in the multiplayer lobby, above Room Id: and Password:. Keep the trailing colon to match those labels.","arguments":{},"smart":false}'
+    - rid: 8382933960306459128
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Load Last Session","context":"Label of a dropdown in the play settings with the choices Always, Ask and Never. A session is the saved table of a game in progress. Keep control labels concise.","arguments":{},"smart":false}'
+    - rid: 8382933960306459129
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"When you start this game in single-player, load its last session, ask first, or start a new game.","context":"Tooltip of the Load Last Session dropdown in the play settings, which describes its choices Always, Ask and Never in that order. The setting applies only to the game being played.","arguments":{},"smart":false}'
+    - rid: 8382933960306459130
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Always","context":"Choice in the Load Last Session dropdown of the play settings. A session is the saved table of a game in progress. Starting single-player then continues the last one without asking. Keep it to a word or two.","arguments":{},"smart":false}'
+    - rid: 8382933960306459131
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Ask","context":"Choice in the Load Last Session dropdown of the play settings. A session is the saved table of a game in progress. Starting single-player then asks whether to continue the last one. Keep it to a word or two.","arguments":{},"smart":false}'
+    - rid: 8382933960306459132
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Never","context":"Choice in the Load Last Session dropdown of the play settings. A session is the saved table of a game in progress. Starting single-player then starts a new game without asking. Keep it to a word or two.","arguments":{},"smart":false}'

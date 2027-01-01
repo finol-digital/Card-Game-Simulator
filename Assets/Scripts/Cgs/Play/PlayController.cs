@@ -519,7 +519,9 @@ namespace Cgs.Play
         private void StartSolo()
         {
             var game = CardGameManager.Current;
-            if (GameSessionRecorder.IsDisabled || !Directory.Exists(game.SessionsDirectoryPath))
+            if (GameSessionRecorder.IsDisabled ||
+                PlaySettings.GetLoadLastSession(game.Id) == LastSessionLoading.Never ||
+                !Directory.Exists(game.SessionsDirectoryPath))
             {
                 StartNewGame();
                 return;
@@ -546,7 +548,7 @@ namespace Cgs.Play
                 return;
             }
 
-            if (PlaySettings.GetAlwaysLoadLastSession(game.Id))
+            if (PlaySettings.GetLoadLastSession(game.Id) == LastSessionLoading.Always)
             {
                 LoadSessionOrStartNew(session);
                 return;
@@ -558,7 +560,7 @@ namespace Cgs.Play
                 () => Answer(() => LoadSessionOrStartNew(session)),
                 () => Answer(() =>
                 {
-                    PlaySettings.SetAlwaysLoadLastSession(game.Id, true);
+                    PlaySettings.SetLoadLastSession(game.Id, LastSessionLoading.Always);
                     LoadSessionOrStartNew(session);
                 }),
                 // Closing the prompt without an answer also starts a new game
