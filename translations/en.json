@@ -2308,7 +2308,7 @@
       "smart": true
     },
     "play.session.save.error": {
-      "text": "This session is not being saved, so you cannot load it later: {detail}",
+      "text": "Recent changes to this table could not be saved: {detail}",
       "context": "Shown once when saving the table fails, for example because the device is full.",
       "arguments": {
         "detail": "Technical reason, unchanged."

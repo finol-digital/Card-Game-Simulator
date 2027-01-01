@@ -2116,7 +2116,7 @@ MonoBehaviour:
       - rid: 7133309420632277544
       - rid: 8382933960306458761
   - m_Id: 31543734603603971
-    m_Localized: "Cette session n\u2019est pas enregistr\xE9e, vous ne pourrez donc pas la charger plus tard : {detail}"
+    m_Localized: "Les derni\xE8res modifications de cette table n\u2019ont pas pu \xEAtre enregistr\xE9es : {detail}"
     m_Metadata:
       m_Items:
       - rid: 7133309420632277544
@@ -3819,7 +3819,7 @@ MonoBehaviour:
     - rid: 8382933960306458762
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"Cette session n\u2019est pas enregistr\xE9e, vous ne pourrez donc pas la charger plus tard : {detail}\",\"status\":\"machine\",\"sourceHash\":\"38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+        m_CommentText: "{\"text\":\"Les derni\xE8res modifications de cette table n\u2019ont pas pu \xEAtre enregistr\xE9es : {detail}\",\"status\":\"machine\",\"sourceHash\":\"53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 8382933960306459007
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

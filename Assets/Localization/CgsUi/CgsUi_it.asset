@@ -2140,7 +2140,7 @@ MonoBehaviour:
       - rid: 7133309420632277773
       - rid: 8382933960306458771
   - m_Id: 31543734603603971
-    m_Localized: 'Questa sessione non viene salvata, quindi non potrai caricarla in seguito: {detail}'
+    m_Localized: 'Impossibile salvare le ultime modifiche a questo tavolo: {detail}'
     m_Metadata:
       m_Items:
       - rid: 7133309420632277773
@@ -3843,7 +3843,7 @@ MonoBehaviour:
     - rid: 8382933960306458772
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"Questa sessione non viene salvata, quindi non potrai caricarla in seguito: {detail}","status":"machine","sourceHash":"38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+        m_CommentText: '{"text":"Impossibile salvare le ultime modifiche a questo tavolo: {detail}","status":"machine","sourceHash":"53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
     - rid: 8382933960306459008
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

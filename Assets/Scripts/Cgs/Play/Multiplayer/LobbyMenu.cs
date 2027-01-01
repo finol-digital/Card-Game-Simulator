@@ -260,11 +260,15 @@ namespace Cgs.Play.Multiplayer
             ReadSessions();
         }
 
+        internal bool IsReadingSessions { get; private set; }
+
         private void ReadSessions()
         {
+            IsReadingSessions = true;
             loadSessionButton.interactable = false;
             StartCoroutine(PlayController.ReadSessions(CardGameManager.Current, sessions =>
             {
+                IsReadingSessions = false;
                 _sessions = sessions;
                 loadSessionButton.interactable = sessions.Count > 0;
             }));

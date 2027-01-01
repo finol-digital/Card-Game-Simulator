@@ -3262,9 +3262,9 @@
       }
     },
     "play.session.save.error": {
-      "text": "이 세션은 저장되지 않아 나중에 불러올 수 없습니다: {detail}",
+      "text": "이 테이블의 최근 변경 사항을 저장하지 못했습니다: {detail}",
       "status": "machine",
-      "sourceHash": "38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2",
+      "sourceHash": "53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f",
       "provenance": {
         "method": "Claude contextual machine draft; English context and CGS glossary",
         "date": "2026-12-31"

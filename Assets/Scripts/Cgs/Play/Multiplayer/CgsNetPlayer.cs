@@ -430,6 +430,8 @@ namespace Cgs.Play.Multiplayer
 
         private void StartAsNewPlayer()
         {
+            // A table that was loaded before joining can have left more
+            PlayController.Instance.Drawer.SetTabCount(1);
             switch (CardGameManager.Current.DeckSharePreference)
             {
                 case SharePreference.Individual:
@@ -581,6 +583,9 @@ namespace Cgs.Play.Multiplayer
                 });
             if (isDeck)
                 CurrentDeck = cardStack.GetComponent<NetworkObject>();
+            else
+                foreach (var cardId in cardIds)
+                    OnHeldCardLanded(cardId);
             _cardStacks.Add(cardStack.gameObject);
             Debug.Log($"[CgsNet Player] Created new card stack {stackName}!");
             return cardStack;
@@ -672,6 +677,7 @@ namespace Cgs.Play.Multiplayer
             Debug.Log($"[CgsNet Player] Insert {cardId} at {index}!");
             var cardStack = ((NetworkObject) stack).GetComponent<CardStack>();
             cardStack.OwnerInsert(index, cardId);
+            OnHeldCardLanded(cardId);
         }
 
         private enum MoveDestination : byte { Play, Hand, Container }
@@ -1031,6 +1037,8 @@ namespace Cgs.Play.Multiplayer
 
             if (newIndex >= 0)
                 ids.Insert(Math.Min(newIndex, ids.Count), cardId);
+            if (previousIndex < 0)
+                OnHeldCardLanded(cardId);
             _handCards[handIndex] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
         }
 
@@ -1098,6 +1106,7 @@ namespace Cgs.Play.Multiplayer
                 position, rotation, isFacedown, isCardShared,
                 new PlayController.CardModelCreationOptions(ownerClientId: rpcParams.Receive.SenderClientId,
                     operation: new CardOperation(OwnerClientId, operation)));
+            OnHeldCardLanded(cardId);
         }
 
         public void MoveCardToServer(CardZone cardZone, CardModel cardModel)
@@ -1197,6 +1206,7 @@ namespace Cgs.Play.Multiplayer
                 cardSpawnParams.IsCardShared, new PlayController.CardModelCreationOptions(defaultAction,
                     rpcParams.Receive.SenderClientId, cardSpawnParams.SiblingIndex,
                     new CardOperation(OwnerClientId, cardSpawnParams.Operation)));
+            OnHeldCardLanded(cardSpawnParams.CardId);
         }
 
         /// <summary>

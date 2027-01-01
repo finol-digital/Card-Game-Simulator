@@ -50,6 +50,10 @@ namespace Cgs.Play.Sessions
         public List<SessionDie> Dice { get; set; } = new();
         public List<SessionCounter> Counters { get; set; } = new();
 
+        [JsonIgnore]
+        public IEnumerable<SessionPiece> Pieces => Boards.Cast<SessionPiece>()
+            .Concat(Stacks).Concat(Cards).Concat(Dice).Concat(Counters);
+
         /// <summary>Whether there is nothing to come back to.</summary>
         [JsonIgnore]
         public bool IsEmpty => Stacks.Count == 0 && Cards.Count == 0 && Dice.Count == 0 && Counters.Count == 0 &&
@@ -82,8 +86,24 @@ namespace Cgs.Play.Sessions
             return session;
         }
 
+        /// <summary>Puts a card back at its order, below what came to be there since.</summary>
+        public void Insert(SessionCard card)
+        {
+            foreach (var piece in Pieces.Where(piece => piece.Order >= card.Order))
+                piece.Order++;
+            if (card.Zone != null)
+                foreach (var other in Cards.Where(other =>
+                             other.Zone?.Index == card.Zone.Index && other.Zone.Place >= card.Zone.Place))
+                    other.Zone.Place++;
+            // This session changes its pieces when others are put back, and the next one gets this card again
+            Cards.Add(card.Copy());
+        }
+
         private void RemoveMissingParts()
         {
+            // Without it, the decks of the players would be others
+            if (Stacks != null && Stacks.Contains(null))
+                throw new JsonSerializationException("A stack is missing.");
             Seats = WithoutNulls(Seats);
             Boards = WithoutNulls(Boards);
             Stacks = WithoutNulls(Stacks);
@@ -178,6 +198,13 @@ namespace Cgs.Play.Sessions
 
         /// <summary>The row that has this card, or null if it is directly on the mat.</summary>
         public SessionZonePlace Zone { get; set; }
+
+        public SessionCard Copy()
+        {
+            var copy = (SessionCard)MemberwiseClone();
+            copy.Zone = Zone?.Copy();
+            return copy;
+        }
     }
 
     /// <summary>A card's place in one of the rows that the game defines.</summary>
@@ -194,6 +221,8 @@ namespace Cgs.Play.Sessions
 
         /// <summary>The card's rotation within the row.</summary>
         public float Rotation { get; set; }
+
+        public SessionZonePlace Copy() => (SessionZonePlace)MemberwiseClone();
     }
 
     public sealed class SessionDie : SessionPiece

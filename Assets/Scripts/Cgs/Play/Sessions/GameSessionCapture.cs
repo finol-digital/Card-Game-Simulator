@@ -145,14 +145,44 @@ namespace Cgs.Play.Sessions
         {
             var mat = table.PlayAreaCardZone.transform;
             var zone = card.ParentCardZone;
+            var order = OrderOf(mat, card);
             if (zone == null || zone.transform == mat)
-                return Describe(card, card.transform.GetSiblingIndex());
+                return Describe(card, order);
 
             var zones = mat.Cast<Transform>().Where(child =>
                 child.TryGetComponent<CardZone>(out _) || child.TryGetComponent<DiceZone>(out _)).ToList();
             var place = zone.transform.Cast<Transform>().Where(child => child.TryGetComponent<CardModel>(out _))
                 .ToList().IndexOf(card.transform);
-            return DescribeInZone(card, zone, zones.IndexOf(zone.transform), place, zone.transform.GetSiblingIndex());
+            return DescribeInZone(card, zone, zones.IndexOf(zone.transform), place, order);
+        }
+
+        // The same as if the whole table was captured now
+        private static int OrderOf(Transform mat, CardModel card)
+        {
+            var order = 0;
+            foreach (Transform child in mat)
+            {
+                if (child == card.transform)
+                    break;
+                if (!child.TryGetComponent<CgsNetPlayable>(out var playable) || playable.ToDelete)
+                    continue;
+                if (playable is not CardZone zone)
+                {
+                    if (playable is not DiceZone && playable is not CardStack { HasCards: false })
+                        order++;
+                    continue;
+                }
+
+                foreach (Transform zoneChild in zone.transform)
+                {
+                    if (zoneChild == card.transform)
+                        return order;
+                    if (zoneChild.TryGetComponent<CardModel>(out var zoneCard) && !zoneCard.ToDelete)
+                        order++;
+                }
+            }
+
+            return order;
         }
 
         private static SessionCard Describe(CardModel card, int order) => Place(new SessionCard

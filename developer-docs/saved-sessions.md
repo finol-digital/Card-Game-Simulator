@@ -18,7 +18,8 @@ The code is in `Assets/Scripts/Cgs/Play/Sessions/`:
 The sessions of a game are in `sessions/<game ID>/` in the persistent data folder, outside the folder of the game, so
 that exporting a game does not include them. Deleting a game deletes them. CGS keeps the 10 newest sessions of each game.
 A session that misses something its game no longer has is continued as a new session, whose `originalId` is the ID of the
-one that was loaded. That original is kept for as long as the new one is, in addition to the 10. Sessions with a file from
+one that was loaded. That original is kept, in addition to the 10, for as long as the new one is among them. This does not
+extend to the original of an original. Sessions with a file from
 a newer version of CGS are never offered, overwritten or removed.
 
 Each session has two files, `<session ID>.a.json` and `<session ID>.b.json`. Every save overwrites the one that does not

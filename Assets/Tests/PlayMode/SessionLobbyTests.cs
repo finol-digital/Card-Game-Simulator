@@ -116,7 +116,7 @@ namespace Tests.PlayMode
         public IEnumerator WithoutSessionsThereIsNothingToLoad()
         {
             yield return OpenLobby();
-            yield return new WaitForSeconds(0.5f);
+            yield return WaitUntil(() => !Lobby.IsReadingSessions, "The sessions are read");
             Assert.IsTrue(LoadButton.gameObject.activeInHierarchy);
             Assert.IsFalse(LoadButton.interactable);
         }

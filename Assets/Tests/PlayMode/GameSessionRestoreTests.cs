@@ -8,6 +8,7 @@ using System.Reflection;
 using Cgs;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.Play.Multiplayer;
+using Cgs.Play.Drawer;
 using Cgs.Play.Sessions;
 using NUnit.Framework;
 using UnityEngine;
@@ -148,6 +149,44 @@ namespace Tests.PlayMode
             var moved = saved.Cards.Single(card => card.Id == session.Cards[0].Id);
             Assert.IsNull(moved.Zone);
             Assert.AreEqual(session.Cards[0].X, moved.X);
+        }
+
+        [UnityTest]
+        public IEnumerator ACardFromARowThatIsGoneIsNotTakenByAnotherRow()
+        {
+            yield return OpenLocalTable();
+            AddRow();
+            var session = CreateSession();
+            session.Cards[0].X = 0;
+            session.Cards[0].Y = 8;
+            session.Cards[0].IsFacedown = true;
+            session.Cards[0].Zone = new SessionZonePlace { Index = 3, Type = "Horizontal", Name = "Gone" };
+            Assert.IsTrue(Table.TryLoadSession(session));
+            yield return new WaitForSeconds(0.5f);
+            var saved = GameSession.FromJson(Capture().Insert(1, "\"id\":\"a\","))
+                .Cards.Single(card => card.Id == session.Cards[0].Id);
+            Assert.IsNull(saved.Zone);
+            Assert.IsTrue(saved.IsFacedown);
+            Assert.AreEqual(90, saved.Rotation);
+        }
+
+        [UnityTest]
+        public IEnumerator TabsFollowTheHands()
+        {
+            yield return OpenLocalTable();
+            var session = CreateSession();
+            session.Seats[0].Hands.Add(new SessionHand { Name = "Reserve" });
+            Assert.IsTrue(Table.TryLoadSession(session));
+            var drawer = Table.Drawer;
+            Assert.AreEqual(3, drawer.GetLocalHandCardIds().Count);
+            typeof(CardDrawer).GetMethod("RemoveTab", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(drawer, new object[] { 1 });
+            Assert.AreEqual("Reserve", drawer.GetLocalHandName(1), "The names stay with their hands");
+
+            drawer.SetTabCount(1);
+            drawer.SelectTab(0);
+            Assert.AreEqual(1, drawer.GetLocalHandCardIds().Count);
+            Assert.AreEqual(3, drawer.GetLocalHandCardIds()[0].Count);
         }
 
         [UnityTest]

@@ -44,7 +44,7 @@ This practice session uses **Standard Playing Cards**, included with CGS. It tea
 
    To load this game's starting decks without the prompt from now on, choose **Always** instead. To be asked again, open the play settings during a game and turn off **Always Load Start Decks**.
 
-   If you have played this game before, CGS first asks whether to load your last session. Choose the red cancel button to start a new table. See [Continue a saved table](#continue-a-saved-table).
+   If this game has a saved table, CGS first asks whether to load your last session, unless it loads it automatically. When asked, choose the red cancel button to start a new table. See [Continue a saved table](#continue-a-saved-table).
 
 4. **Put cards in your hand.** If a draw prompt appears, set the number of cards and confirm. For practice, use two cards. Your hand is in the drawer at the bottom of the screen; open it to see your cards. Use **Draw X** (**Deal X** in older versions) to choose a hand size or **Draw 1** to draw one card from your play deck. On a keyboard, with no card selected or dialog open, the corresponding shortcuts are **0** and **1**.
 5. **Play a card.** Drag one card from your hand onto an empty part of the table. Select it and use **Flip** in its action panel to turn it over. The card stays on the table and its displayed face changes.

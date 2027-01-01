@@ -3684,7 +3684,7 @@ MonoBehaviour:
     - rid: 8382933960306458782
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: '{"text":"This session is not being saved, so you cannot load it later: {detail}","context":"Shown once when saving the table fails, for example because the device is full.","arguments":{"detail":"Technical reason, unchanged."},"smart":true}'
+        m_CommentText: '{"text":"Recent changes to this table could not be saved: {detail}","context":"Shown once when saving the table fails, for example because the device is full.","arguments":{"detail":"Technical reason, unchanged."},"smart":true}'
     - rid: 8382933960306459009
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

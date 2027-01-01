@@ -104,6 +104,14 @@ namespace Cgs.Play.Multiplayer
                 _heldCards.Add(card);
         }
 
+        // A guest can hold several cards and drop them one by one. Cards with the same ID are the same to a session.
+        private void OnHeldCardLanded(string cardId)
+        {
+            var index = _heldCards.FindIndex(held => held.CardId == cardId);
+            if (index >= 0)
+                _heldCards.RemoveAt(index);
+        }
+
         /// <summary>Remembers a card that this guest lifts from the table, just before the server removes it.</summary>
         internal void HoldTableCard(CardModel card)
         {
@@ -134,7 +142,7 @@ namespace Cgs.Play.Multiplayer
             {
                 var held = _heldCards[i];
                 if (held.TableCard != null)
-                    session.Cards.Add(held.TableCard);
+                    session.Insert(held.TableCard);
                 else if (held.Stack != null && stacks.TryGetValue(held.Stack, out var stack))
                     Insert(stack.Cards, held);
                 else

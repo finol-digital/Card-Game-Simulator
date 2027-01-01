@@ -2106,7 +2106,7 @@ MonoBehaviour:
       - rid: 7133309421012648150
       - rid: 8382933960306458791
   - m_Id: 31543734603603971
-    m_Localized: "\u6B64\u724C\u5C40\u672A\u80FD\u4FDD\u5B58\uFF0C\u4E4B\u540E\u5C06\u65E0\u6CD5\u52A0\u8F7D\uFF1A{detail}"
+    m_Localized: "\u65E0\u6CD5\u4FDD\u5B58\u6B64\u724C\u684C\u7684\u6700\u8FD1\u66F4\u6539\uFF1A{detail}"
     m_Metadata:
       m_Items:
       - rid: 7133309421012648150
@@ -3809,7 +3809,7 @@ MonoBehaviour:
     - rid: 8382933960306458792
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"\u6B64\u724C\u5C40\u672A\u80FD\u4FDD\u5B58\uFF0C\u4E4B\u540E\u5C06\u65E0\u6CD5\u52A0\u8F7D\uFF1A{detail}\",\"status\":\"machine\",\"sourceHash\":\"38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+        m_CommentText: "{\"text\":\"\u65E0\u6CD5\u4FDD\u5B58\u6B64\u724C\u684C\u7684\u6700\u8FD1\u66F4\u6539\uFF1A{detail}\",\"status\":\"machine\",\"sourceHash\":\"53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 8382933960306459010
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

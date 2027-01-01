@@ -2106,7 +2106,7 @@ MonoBehaviour:
       - rid: 7133309421012649295
       - rid: 8382933960306458751
   - m_Id: 31543734603603971
-    m_Localized: "\uC774 \uC138\uC158\uC740 \uC800\uC7A5\uB418\uC9C0 \uC54A\uC544 \uB098\uC911\uC5D0 \uBD88\uB7EC\uC62C \uC218 \uC5C6\uC2B5\uB2C8\uB2E4: {detail}"
+    m_Localized: "\uC774 \uD14C\uC774\uBE14\uC758 \uCD5C\uADFC \uBCC0\uACBD \uC0AC\uD56D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: {detail}"
     m_Metadata:
       m_Items:
       - rid: 7133309421012649295
@@ -3809,7 +3809,7 @@ MonoBehaviour:
     - rid: 8382933960306458752
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"\uC774 \uC138\uC158\uC740 \uC800\uC7A5\uB418\uC9C0 \uC54A\uC544 \uB098\uC911\uC5D0 \uBD88\uB7EC\uC62C \uC218 \uC5C6\uC2B5\uB2C8\uB2E4: {detail}\",\"status\":\"machine\",\"sourceHash\":\"38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+        m_CommentText: "{\"text\":\"\uC774 \uD14C\uC774\uBE14\uC758 \uCD5C\uADFC \uBCC0\uACBD \uC0AC\uD56D\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: {detail}\",\"status\":\"machine\",\"sourceHash\":\"53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 8382933960306459006
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

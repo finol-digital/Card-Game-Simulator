@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Cgs.GameContent;
 using Cgs.Play.Sessions;
 using FinolDigital.Cgs.Json.Unity;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -344,6 +345,50 @@ namespace Tests.PlayMode
         }
 
         [Test]
+        public void SavingAtOnceIncludesWhatTheBackgroundHasTaken()
+        {
+            var store = new GameSessionStore(_directory);
+            var writer = new GameSessionWriter(store);
+            for (var i = 1; i <= 200; i++)
+            {
+                writer.Submit(Create("session", i));
+                if (i % 2 == 0)
+                    Thread.Yield();
+                writer.Flush();
+                Assert.AreEqual(i, PointsOf(store.Read("session")));
+            }
+        }
+
+        [Test]
+        public void ASaveThatLacksAStackIsNotLoaded()
+        {
+            Assert.Throws<JsonSerializationException>(() =>
+                GameSession.FromJson("{\"version\":1,\"id\":\"a\",\"stacks\":[null,{\"name\":\"Deck\"}]}"));
+        }
+
+        [Test]
+        public void ACardIsPutBackBelowWhatCoveredIt()
+        {
+            var session = new GameSession
+            {
+                Cards =
+                {
+                    new SessionCard { Id = "A", Order = 0, Zone = new SessionZonePlace { Place = 0 } },
+                    new SessionCard { Id = "C", Order = 1, Zone = new SessionZonePlace { Place = 1 } }
+                },
+                Dice = { new SessionDie { Order = 2 } }
+            };
+            var held = new SessionCard { Id = "B", Order = 1, Zone = new SessionZonePlace { Place = 1 } };
+            session.Insert(held);
+            CollectionAssert.AreEqual(new[] { "A", "B", "C" },
+                session.Cards.OrderBy(card => card.Order).Select(card => card.Id));
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 },
+                session.Cards.OrderBy(card => card.Order).Select(card => card.Zone.Place));
+            Assert.AreEqual(3, session.Dice.Single().Order);
+            Assert.AreNotSame(held, session.Cards.Last(), "The next save puts it back again");
+        }
+
+        [Test]
         public void ContinuingASessionReplacesItsOldestSave()
         {
             new GameSessionWriter(new GameSessionStore(_directory)).Flush(Create("session", 1));
@@ -371,6 +416,40 @@ namespace Tests.PlayMode
 
                 Assert.AreEqual(newName, game.Id);
                 Assert.AreEqual("session", new GameSessionStore(game.SessionsDirectoryPath).List().Single().Id);
+            }
+            finally
+            {
+                foreach (var directory in directories.Where(Directory.Exists).ToList())
+                    Directory.Delete(directory, true);
+            }
+        }
+
+        [Test]
+        public void SessionsFollowAGameToAFolderThatAlreadyHasSome()
+        {
+            var oldName = "SessionsOld" + Guid.NewGuid().ToString("N");
+            var newName = "SessionsNew" + Guid.NewGuid().ToString("N");
+            var game = new UnityCardGame(null, oldName);
+            var directories = new List<string>
+            {
+                game.GameDirectoryPath, game.SessionsDirectoryPath,
+                new UnityCardGame(null, newName).GameDirectoryPath, new UnityCardGame(null, newName).SessionsDirectoryPath
+            };
+            try
+            {
+                var old = new GameSessionStore(game.SessionsDirectoryPath);
+                old.Write(Create("moved", 1));
+                old.Write(Create("moved", 2, 2));
+                old.Write(Create("both", 1));
+                new GameSessionStore(directories[3]).Write(Create("both", 7));
+                Directory.CreateDirectory(game.GameDirectoryPath);
+                File.WriteAllText(game.GameFilePath, "{\"name\":\"" + newName + "\"}");
+                game.ReadProperties();
+
+                var store = new GameSessionStore(game.SessionsDirectoryPath);
+                Assert.AreEqual(2, PointsOf(store.Read("moved")));
+                Assert.AreEqual(7, PointsOf(store.Read("both")), "Nothing is overwritten");
+                Assert.AreEqual(1, PointsOf(old.Read("both")), "What could not be moved is still there");
             }
             finally
             {

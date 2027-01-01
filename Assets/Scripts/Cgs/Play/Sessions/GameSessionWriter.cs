@@ -111,19 +111,23 @@ namespace Cgs.Play.Sessions
         {
             while (true)
             {
-                GameSession capture;
-                lock (_queueLock)
+                // Taken and saved as one, so that whoever finds nothing waiting can wait for this lock instead
+                lock (_saveLock)
                 {
-                    capture = _waiting;
-                    _waiting = null;
-                    if (capture == null)
+                    GameSession capture;
+                    lock (_queueLock)
                     {
-                        _isDraining = false;
-                        return;
+                        capture = _waiting;
+                        _waiting = null;
+                        if (capture == null)
+                        {
+                            _isDraining = false;
+                            return;
+                        }
                     }
-                }
 
-                Save(capture);
+                    Save(capture);
+                }
             }
         }
 #endif

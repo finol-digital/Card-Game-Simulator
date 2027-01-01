@@ -417,8 +417,9 @@ namespace Cgs.CardGameView.Multiplayer
                 var stackDropArea = gameObject.GetOrAddComponent<StackDropArea>();
                 stackDropArea.DropHandler = this;
 
-                // Cards spawned over the network skip OnAdd, so the owner checks for card zone capture here
-                if (!IsArriving)
+                // Cards spawned over the network skip OnAdd, so the owner checks for card zone capture here.
+                // A restored card was not in a zone when it was saved.
+                if (!IsArriving && !IsRestored)
                     MoveToOverlappingCardZone();
             }
 

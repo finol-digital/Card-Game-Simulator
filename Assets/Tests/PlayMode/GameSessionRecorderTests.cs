@@ -93,9 +93,11 @@ namespace Tests.PlayMode
         public IEnumerator GoingToTheBackgroundSavesAtOnceAndKeepsSavingLater()
         {
             yield return OpenLocalTable();
+#if UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL || UNITY_EDITOR
             Table.Scoreboard.ChangePoints("41");
             Table.Recorder.OnApplicationFocus(false);
             Assert.AreEqual(41, SavedPoints);
+#endif
             Table.Scoreboard.ChangePoints("42");
             Table.Recorder.SendMessage("OnApplicationPause", true);
             Assert.AreEqual(42, SavedPoints);
@@ -165,6 +167,21 @@ namespace Tests.PlayMode
             }, "The new table is saved");
             Assert.AreEqual(old.ToJson(), Store.Read(id).ToJson(), "The old table does not change any more");
             Assert.AreNotEqual(71, Current.Seats[0].Points);
+        }
+
+        [UnityTest]
+        public IEnumerator AFailedLastSaveIsReported()
+        {
+            yield return OpenLocalTable();
+            Table.Recorder.Close();
+            Directory.Delete(SessionsPath, true);
+            File.WriteAllText(SessionsPath, string.Empty);
+            var messenger = CardGameManager.Instance.Messenger;
+            messenger.OkClose();
+            Table.Recorder.BeginNew();
+            Table.Recorder.Close();
+            Assert.AreEqual("play.session.save.error", messenger.CurrentMessageKey);
+            messenger.OkClose();
         }
 
         [UnityTest]

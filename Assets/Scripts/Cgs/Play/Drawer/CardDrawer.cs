@@ -437,9 +437,13 @@ namespace Cgs.Play.Drawer
             tabTemplate.CardZoneCardDropArea = cardZoneCardDropArea;
         }
 
-        /// <summary>Makes a tab for each hand that this player has, without changing the hands.</summary>
+        /// <summary>
+        /// Shows a tab for each hand that this player has, without changing the hands. Select a tab afterward.
+        /// </summary>
         public void SetTabCount(int count)
         {
+            while (cardZoneRectTransforms.Count > Mathf.Max(1, count))
+                DeleteTab(cardZoneRectTransforms.Count - 1);
             while (cardZoneRectTransforms.Count < count)
                 CreateTab();
         }
@@ -447,10 +451,9 @@ namespace Cgs.Play.Drawer
         /// <summary>Replaces the hands with saved ones, before the table is hosted.</summary>
         public void SetLocalHands(IReadOnlyList<SessionHand> hands, int shownHand)
         {
-            _localHandNames = hands.Select(hand => hand.Name).ToList();
-            while (cardZoneRectTransforms.Count > Mathf.Max(1, hands.Count))
-                RemoveTab(cardZoneRectTransforms.Count - 1);
             SetTabCount(hands.Count);
+            _localHandNames.Clear();
+            _localHandNames.AddRange(hands.Select(hand => hand.Name));
             for (var i = 0; i < cardZoneRectTransforms.Count; i++)
             {
                 cardZoneRectTransforms[i].GetComponentInChildren<CardZone>(true).Clear();
@@ -508,7 +511,7 @@ namespace Cgs.Play.Drawer
             .ToList();
 
         // Given by a loaded session, before the table is hosted
-        private IReadOnlyList<string> _localHandNames = System.Array.Empty<string>();
+        private readonly List<string> _localHandNames = new();
 
         public string GetLocalHandName(int handIndex)
         {
@@ -642,6 +645,16 @@ namespace Cgs.Play.Drawer
             }
 
             SelectTab(0);
+            DeleteTab(tabIndex);
+
+            if (CgsNetManager.Instance.IsOnline)
+                CgsNetManager.Instance.LocalPlayer.RequestRemoveHand(tabIndex);
+        }
+
+        private void DeleteTab(int tabIndex)
+        {
+            if (tabIndex < _localHandNames.Count)
+                _localHandNames.RemoveAt(tabIndex);
 
             var tabRectTransform = tabsRectTransform.GetChild(tabIndex);
             var tabTemplate = tabRectTransform.GetComponent<TabTemplate>();
@@ -671,9 +684,6 @@ namespace Cgs.Play.Drawer
             var sizeDelta = tabsRectTransform.sizeDelta;
             sizeDelta = new Vector2(sizeDelta.x - ((RectTransform)tabPrefab.transform).sizeDelta.x, sizeDelta.y);
             tabsRectTransform.sizeDelta = sizeDelta;
-
-            if (CgsNetManager.Instance.IsOnline)
-                CgsNetManager.Instance.LocalPlayer.RequestRemoveHand(tabIndex);
         }
 
         public void Clear()

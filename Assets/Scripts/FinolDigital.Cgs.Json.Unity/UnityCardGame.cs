@@ -401,14 +401,29 @@ namespace FinolDigital.Cgs.Json.Unity
         {
             try
             {
-                if (Directory.Exists(from) && !Directory.Exists(to))
+                if (!Directory.Exists(from) || from == to)
+                    return;
+                if (!Directory.Exists(to))
+                {
                     Directory.Move(from, to);
+                    return;
+                }
+
+                // Each session has an ID of its own, so only a copy of the same session can already be there
+                var existing = Directory.GetFiles(to).Select(SessionOf).ToHashSet();
+                foreach (var file in Directory.GetFiles(from).Where(file => !existing.Contains(SessionOf(file))))
+                    File.Move(file, Path.Combine(to, Path.GetFileName(file)));
+                if (!Directory.EnumerateFileSystemEntries(from).Any())
+                    Directory.Delete(from);
             }
             catch (Exception e)
             {
                 Debug.LogWarning("Saved sessions could not be moved: " + e.Message);
             }
         }
+
+        // A session has several files, such as id.a.json
+        private static string SessionOf(string file) => Path.GetFileName(file).Split('.')[0];
 
         /// <summary>Decodes the banner and card back now.</summary>
         public void LoadPreviewImages()

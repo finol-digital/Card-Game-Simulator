@@ -3262,9 +3262,9 @@
       }
     },
     "play.session.save.error": {
-      "text": "Cette session n’est pas enregistrée, vous ne pourrez donc pas la charger plus tard : {detail}",
+      "text": "Les dernières modifications de cette table n’ont pas pu être enregistrées : {detail}",
       "status": "machine",
-      "sourceHash": "38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2",
+      "sourceHash": "53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f",
       "provenance": {
         "method": "Claude contextual machine draft; English context and CGS glossary",
         "date": "2026-12-31"

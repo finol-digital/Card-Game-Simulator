@@ -2124,7 +2124,7 @@ MonoBehaviour:
       - rid: 7133309421012648379
       - rid: 8382933960306458811
   - m_Id: 31543734603603971
-    m_Localized: "Esta sess\xE3o n\xE3o est\xE1 sendo salva, ent\xE3o voc\xEA n\xE3o poder\xE1 carreg\xE1-la depois: {detail}"
+    m_Localized: "N\xE3o foi poss\xEDvel salvar as altera\xE7\xF5es recentes desta mesa: {detail}"
     m_Metadata:
       m_Items:
       - rid: 7133309421012648379
@@ -3827,7 +3827,7 @@ MonoBehaviour:
     - rid: 8382933960306458812
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
-        m_CommentText: "{\"text\":\"Esta sess\xE3o n\xE3o est\xE1 sendo salva, ent\xE3o voc\xEA n\xE3o poder\xE1 carreg\xE1-la depois: {detail}\",\"status\":\"machine\",\"sourceHash\":\"38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+        m_CommentText: "{\"text\":\"N\xE3o foi poss\xEDvel salvar as altera\xE7\xF5es recentes desta mesa: {detail}\",\"status\":\"machine\",\"sourceHash\":\"53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
     - rid: 8382933960306459012
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:

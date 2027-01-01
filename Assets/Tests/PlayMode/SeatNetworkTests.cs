@@ -234,7 +234,7 @@ namespace Tests.PlayMode
                 Replica(guest, card).GetComponent<CardModel>(), new object[] { true, default(RpcParams) });
             yield return WaitUntil(() => deck.Cards.Count == deckCount - 1 && HandOf(guest.OnHost).Length == 2 &&
                                          card == null, "The guest lifts three cards");
-            Assert.AreEqual(Sorted(before), Sorted(CaptureTable().ToJson()));
+            Assert.AreEqual(before, CaptureTable().ToJson());
 
             yield return WaitUntilGone(guest);
             Object.Destroy(held);
@@ -251,6 +251,37 @@ namespace Tests.PlayMode
             foreach (var piece in session.Cards.Cast<SessionPiece>().Concat(session.Stacks))
                 piece.Order = 0;
             return session.ToJson();
+        }
+
+        [UnityTest]
+        public IEnumerator DroppingOneOfSeveralCardsSavesItOnce()
+        {
+            yield return OpenHostedTable();
+            Guest guest = null;
+            yield return Join("Ben", joined => guest = joined);
+            yield return Deal(guest, 2);
+            var count = CountCards();
+            var deck = Table.CurrentDeckStack;
+            var dropped = HandOf(guest.OnHost)[0];
+            var kept = deck.Cards[4].Id;
+            yield return WaitUntil(() => guest.Own.HandCards.Count > 0 && HandOf(guest.Own).Length == 2, "The guest has the hand");
+            var held = new GameObject("Held card", typeof(RectTransform), typeof(CardModel));
+            held.GetComponent<CardModel>().enabled = false;
+            held.transform.SetParent(CardGameManager.Instance.CardCanvases.First(canvas => canvas != null).transform);
+            guest.Own.RequestHandEdit(0, dropped, 0, -1);
+            guest.Own.RequestRemoveAt(Replica(guest, deck).gameObject, 4);
+            yield return WaitUntil(() => HandOf(guest.OnHost).Length == 1 && deck.Cards.All(card => card.Id != kept),
+                "The guest lifts two cards");
+            guest.Own.RequestNewCard(dropped, new Vector2(-200, 200), Quaternion.identity, false, false);
+            yield return WaitUntil(() => CaptureTable().Cards.Any(card => card.Id == dropped), "The guest drops one");
+            Assert.AreEqual(count, CountCards());
+            Assert.AreEqual(1, CaptureTable().Seats.Single(seat => seat.Index == 1).Hands.Single().Cards.Count);
+
+            yield return WaitUntilGone(guest);
+            Object.Destroy(held);
+            yield return null;
+            Assert.AreEqual(count, CountCards());
+            Assert.AreEqual(kept, deck.Cards[4].Id, "Only the card that was still held goes back");
         }
 
         [UnityTest]

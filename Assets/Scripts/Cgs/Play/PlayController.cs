@@ -526,7 +526,7 @@ namespace Cgs.Play
             }
 
             _isStartingDecks = true;
-            StartCoroutine(OfferLastSession(game));
+            StartCoroutine(ReadSessions(game, sessions => OfferLastSession(game, sessions.FirstOrDefault())));
         }
 
         private void StartNewGame()
@@ -538,20 +538,18 @@ namespace Cgs.Play
                 _isStartingDecks = false;
         }
 
-        private IEnumerator OfferLastSession(UnityCardGame game)
+        private void OfferLastSession(UnityCardGame game, [CanBeNull] GameSession session)
         {
-            GameSession session = null;
-            yield return ReadSessions(game, sessions => session = sessions.FirstOrDefault());
             if (session == null)
             {
                 StartNewGame();
-                yield break;
+                return;
             }
 
             if (PlaySettings.GetAlwaysLoadLastSession(game.Id))
             {
                 LoadSessionOrStartNew(session);
-                yield break;
+                return;
             }
 
             var isAnswered = false;
@@ -565,7 +563,7 @@ namespace Cgs.Play
                 }),
                 // Closing the prompt without an answer also starts a new game
                 () => Answer(StartNewGame));
-            yield break;
+            return;
 
             void Answer(Action action)
             {

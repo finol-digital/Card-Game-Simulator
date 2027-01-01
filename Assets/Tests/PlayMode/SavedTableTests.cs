@@ -26,6 +26,7 @@ namespace Tests.PlayMode
         private static string AsidePath => UnityCardGame.SessionsRootPath + "-set-aside-by-tests";
 
         private bool _wasAlwaysLoading;
+        private bool _isSetAside;
 
         protected static PlayController Table => PlayController.Instance;
 
@@ -39,9 +40,15 @@ namespace Tests.PlayMode
         [SetUp]
         public void SetSessionsAside()
         {
-            if (Directory.Exists(UnityCardGame.SessionsRootPath) && !Directory.Exists(AsidePath))
+            if (Directory.Exists(UnityCardGame.SessionsRootPath))
+            {
+                Assert.IsFalse(Directory.Exists(AsidePath), "An earlier run was interrupted. " +
+                    $"Keep the sessions you need from {AsidePath} and {UnityCardGame.SessionsRootPath} in the second " +
+                    "folder, and delete the first.");
                 Directory.Move(UnityCardGame.SessionsRootPath, AsidePath);
-            DeleteSaved();
+            }
+
+            _isSetAside = true;
             _wasAlwaysLoading = PlaySettings.GetAlwaysLoadLastSession(Tags.StandardPlayingCardsDirectoryName);
             PlaySettings.SetAlwaysLoadLastSession(Tags.StandardPlayingCardsDirectoryName, false);
             GameSessionRecorder.IsDisabled = false;
@@ -50,6 +57,9 @@ namespace Tests.PlayMode
         [TearDown]
         public void RestoreSessions()
         {
+            if (!_isSetAside)
+                return;
+            _isSetAside = false;
             if (PlayController.Instance != null)
                 PlayController.Instance.Recorder.Close();
             GameSessionRecorder.IsDisabled = true;
@@ -141,6 +151,9 @@ namespace Tests.PlayMode
         {
             yield return OpenSoloTable();
             yield return WaitForLocalTable();
+#if UNITY_EDITOR
+            CgsNetManager.Instance.IsUnreachable = true;
+#endif
         }
 
         protected static IEnumerator LetHostingStart()

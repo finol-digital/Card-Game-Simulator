@@ -93,7 +93,7 @@ namespace Cgs.Play.Sessions
             table.SoloDeckLoadCount = session.SoloDeckLoads;
 
             var stacks = new CardStack[session.Stacks.Count];
-            foreach (var piece in PiecesOf(session).OrderBy(piece => piece.Order)
+            foreach (var piece in session.Pieces.OrderBy(piece => piece.Order)
                          .ThenBy(piece => (piece as SessionCard)?.Zone?.Place ?? 0))
             {
                 var created = Create(table, piece);
@@ -116,9 +116,6 @@ namespace Cgs.Play.Sessions
             CardStack DeckOf(SessionSeat seat) =>
                 seat.CurrentDeck is { } index && index >= 0 && index < stacks.Length ? stacks[index] : null;
         }
-
-        private static IEnumerable<SessionPiece> PiecesOf(GameSession session) => session.Boards.Cast<SessionPiece>()
-            .Concat(session.Stacks).Concat(session.Cards).Concat(session.Dice).Concat(session.Counters);
 
         private static CgsNetPlayable Create(PlayController table, SessionPiece piece)
         {

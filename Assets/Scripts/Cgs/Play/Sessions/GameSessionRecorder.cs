@@ -20,7 +20,7 @@ namespace Cgs.Play.Sessions
     [NoAutoStaticsCleanup]
     public sealed class GameSessionRecorder : MonoBehaviour
     {
-        public const string SaveErrorMessage = "This session is not being saved, so you cannot load it later: ";
+        public const string SaveErrorMessage = "Recent changes to this table could not be saved: ";
 
         internal const float SecondsPerCheck = 2;
 
@@ -145,7 +145,7 @@ namespace Cgs.Play.Sessions
         private void ReportError()
         {
             var error = _writer?.Error;
-            if (error == null || _isErrorShown)
+            if (error == null || _isErrorShown || CardGameManager.Instance == null)
                 return;
             _isErrorShown = true;
             // A plain log, because development builds show warnings and errors as another dialog
@@ -188,6 +188,7 @@ namespace Cgs.Play.Sessions
                 return;
             IsRecording = false;
             _writer.Flush();
+            ReportError();
             _writer = null;
         }
 

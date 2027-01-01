@@ -480,6 +480,11 @@ namespace Cgs.Play.Multiplayer
             return lobby;
         }
 
+#if UNITY_EDITOR
+        /// <summary>Keeps other devices on the network from joining what tests host.</summary>
+        internal bool IsUnreachable { get; set; }
+#endif
+
         public bool StartLanHost()
         {
             StopLanDiscovery();
@@ -503,7 +508,7 @@ namespace Cgs.Play.Multiplayer
 #if CGS_DEMO
             var isLocalOnly = true;
 #elif UNITY_EDITOR
-            var isLocalOnly = PreviewProfile.Active;
+            var isLocalOnly = PreviewProfile.Active || IsUnreachable;
 #else
             var isLocalOnly = false;
 #endif

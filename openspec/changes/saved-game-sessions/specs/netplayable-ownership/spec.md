@@ -7,7 +7,7 @@ When a session is restored, each playable MUST be owned by the player in the sea
 
 #### Scenario: Guest reclaims a seat
 - **WHEN** a guest reclaims seat 1 in a restored session
-- **THEN** the playables that seat 1 owned when it was saved are owned by that guest
+- **THEN** the playables that seat 1 owned when it was saved are owned by that guest, except those that another player has taken
 
 #### Scenario: Another player took a piece meanwhile
 - **WHEN** a player takes ownership of an absent seat's playable before that seat is reclaimed
