@@ -389,6 +389,49 @@ namespace Tests.PlayMode
         }
 
         [Test]
+        public void HeldCardsGoBackAroundThoseThatLanded()
+        {
+            var random = new System.Random(1);
+            for (var run = 0; run < 2000; run++)
+            {
+                var expected = Enumerable.Range(0, 7).ToList();
+                var cards = expected.ToList();
+                var held = new List<(int Card, HeldPlace Place)>();
+                for (var i = 0; i < 4; i++)
+                {
+                    var index = random.Next(cards.Count);
+                    held.Add((cards[index], new HeldPlace("list", index)));
+                    cards.RemoveAt(index);
+                }
+
+                while (held.Count > 1)
+                {
+                    var index = random.Next(held.Count);
+                    var (card, origin) = held[index];
+                    held.RemoveAt(index);
+                    var places = held.Select(other => other.Place).ToList();
+                    if (random.Next(2) == 0)
+                    {
+                        // Back to where it was
+                        var place = cards.Count(other => other < card);
+                        cards.Insert(place, card);
+                        HeldPlace.Land(places, index, origin, new HeldPlace("list", place));
+                    }
+                    else
+                    {
+                        expected.Remove(card);
+                        HeldPlace.Land(places, index, origin, new HeldPlace("other list", 0));
+                    }
+
+                    var restored = cards.ToList();
+                    for (var i = held.Count - 1; i >= 0; i--)
+                        restored.Insert(held[i].Place.Index, held[i].Card);
+                    CollectionAssert.AreEqual(expected, restored, $"Run {run}");
+                }
+            }
+        }
+
+        [Test]
         public void ContinuingASessionReplacesItsOldestSave()
         {
             new GameSessionWriter(new GameSessionStore(_directory)).Flush(Create("session", 1));

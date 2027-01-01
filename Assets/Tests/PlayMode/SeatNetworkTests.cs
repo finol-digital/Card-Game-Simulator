@@ -309,6 +309,14 @@ namespace Tests.PlayMode
                 CollectionAssert.AreEqual(expected, CaptureTable().Stacks.Single().Cards);
             }
 
+            // The one that was at 4 goes back below the one that was at 6, after that is put back in the deck
+            var above = before[6];
+            guest.Own.RequestRemoveAt(Replica(guest, deck).gameObject, 3);
+            yield return WaitUntil(() => deck.Cards.All(card => card.Id != above), "The guest lifts another card");
+            guest.Own.RequestInsert(Replica(guest, deck).gameObject, 3, above);
+            yield return WaitUntil(() => deck.Cards.Any(card => card.Id == above), "The guest puts it back");
+            CollectionAssert.AreEqual(expected, CaptureTable().Stacks.Single().Cards);
+
             yield return WaitUntilGone(guest);
             Object.Destroy(held);
             yield return null;
@@ -351,6 +359,13 @@ namespace Tests.PlayMode
             Assert.AreEqual(2, after.Count);
             Assert.AreEqual(order[ids[1]] - 1, after[ids[1]]);
             Assert.AreEqual(order[ids[2]] - 1, after[ids[2]]);
+
+            guest.Own.RequestNewCard(ids[1], new Vector2(-100, 200), Quaternion.identity, false, false);
+            yield return WaitUntil(() => Table.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
+                .Count(model => model.NetworkManager == CgsNetManager.Instance) == 2, "The guest drops the other one");
+            after = CaptureTable().Cards.ToDictionary(card => card.Id, card => card.Order);
+            Assert.AreEqual(2, after.Count);
+            Assert.Greater(after[ids[1]], after[ids[2]], "It is on top where it was dropped");
             Object.Destroy(held);
         }
 

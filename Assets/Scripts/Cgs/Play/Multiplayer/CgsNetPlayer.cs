@@ -677,7 +677,7 @@ namespace Cgs.Play.Multiplayer
             Debug.Log($"[CgsNet Player] Insert {cardId} at {index}!");
             var cardStack = ((NetworkObject) stack).GetComponent<CardStack>();
             cardStack.OwnerInsert(index, cardId);
-            OnHeldCardLanded(cardId);
+            OnHeldCardLanded(cardId, FromStack(cardId, cardStack, index));
         }
 
         private enum MoveDestination : byte { Play, Hand, Container }
@@ -898,7 +898,7 @@ namespace Cgs.Play.Multiplayer
             Debug.Log($"[CgsNet Player] Remove at {index}!");
             var cardStack = ((NetworkObject) stack).GetComponent<CardStack>();
             if (index >= 0 && index < cardStack.Cards.Count)
-                Hold(new HeldCard { CardId = cardStack.OwnerRemoveAt(index), Index = index, Stack = cardStack });
+                Hold(FromStack(cardStack.OwnerRemoveAt(index), cardStack, index));
         }
 
         public void RequestDeal(NetworkObject stack, int count)
@@ -1032,13 +1032,13 @@ namespace Cgs.Play.Multiplayer
                     return;
                 ids.RemoveAt(previousIndex);
                 if (newIndex < 0)
-                    Hold(new HeldCard { CardId = cardId, Index = previousIndex, Hand = handIndex });
+                    Hold(FromHand(cardId, handIndex, previousIndex));
             }
 
             if (newIndex >= 0)
                 ids.Insert(Math.Min(newIndex, ids.Count), cardId);
             if (previousIndex < 0)
-                OnHeldCardLanded(cardId);
+                OnHeldCardLanded(cardId, FromHand(cardId, handIndex, newIndex));
             _handCards[handIndex] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));
         }
 
@@ -1102,11 +1102,11 @@ namespace Cgs.Play.Multiplayer
         private void SpawnCardInPlayAreaServerRpc(string cardId, Vector3 position, Quaternion rotation,
             bool isFacedown, bool isCardShared, int operation = 0, ServerRpcParams rpcParams = default)
         {
-            PlayController.Instance.CreateCardModel(PlayController.Instance.PlayAreaCardZone.gameObject, cardId,
-                position, rotation, isFacedown, isCardShared,
+            var card = PlayController.Instance.CreateCardModel(PlayController.Instance.PlayAreaCardZone.gameObject,
+                cardId, position, rotation, isFacedown, isCardShared,
                 new PlayController.CardModelCreationOptions(ownerClientId: rpcParams.Receive.SenderClientId,
                     operation: new CardOperation(OwnerClientId, operation)));
-            OnHeldCardLanded(cardId);
+            OnHeldCardLandedOnTable(cardId, card);
         }
 
         public void MoveCardToServer(CardZone cardZone, CardModel cardModel)
@@ -1201,12 +1201,12 @@ namespace Cgs.Play.Multiplayer
             if (containerObject.TryGetComponent<CardZone>(out var cardZone))
                 defaultAction = cardZone.DefaultAction.ToString();
 
-            PlayController.Instance.CreateCardModel(containerObject.gameObject, cardSpawnParams.CardId,
+            var card = PlayController.Instance.CreateCardModel(containerObject.gameObject, cardSpawnParams.CardId,
                 cardSpawnParams.Position, cardSpawnParams.Rotation, cardSpawnParams.IsFacedown,
                 cardSpawnParams.IsCardShared, new PlayController.CardModelCreationOptions(defaultAction,
                     rpcParams.Receive.SenderClientId, cardSpawnParams.SiblingIndex,
                     new CardOperation(OwnerClientId, cardSpawnParams.Operation)));
-            OnHeldCardLanded(cardSpawnParams.CardId);
+            OnHeldCardLandedOnTable(cardSpawnParams.CardId, card);
         }
 
         /// <summary>

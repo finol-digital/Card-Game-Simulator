@@ -20,11 +20,23 @@ namespace Cgs.Play.Multiplayer
         private sealed class HeldCard
         {
             public string CardId;
-            public int Index;
+            // In the hand, stack or zone that it was lifted from, if it was not directly on the mat
+            public HeldPlace Place;
             // Only one of these is set, for where it was lifted from
             public int? Hand;
             public CardStack Stack;
             public SessionCard TableCard;
+            // For a card from the table, among all that is on it
+            public HeldPlace Layer;
+
+            public SessionCard DescribeTableCard()
+            {
+                var card = TableCard.Copy();
+                card.Order = Layer.Index;
+                if (card.Zone != null)
+                    card.Zone.Place = Place.Index;
+                return card;
+            }
         }
 
         // Server-only, in the order that the cards were lifted
@@ -104,52 +116,45 @@ namespace Cgs.Play.Multiplayer
                 _heldCards.Add(card);
         }
 
+        private static HeldCard FromHand(string cardId, int hand, int index) =>
+            new() { CardId = cardId, Hand = hand, Place = new HeldPlace(hand, index) };
+
+        private static HeldCard FromStack(string cardId, CardStack stack, int index) =>
+            new() { CardId = cardId, Stack = stack, Place = new HeldPlace(stack, index) };
+
+        private static HeldCard FromTable(string cardId, CardModel card)
+        {
+            var tableCard = GameSessionCapture.Describe(Table, card);
+            return new HeldCard
+            {
+                CardId = cardId, TableCard = tableCard, Layer = new HeldPlace(Table, tableCard.Order),
+                Place = tableCard.Zone == null ? null : new HeldPlace(card.ParentCardZone, tableCard.Zone.Place)
+            };
+        }
+
         // A guest can hold several cards and drop them one by one. All that a guest sends arrives in order, so a card
         // is always lifted before it lands. Cards with the same ID are the same to a session.
-        private void OnHeldCardLanded(string cardId)
+        private void OnHeldCardLanded(string cardId, HeldCard destination = null)
         {
             var index = _heldCards.FindIndex(held => held.CardId == cardId);
             if (index < 0)
                 return;
-            var landed = _heldCards[index];
+            var origin = _heldCards[index];
             _heldCards.RemoveAt(index);
-            CloseGap(landed, index);
+            HeldPlace.Land(_heldCards.ConvertAll(held => held.Place), index, origin.Place, destination?.Place);
+            HeldPlace.Land(_heldCards.ConvertAll(held => held.Layer), index, origin.Layer, destination?.Layer);
         }
 
-        // The cards that were lifted before this one were counted with it still in place, but it does not go back there
-        private void CloseGap(HeldCard landed, int liftedBefore)
+        private void OnHeldCardLandedOnTable(string cardId, CardModel card)
         {
-            var index = landed.Index;
-            var order = landed.TableCard?.Order ?? 0;
-            var place = landed.TableCard?.Zone?.Place ?? 0;
-            for (var i = liftedBefore - 1; i >= 0; i--)
-            {
-                var held = _heldCards[i];
-                if (held.TableCard != null && landed.TableCard != null)
-                {
-                    held.TableCard.Order = CloseGap(held.TableCard.Order, ref order);
-                    if (held.TableCard.Zone != null && held.TableCard.Zone.Index == landed.TableCard.Zone?.Index)
-                        held.TableCard.Zone.Place = CloseGap(held.TableCard.Zone.Place, ref place);
-                }
-                else if (held.TableCard == null && landed.TableCard == null && held.Hand == landed.Hand &&
-                         ReferenceEquals(held.Stack, landed.Stack))
-                    held.Index = CloseGap(held.Index, ref index);
-            }
-        }
-
-        // Also changes the gap to where it was before the other card was lifted
-        private static int CloseGap(int position, ref int gap)
-        {
-            if (gap < position)
-                return position - 1;
-            gap++;
-            return position;
+            if (_heldCards.Count > 0)
+                OnHeldCardLanded(cardId, FromTable(cardId, card));
         }
 
         /// <summary>Remembers a card that this guest lifts from the table, just before the server removes it.</summary>
         internal void HoldTableCard(CardModel card)
         {
-            Hold(new HeldCard { CardId = card.Id, TableCard = GameSessionCapture.Describe(Table, card) });
+            Hold(FromTable(card.Id, card));
         }
 
         internal SessionSeat DescribeSeat()
@@ -176,7 +181,7 @@ namespace Cgs.Play.Multiplayer
             {
                 var held = _heldCards[i];
                 if (held.TableCard != null)
-                    session.Insert(held.TableCard);
+                    session.Insert(held.DescribeTableCard());
                 else if (held.Stack != null && stacks.TryGetValue(held.Stack, out var stack))
                     Insert(stack.Cards, held);
                 else
@@ -193,7 +198,7 @@ namespace Cgs.Play.Multiplayer
         }
 
         private static void Insert(List<string> cardIds, HeldCard held) =>
-            cardIds.Insert(Math.Clamp(held.Index, 0, cardIds.Count), held.CardId);
+            cardIds.Insert(Math.Clamp(held.Place.Index, 0, cardIds.Count), held.CardId);
 
         // Puts the cards that this guest held as they left back on the table, or in the hand that is kept for them
         private void ReturnHeldCards(SessionSeat seat)
@@ -202,9 +207,9 @@ namespace Cgs.Play.Multiplayer
             {
                 var held = _heldCards[i];
                 if (held.TableCard != null)
-                    GameSessionRestore.CreateCard(Table, held.TableCard);
+                    GameSessionRestore.CreateCard(Table, held.DescribeTableCard());
                 else if (held.Stack != null && held.Stack.IsSpawned && !held.Stack.ToDelete)
-                    held.Stack.OwnerInsert(Math.Clamp(held.Index, 0, held.Stack.Cards.Count), held.CardId);
+                    held.Stack.OwnerInsert(Math.Clamp(held.Place.Index, 0, held.Stack.Cards.Count), held.CardId);
                 else
                     PutBackInHand(seat, held);
             }
