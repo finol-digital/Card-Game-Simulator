@@ -1035,8 +1035,10 @@ namespace Cgs.Play.Multiplayer
                     Hold(FromHand(cardId, handIndex, previousIndex));
             }
 
+            // A card that is added to a hand that is not shown is sent without its place, as the last one
+            newIndex = Math.Min(newIndex, ids.Count);
             if (newIndex >= 0)
-                ids.Insert(Math.Min(newIndex, ids.Count), cardId);
+                ids.Insert(newIndex, cardId);
             if (previousIndex < 0)
                 OnHeldCardLanded(cardId, FromHand(cardId, handIndex, newIndex));
             _handCards[handIndex] = CgsNetStringList.Of(ids.Select(id => (CgsNetString)id));

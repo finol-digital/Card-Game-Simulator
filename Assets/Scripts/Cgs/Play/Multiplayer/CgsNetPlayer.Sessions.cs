@@ -133,7 +133,8 @@ namespace Cgs.Play.Multiplayer
         }
 
         // A guest can hold several cards and drop them one by one. All that a guest sends arrives in order, so a card
-        // is always lifted before it lands. Cards with the same ID are the same to a session.
+        // is always lifted before it lands. Netcode only documents that for messages to the same object, but sends all
+        // reliable messages in one sequence, so check it when updating. Cards with the same ID are the same to a session.
         private void OnHeldCardLanded(string cardId, HeldCard destination = null)
         {
             var index = _heldCards.FindIndex(held => held.CardId == cardId);

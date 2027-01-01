@@ -324,6 +324,35 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CardsGoBackInTheHandBeforeOneThatWasAddedLast()
+        {
+            yield return OpenHostedTable();
+            Guest guest = null;
+            yield return Join("Ben", joined => guest = joined);
+            yield return Deal(guest, 4);
+            yield return WaitUntil(() => guest.Own.HandCards.Count > 0 && HandOf(guest.Own).Length == 4,
+                "The guest has the hand");
+            var ids = HandOf(guest.OnHost).ToList();
+            var held = new GameObject("Held card", typeof(RectTransform), typeof(CardModel));
+            held.GetComponent<CardModel>().enabled = false;
+            held.transform.SetParent(CardGameManager.Instance.CardCanvases.First(canvas => canvas != null).transform);
+            guest.Own.RequestHandEdit(0, ids[1], 1, -1);
+            guest.Own.RequestHandEdit(0, ids[2], 1, -1, new[] { ids[0], ids[2], ids[3] });
+            guest.Own.RequestHandEdit(0, ids[0], 0, -1, new[] { ids[0], ids[3] });
+            yield return WaitUntil(() => HandOf(guest.OnHost).Length == 1, "The guest lifts three cards");
+            // As when the hand is not shown
+            guest.Own.RequestHandEdit(0, ids[0], -1, int.MaxValue);
+            yield return WaitUntil(() => HandOf(guest.OnHost).Length == 2, "The guest puts one at the end");
+            CollectionAssert.AreEqual(new[] { ids[1], ids[2], ids[3], ids[0] },
+                CaptureTable().Seats.Single(seat => seat.Index == 1).Hands.Single().Cards);
+
+            yield return WaitUntilGone(guest);
+            Object.Destroy(held);
+            CollectionAssert.AreEqual(new[] { ids[1], ids[2], ids[3], ids[0] },
+                HeldSeats.Seats.Single().Describe().Hands.Single().Cards);
+        }
+
+        [UnityTest]
         public IEnumerator CardsFromTheTableGoBackAroundTheDroppedOne()
         {
             yield return OpenHostedTable();
