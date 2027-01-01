@@ -7,7 +7,7 @@ Holds the seats of players who are absent from a multiplayer session, so that th
 ## ADDED Requirements
 
 ### Requirement: Absent players' seats are held
-When a guest leaves, or a session is loaded with players who are not present, the host SHALL keep each absent player's seat, name, points, hands and current deck, and SHALL keep saving them with the session. A leaving guest who has no cards, pieces or current deck and unchanged points SHALL NOT have a seat held.
+When a guest leaves, or a session is loaded with players who are not present, the host SHALL keep each absent player's seat, name, points, hands and current deck, and SHALL keep saving them with the session. A leaving guest who has no cards in hand, no pieces and unchanged points SHALL NOT have a seat held, whatever their current deck.
 
 #### Scenario: Guest loses connection
 - **WHEN** a guest with five cards in hand disconnects

@@ -62,10 +62,10 @@ A `GameSessionRecorder` on the play screen captures every 2 seconds, serializes,
 
 To keep it cheap: reuse lists for `GetComponentsInChildren`, read each player's hands once per capture (`HandCards` is slow, so read IDs directly), and serialize and write on a worker thread, except on the web, which has none. Target: under 2 ms of main-thread time per capture with 500 cards on the reference phone. If that fails, spread the capture over frames and discard it if the table changed meanwhile.
 
-**Complete captures.** A capture runs at the end of a frame, when RPCs that arrived together have all been applied, and must find every card exactly once:
+**Complete captures.** A capture runs late in a frame, when RPCs that arrived together have all been applied, and must find every card exactly once:
 - *Deals*: the server moves cards from the deck to `_handCards` in the same call. The client callback only shows them arriving and sends no hand edit.
 - *Cards a guest is holding*: the guest reports when it starts and stops holding cards, in order with its other RPCs. While it holds, the server remembers each card it removes for that guest, with its source and index. Captures put those cards back at their source, or in the guest's hand if the source is gone. So do held seats, when a guest disconnects mid-drag. When the guest stops holding, the list is cleared.
-- *The local player*: capture is skipped while the host itself is dragging, has a card with `IsMovePending`, or has unconfirmed hand edits, and is retried on the next frame at rest. Guests never block a capture.
+- *The local player*: capture is skipped while the host itself is dragging, has a card still landing after its drop, has a card with `IsMovePending`, or has unconfirmed hand edits, and is retried on the next frame at rest. Guests never block a capture.
 
 If an interruption arrives while a capture would be skipped, the last complete save stands.
 
@@ -83,7 +83,7 @@ If an interruption arrives while a capture would be skipped, the last complete s
 
 - Saves alternate between the two files: always overwrite the one that does not hold the newest readable save. Reading takes the readable one with the highest `sequence`. There are no renames, so at every moment one complete save exists, including on the first write after recovering from a damaged file. A partly written file is not valid JSON and is skipped.
 - The last session is the one with the newest `savedAt` in a readable file. There is no separate index that could disagree.
-- Keep 10 per game, pruned when a new session is first written. Files of a newer version are neither counted nor pruned.
+- Keep 10 per game, pruned when a new session is first written. Files of a newer version are neither counted nor pruned. A session with a file of a newer version is not offered at all, even if its other file is readable, so it is never continued and that file is never overwritten. An original that a kept session replaces because something was missing (D5) is also kept, in addition to the 10.
 - `CardGameManager.Delete` removes the folder. The move in `UnityCardGame.ReadProperties` when a game's ID changes also moves the sessions folder, and the folder rather than the `gameId` field decides which game a session belongs to.
 - On the web, the data folder is in IndexedDB and is written back asynchronously. Verify that a save survives closing the tab, and request a sync if it does not.
 
@@ -97,7 +97,7 @@ Restoring always builds a local table first. Single-player then continues with `
 
 Restore uses `ResetPlayArea` (zones and mat), then creates pieces with `autoStackCards: false` and the `CardZone` insertion path, then hands through `CardDrawer`, then points. It does not go through `LoadDeck` or `DecksCallback`, so no start prompts can appear. The model is validated against the game's cards before the table is touched. An exception part-way resets the table and falls back to a new game.
 
-With missing cards, the recorder continues under a new session ID with the same `tableId`, which leaves the original intact in case the game is fixed.
+With missing cards, the recorder continues under a new session ID with the same `tableId`, which leaves the original intact in case the game is fixed. It records the original's ID as `originalId`, so that the original is not pruned while the new session is kept.
 
 Internet hosting can fail before the host starts, which leaves the offline table as it is, or after: the lobby is created only once the pieces have been spawned, and its failure shuts the network down. In that case, flush first, close the recorder, and when the shutdown is complete restore that capture to an offline table and record again under the same session. The failure is reported as today.
 
@@ -105,7 +105,7 @@ Internet hosting can fail before the host starts, which leaves the offline table
 
 The server keeps a registry of held seats. A seat is added from a loaded session, or in the player's despawn on the server while the network is not shutting down. Captures write present players and held seats alike. Restart clears the registry.
 
-Every held seat reserves its index, even with no cards in hand, so a returning player can never collide with someone who took their place. A leaving guest's seat is not held at all if it has no cards in hand, no pieces, no current deck and unchanged points; its key is then forgotten, and the guest returns as a new player.
+Every held seat reserves its index, even with no cards in hand, so a returning player can never collide with someone who took their place. A leaving guest's seat is not held at all if it has no cards in hand, no pieces and unchanged points. A current deck alone does not count, since every player is pointed at a shared deck on joining; its key is then forgotten, and the guest returns as a new player.
 
 Recognition: each installation has a random secret in `PlayerPrefs`. On joining, the host sends the session's `tableId` and the guest answers with `SHA-256(secret + tableId)`. The host saves that as `playerKey`. It is sent by RPC to the server only and never put in a replicated variable.
 

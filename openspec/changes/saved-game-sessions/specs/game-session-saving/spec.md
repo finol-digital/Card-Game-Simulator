@@ -105,7 +105,7 @@ CGS SHALL keep the previous complete save until a new one is complete. If the ne
 - **THEN** play continues, the player is told once that the session is not being saved, and CGS tries again after later changes
 
 ### Requirement: Recent sessions are kept for each game
-CGS SHALL save a new session separately from earlier ones and SHALL keep the 10 most recently saved sessions of each game. Starting a new game or restarting SHALL begin a new session. Continuing a loaded session SHALL update that session.
+CGS SHALL save a new session separately from earlier ones and SHALL keep the 10 most recently saved sessions of each game, and the original of any of those that was continued with something missing. Starting a new game or restarting SHALL begin a new session. Continuing a loaded session SHALL update that session.
 
 #### Scenario: Declined session is kept
 - **WHEN** a player declines the last session and plays a new game

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Restored playables return to their seat's player
-When a session is restored, each playable MUST be owned by the player in the seat that owned it when it was saved. While that seat is absent, the host MUST own it; when the seat is reclaimed, playables that still belong to the seat MUST be transferred to the reclaiming player.
+When a session is restored, each playable MUST be owned by the player in the seat that owned it when it was saved. While that seat is absent, the host MUST own it unless another player takes it. When the seat is reclaimed, the seat's playables MUST be transferred to the reclaiming player, except those that another player has taken.
 
 #### Scenario: Guest reclaims a seat
 - **WHEN** a guest reclaims seat 1 in a restored session

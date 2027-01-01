@@ -105,7 +105,7 @@ If saved cards, boards or zones no longer exist in the game, CGS SHALL load the 
 - **THEN** it is continued as a new session, and the original session is unchanged
 
 ### Requirement: Sessions that cannot be read do not block play
-CGS SHALL NOT offer a damaged session or one saved by a newer, unsupported version, and SHALL NOT delete one saved by a newer version. If loading fails after it starts, CGS SHALL report it and start a new game.
+CGS SHALL NOT offer a damaged session or one saved by a newer, unsupported version, and SHALL NOT delete or overwrite one saved by a newer version. If loading fails after it starts, CGS SHALL report it and start a new game.
 
 #### Scenario: Newest session is damaged
 - **WHEN** the newest session and its previous save are unreadable and an older session is readable
