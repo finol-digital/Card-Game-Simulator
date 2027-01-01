@@ -49,6 +49,7 @@ namespace Cgs.Play.Sessions
         private bool _wasHosted;
         private bool _isErrorShown;
         private float _nextCheckTime;
+        // Or what was loaded, until the first capture
         private GameSession _lastCapture;
 
         private void Awake()
@@ -68,6 +69,7 @@ namespace Cgs.Play.Sessions
         {
             BeginNew(original.TableId);
             _originalId = original.Id;
+            _lastCapture = original;
         }
 
         /// <summary>Goes on with a session that was loaded.</summary>
@@ -76,6 +78,7 @@ namespace Cgs.Play.Sessions
             Begin(session.Id, session.TableId, session.Sequence);
             _originalId = session.OriginalId;
             _hasContent = true;
+            _lastCapture = session;
         }
 
         private void Begin(string sessionId, string tableId, long sequence)
@@ -172,7 +175,7 @@ namespace Cgs.Play.Sessions
 
         /// <summary>Saves the table, and then no longer, before the table goes away.</summary>
         /// <param name="isShuttingDown">Whether the network is already stopping, but the table is still whole.</param>
-        /// <returns>The table as it was saved, if it was.</returns>
+        /// <returns>The table as it was last saved or loaded, if it was.</returns>
         public GameSession Close(bool isShuttingDown = false)
         {
             if (!IsRecording)

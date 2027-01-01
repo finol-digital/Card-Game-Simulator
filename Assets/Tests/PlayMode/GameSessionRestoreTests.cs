@@ -115,6 +115,43 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HostingThatFailsBeforeTheFirstSaveKeepsTheTable()
+        {
+            yield return LoadEverything();
+            var saved = Capture();
+            yield return LetHostingStart();
+            Table.Recorder.Continue(WithId(saved));
+            // Nothing can be captured while a card is being moved
+            var held = new GameObject("Held card", typeof(RectTransform), typeof(CardModel));
+            held.GetComponent<CardModel>().enabled = false;
+            held.transform.SetParent(CardGameManager.Instance.CardCanvases.First(canvas => canvas != null).transform);
+            Assert.IsFalse(GameSessionCapture.IsPossible(Table));
+            yield return CgsNetManager.Instance.StopHostingButKeepTable();
+            Object.Destroy(held);
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(saved, Capture());
+            Assert.AreEqual("again", Table.Recorder.SessionId);
+            Assert.IsTrue(Table.Recorder.IsRecording);
+        }
+
+        [UnityTest]
+        public IEnumerator HostingThatFailsWithNothingToSaveGoesOnSaving()
+        {
+            yield return OpenLocalTable();
+            yield return LetHostingStart();
+            Table.Recorder.BeginNew();
+            var held = new GameObject("Held card", typeof(RectTransform), typeof(CardModel));
+            held.GetComponent<CardModel>().enabled = false;
+            held.transform.SetParent(CardGameManager.Instance.CardCanvases.First(canvas => canvas != null).transform);
+            var tableId = Table.Recorder.TableId;
+            yield return CgsNetManager.Instance.StopHostingButKeepTable();
+            Object.Destroy(held);
+            yield return null;
+            Assert.IsTrue(Table.Recorder.IsRecording);
+            Assert.AreEqual(tableId, Table.Recorder.TableId);
+        }
+
+        [UnityTest]
         public IEnumerator WhatTheGameNoLongerHasIsLeftOutAndTheOriginalIsKept()
         {
             yield return OpenLocalTable();

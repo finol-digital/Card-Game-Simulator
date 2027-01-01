@@ -285,6 +285,76 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CardsFromTheSameDeckGoBackAroundTheDroppedOnes()
+        {
+            yield return OpenHostedTable();
+            Guest guest = null;
+            yield return Join("Ben", joined => guest = joined);
+            var deck = Table.CurrentDeckStack;
+            var before = deck.GetCardIds();
+            var held = new GameObject("Held card", typeof(RectTransform), typeof(CardModel));
+            held.GetComponent<CardModel>().enabled = false;
+            held.transform.SetParent(CardGameManager.Instance.CardCanvases.First(canvas => canvas != null).transform);
+            // The cards that were at 4, 5 and 3
+            foreach (var index in new[] { 4, 4, 3 })
+                guest.Own.RequestRemoveAt(Replica(guest, deck).gameObject, index);
+            yield return WaitUntil(() => deck.Cards.Count == before.Count - 3, "The guest lifts three cards");
+
+            var expected = before.ToList();
+            foreach (var dropped in new[] { before[5], before[3] })
+            {
+                guest.Own.RequestNewCard(dropped, new Vector2(-200, 200), Quaternion.identity, false, false);
+                yield return WaitUntil(() => CaptureTable().Cards.Any(card => card.Id == dropped), "The guest drops one");
+                expected.Remove(dropped);
+                CollectionAssert.AreEqual(expected, CaptureTable().Stacks.Single().Cards);
+            }
+
+            yield return WaitUntilGone(guest);
+            Object.Destroy(held);
+            yield return null;
+            CollectionAssert.AreEqual(expected, deck.GetCardIds());
+        }
+
+        [UnityTest]
+        public IEnumerator CardsFromTheTableGoBackAroundTheDroppedOne()
+        {
+            yield return OpenHostedTable();
+            Guest guest = null;
+            yield return Join("Ben", joined => guest = joined);
+            yield return Deal(guest, 3);
+            var ids = HandOf(guest.OnHost).ToList();
+            for (var i = 0; i < ids.Count; i++)
+            {
+                var id = ids[i];
+                guest.Own.RequestNewCard(id, new Vector2(-300 + 200 * i, 200), Quaternion.identity, false, false);
+                yield return WaitUntil(() => CaptureTable().Cards.Any(card => card.Id == id), "The guest plays a card");
+            }
+
+            yield return new WaitForSeconds(0.5f);
+            var order = CaptureTable().Cards.ToDictionary(card => card.Id, card => card.Order);
+            var held = new GameObject("Held card", typeof(RectTransform), typeof(CardModel));
+            held.GetComponent<CardModel>().enabled = false;
+            held.transform.SetParent(CardGameManager.Instance.CardCanvases.First(canvas => canvas != null).transform);
+            guest.Own.OnLiftedCard();
+            foreach (var id in new[] { ids[1], ids[0] })
+            {
+                var card = Table.PlayAreaCardZone.GetComponentsInChildren<CardModel>()
+                    .First(model => model.NetworkManager == CgsNetManager.Instance && model.Id == id);
+                typeof(CgsNetPlayable).GetMethod("DeleteServerRpc", Private)!.Invoke(
+                    Replica(guest, card).GetComponent<CardModel>(), new object[] { true, default(RpcParams) });
+                yield return WaitUntil(() => card == null, "The guest lifts a card");
+            }
+
+            guest.Own.RequestHandEdit(0, ids[0], -1, 0);
+            yield return WaitUntil(() => HandOf(guest.OnHost).Contains(ids[0]), "The guest takes one in hand");
+            var after = CaptureTable().Cards.ToDictionary(card => card.Id, card => card.Order);
+            Assert.AreEqual(2, after.Count);
+            Assert.AreEqual(order[ids[1]] - 1, after[ids[1]]);
+            Assert.AreEqual(order[ids[2]] - 1, after[ids[2]]);
+            Object.Destroy(held);
+        }
+
+        [UnityTest]
         public IEnumerator DroppingACardForgetsWhereItWas()
         {
             yield return OpenHostedTable();

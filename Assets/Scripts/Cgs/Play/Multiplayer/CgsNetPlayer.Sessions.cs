@@ -104,12 +104,46 @@ namespace Cgs.Play.Multiplayer
                 _heldCards.Add(card);
         }
 
-        // A guest can hold several cards and drop them one by one. Cards with the same ID are the same to a session.
+        // A guest can hold several cards and drop them one by one. All that a guest sends arrives in order, so a card
+        // is always lifted before it lands. Cards with the same ID are the same to a session.
         private void OnHeldCardLanded(string cardId)
         {
             var index = _heldCards.FindIndex(held => held.CardId == cardId);
-            if (index >= 0)
-                _heldCards.RemoveAt(index);
+            if (index < 0)
+                return;
+            var landed = _heldCards[index];
+            _heldCards.RemoveAt(index);
+            CloseGap(landed, index);
+        }
+
+        // The cards that were lifted before this one were counted with it still in place, but it does not go back there
+        private void CloseGap(HeldCard landed, int liftedBefore)
+        {
+            var index = landed.Index;
+            var order = landed.TableCard?.Order ?? 0;
+            var place = landed.TableCard?.Zone?.Place ?? 0;
+            for (var i = liftedBefore - 1; i >= 0; i--)
+            {
+                var held = _heldCards[i];
+                if (held.TableCard != null && landed.TableCard != null)
+                {
+                    held.TableCard.Order = CloseGap(held.TableCard.Order, ref order);
+                    if (held.TableCard.Zone != null && held.TableCard.Zone.Index == landed.TableCard.Zone?.Index)
+                        held.TableCard.Zone.Place = CloseGap(held.TableCard.Zone.Place, ref place);
+                }
+                else if (held.TableCard == null && landed.TableCard == null && held.Hand == landed.Hand &&
+                         ReferenceEquals(held.Stack, landed.Stack))
+                    held.Index = CloseGap(held.Index, ref index);
+            }
+        }
+
+        // Also changes the gap to where it was before the other card was lifted
+        private static int CloseGap(int position, ref int gap)
+        {
+            if (gap < position)
+                return position - 1;
+            gap++;
+            return position;
         }
 
         /// <summary>Remembers a card that this guest lifts from the table, just before the server removes it.</summary>

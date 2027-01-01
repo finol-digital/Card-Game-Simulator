@@ -406,8 +406,12 @@ namespace Cgs.Play.Multiplayer
                 yield return null;
             // What was shared is destroyed at the end of the frame
             yield return null;
-            if (table != null && session != null)
+            if (table == null)
+                yield break;
+            if (session != null)
                 table.ContinueOffline(session);
+            else
+                table.Recorder.BeginNew(table.Recorder.TableId);
         }
 
         private static async Task<Tuple<RelayServerData, string>> AllocateRelayServerAndGetCode(int maxConnections,
