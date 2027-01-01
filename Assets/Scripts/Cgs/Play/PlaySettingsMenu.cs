@@ -27,6 +27,7 @@ namespace Cgs.Play
         [SerializeField] InputField dieFaceCountInputField;
         [SerializeField] Toggle showActionsMenuToggle;
         [SerializeField] Toggle alwaysLoadStartDecksToggle;
+        [SerializeField] Toggle alwaysLoadLastSessionToggle;
         [SerializeField] Transform launchNativeButton;
         [SerializeField] Transform viewRulesButton;
         [SerializeField] ScrollRect scrollRect;
@@ -72,6 +73,7 @@ namespace Cgs.Play
             var game = CardGameManager.Current;
             alwaysLoadStartDecksToggle.gameObject.SetActive(game.GameStartDecks.Count > 0);
             alwaysLoadStartDecksToggle.SetIsOnWithoutNotify(PlaySettings.GetAlwaysLoadStartDecks(game.Id));
+            alwaysLoadLastSessionToggle.SetIsOnWithoutNotify(PlaySettings.GetAlwaysLoadLastSession(game.Id));
 #if CGS_SINGLEGAME && CGS_SINGLEPLAYER
             launchNativeButton.gameObject.SetActive(true);
             viewRulesButton.gameObject.SetActive(false);
@@ -160,6 +162,12 @@ namespace Cgs.Play
         public void SetAlwaysLoadStartDecks(bool alwaysLoad)
         {
             PlaySettings.SetAlwaysLoadStartDecks(CardGameManager.Current.Id, alwaysLoad);
+        }
+
+        [UsedImplicitly]
+        public void SetAlwaysLoadLastSession(bool alwaysLoad)
+        {
+            PlaySettings.SetAlwaysLoadLastSession(CardGameManager.Current.Id, alwaysLoad);
         }
 
         [UsedImplicitly]

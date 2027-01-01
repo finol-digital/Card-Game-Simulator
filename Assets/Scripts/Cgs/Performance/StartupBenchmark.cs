@@ -11,6 +11,7 @@ using System.Text;
 using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Drawer;
+using Cgs.Play.Sessions;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
@@ -56,6 +57,7 @@ namespace Cgs.Performance
 
         private BenchmarkOptions _options;
         private string _runId;
+        private bool _wereSessionsDisabled;
         private string _runFileError;
         private bool _gameSwitched;
         private string _gameLoadFailure;
@@ -80,6 +82,9 @@ namespace Cgs.Performance
         {
             _options = options;
             _runId = options.RunId;
+            // Every run must do the same, whatever was played before
+            _wereSessionsDisabled = GameSessionRecorder.IsDisabled;
+            GameSessionRecorder.IsDisabled = true;
             StartupTimeline.Session.SummaryWritten += OnSummaryWritten;
             ConsumeRunFile();
             CreateOverlay();
@@ -89,8 +94,10 @@ namespace Cgs.Performance
         {
             if (StartupTimeline.Session != null)
                 StartupTimeline.Session.SummaryWritten -= OnSummaryWritten;
-            if (Instance == this)
-                Instance = null;
+            if (Instance != this)
+                return;
+            Instance = null;
+            GameSessionRecorder.IsDisabled = _wereSessionsDisabled;
         }
 
         private void OnSummaryWritten(StartupSummaryKind kind, string json)

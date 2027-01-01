@@ -6786,9 +6786,9 @@
       "path": "Lobby Menu/Frame/Connection Panel/Player Name/Player Name Label",
       "type": "UnityEngine.UI.Text",
       "property": "text",
-      "text": "Name",
+      "text": "Name:",
       "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-5321441380517756159-0",
-      "key": "common.name"
+      "key": "network.player.name"
     },
     {
       "asset": "Assets/Prefabs/Menus/Lobby Menu.prefab",
@@ -6897,6 +6897,24 @@
       "text": "Join",
       "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-5227736508091945109-0",
       "key": "common.join"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Lobby Menu.prefab",
+      "path": "Lobby Menu/Frame/HostJoin ButtonPair/LoadSession Button",
+      "type": "Cgs.UI.ToolTip",
+      "property": "tooltip",
+      "text": "Load Session",
+      "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-5224862703378103703-0",
+      "key": "common.load.session"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Lobby Menu.prefab",
+      "path": "Lobby Menu/Frame/HostJoin ButtonPair/LoadSession Button/Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Load Session",
+      "id": "GlobalObjectId_V1-1-61b579ded7c51a4409a9f5bee03d3dff-2070334381131332621-0",
+      "key": "common.load.session"
     },
     {
       "asset": "Assets/Prefabs/Menus/Move Menu.prefab",
@@ -7910,6 +7928,87 @@
       "text": "Always Load Start Decks",
       "id": "GlobalObjectId_V1-1-ddf938ce2c5b322429c63267cd84d076-8618342359876317504-0",
       "key": "common.always.load.start.decks"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle",
+      "type": "Cgs.UI.ToolTip",
+      "property": "tooltip",
+      "text": "Load this game's last session without asking when you start in single-player.",
+      "id": "GlobalObjectId_V1-1-ddf938ce2c5b322429c63267cd84d076-1203165097013859428-0",
+      "key": "help.always.load.last.session"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Play Settings Menu.prefab",
+      "path": "Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle/Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Always Load Last Session",
+      "id": "GlobalObjectId_V1-1-ddf938ce2c5b322429c63267cd84d076-5074815297190412879-0",
+      "key": "common.always.load.last.session"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",
+      "path": "Session Load Menu/Session Panel/LoadSession Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Load Session",
+      "id": "GlobalObjectId_V1-1-ebd64118c08b14117bf5224fc93dd3fa-671167513597142978-0",
+      "key": "common.load.session"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",
+      "path": "Session Load Menu/Session Panel/Close Button Variant",
+      "type": "Cgs.UI.ToolTip",
+      "property": "tooltip",
+      "text": "Close",
+      "id": "GlobalObjectId_V1-1-ebd64118c08b14117bf5224fc93dd3fa-5500766383700028909-0",
+      "key": "common.close"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",
+      "path": "Session Load Menu/Session Panel/NoSessions Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "No Sessions Saved",
+      "id": "GlobalObjectId_V1-1-ebd64118c08b14117bf5224fc93dd3fa-5123299679087527343-0",
+      "key": "common.no.sessions.saved"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",
+      "path": "Session Load Menu/Session Panel/Session Selection View/Viewport/Deck Selection Toggle",
+      "type": "Cgs.UI.ToolTip",
+      "property": "tooltip",
+      "text": "Select",
+      "id": "GlobalObjectId_V1-1-ebd64118c08b14117bf5224fc93dd3fa-4434639635819853275-0",
+      "key": "common.select"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",
+      "path": "Session Load Menu/Session Panel/Session Selection View/Viewport/Deck Selection Toggle/Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "*Deck::Name*",
+      "id": "GlobalObjectId_V1-1-ebd64118c08b14117bf5224fc93dd3fa-6081254066666392581-0",
+      "exclusion": "Supplied session time and player names; populated by SessionLoadMenu."
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",
+      "path": "Session Load Menu/Session Panel/Buttons Panel/Host Button/Labeled Button",
+      "type": "Cgs.UI.ToolTip",
+      "property": "tooltip",
+      "text": "Host",
+      "id": "GlobalObjectId_V1-1-ebd64118c08b14117bf5224fc93dd3fa-5477405767025294213-0",
+      "key": "common.host"
+    },
+    {
+      "asset": "Assets/Prefabs/Menus/Session Load Menu.prefab",
+      "path": "Session Load Menu/Session Panel/Buttons Panel/Host Button/Labeled Button/Label",
+      "type": "UnityEngine.UI.Text",
+      "property": "text",
+      "text": "Host",
+      "id": "GlobalObjectId_V1-1-ebd64118c08b14117bf5224fc93dd3fa-4680014497067560978-0",
+      "key": "common.host"
     },
     {
       "asset": "Assets/Prefabs/Play/Multiplayer/Player Nameplates.prefab",

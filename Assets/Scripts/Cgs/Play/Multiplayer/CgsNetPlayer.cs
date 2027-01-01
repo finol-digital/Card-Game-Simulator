@@ -159,7 +159,7 @@ namespace Cgs.Play.Multiplayer
 
         private NetworkVariable<int> _seatIndex;
 
-        // Server-only: lowest seat index not occupied by another spawned player
+        // Server-only: lowest seat index that no other player has and that is not kept for a player who left
         private int NextAvailableSeatIndex
         {
             get
@@ -172,8 +172,9 @@ namespace Cgs.Play.Multiplayer
                     .Where(player => player != null)
                     .Select(player => player.SeatIndex)
                     .ToHashSet();
+                var heldSeats = Table != null ? Table.HeldSeats : null;
                 var seatIndex = 0;
-                while (occupiedSeats.Contains(seatIndex))
+                while (occupiedSeats.Contains(seatIndex) || (heldSeats?.IsHeld(seatIndex) ?? false))
                     seatIndex++;
                 return seatIndex;
             }
@@ -262,6 +263,7 @@ namespace Cgs.Play.Multiplayer
             if (IsServer)
             {
                 _seatIndex.Value = NextAvailableSeatIndex;
+                _isJoining = !IsOwner;
                 Debug.Log($"[CgsNet Player] Assigned seatIndex {_seatIndex.Value} to client {OwnerClientId}");
             }
 
@@ -316,7 +318,7 @@ namespace Cgs.Play.Multiplayer
             for (var i = 0; i < hands.Count; i++)
             {
                 _handCards.Add(CgsNetStringList.Of(hands[i].Select(cardId => (CgsNetString)cardId)));
-                _handNames.Add(i == 0 ? CardDrawer.DefaultHandName : CardDrawer.DefaultDrawerName);
+                _handNames.Add(playController.Drawer.GetLocalHandName(i));
             }
 
             CurrentHand = Mathf.Clamp(playController.Drawer.SelectedHandIndex, 0, hands.Count - 1);
@@ -336,16 +338,18 @@ namespace Cgs.Play.Multiplayer
         {
             Debug.Log("[CgsNet Player] Sending game id...");
             SelectCardGameOwnerClientRpc(CardGameManager.Current.Id,
-                CardGameManager.Current.AutoUpdateUrl?.OriginalString, OwnerClientRpcParams);
+                CardGameManager.Current.AutoUpdateUrl?.OriginalString, PlayController.Instance.Recorder.TableId,
+                OwnerClientRpcParams);
         }
 
         [ClientRpc]
         // ReSharper disable once UnusedParameter.Local
-        private void SelectCardGameOwnerClientRpc(string gameId, string autoUpdateUrl,
+        private void SelectCardGameOwnerClientRpc(string gameId, string autoUpdateUrl, string tableId,
             // ReSharper disable once UnusedParameter.Local
             ClientRpcParams clientRpcParams = default)
         {
             Debug.Log($"[CgsNet Player] Game id is {gameId}! Loading game details...");
+            _tableId = tableId;
             if (CgsNetDiagnostics.IsRecording)
                 CgsNetDiagnostics.Record("game-selection-received", this,
                     $"id={gameId} installed={CardGameManager.Instance.AllCardGames.ContainsKey(gameId)}");
@@ -367,7 +371,6 @@ namespace Cgs.Play.Multiplayer
             }
 
             RequestNameUpdate(Scoreboard.SavedPlayerName);
-            ApplyPlayerRotationServerRpc();
         }
 
         [ServerRpc]
@@ -422,7 +425,11 @@ namespace Cgs.Play.Multiplayer
 
             Debug.Log("[CgsNet Player] Game loaded and ready!");
             CgsNetDiagnostics.Record("game-ready", this);
+            RequestSeat();
+        }
 
+        private void StartAsNewPlayer()
+        {
             switch (CardGameManager.Current.DeckSharePreference)
             {
                 case SharePreference.Individual:
@@ -874,6 +881,7 @@ namespace Cgs.Play.Multiplayer
         public void RequestRemoveAt(GameObject stack, int index)
         {
             Debug.Log($"[CgsNet Player] Requesting remove at {index}...");
+            OnLiftedCard();
             RemoveAtServerRpc(stack, index);
         }
 
@@ -883,7 +891,8 @@ namespace Cgs.Play.Multiplayer
         {
             Debug.Log($"[CgsNet Player] Remove at {index}!");
             var cardStack = ((NetworkObject) stack).GetComponent<CardStack>();
-            cardStack.OwnerRemoveAt(index);
+            if (index >= 0 && index < cardStack.Cards.Count)
+                Hold(new HeldCard { CardId = cardStack.OwnerRemoveAt(index), Index = index, Stack = cardStack });
         }
 
         public void RequestDeal(NetworkObject stack, int count)
@@ -897,6 +906,12 @@ namespace Cgs.Play.Multiplayer
         private void DealServerRpc(NetworkObjectReference stack, int count)
         {
             Debug.Log($"[CgsNet Player] Dealing {count}!");
+            if (_handCards.Count == 0)
+            {
+                Debug.LogWarning("[CgsNet Player] Rejected a deal to a player without a hand.");
+                return;
+            }
+
             var cardStack = ((NetworkObject) stack).GetComponent<CardStack>();
             // The stack is gone once it is empty
             var from = CardMotionEnd.Of(cardStack);
@@ -904,6 +919,13 @@ namespace Cgs.Play.Multiplayer
             var cardIds = new List<CgsNetString>();
             while (cardIds.Count < count && cardStack.Cards.Count > 0)
                 cardIds.Add(cardStack.OwnerPopCard());
+
+            // In the same step, so that the cards are always either in the deck or in the hand
+            var hand = _handCards[0].ToListString();
+            foreach (var cardId in cardIds.Where(IsPlayingCard))
+                hand.Insert(0, cardId);
+            _handCards[0] = CgsNetStringList.Of(hand.Select(cardId => (CgsNetString)cardId));
+            CurrentHand = 0;
             DealClientRpc(cardIds.ToArray(), from, isFacedown, OwnerClientRpcParams);
             AnnounceDeal(cardIds, from);
         }
@@ -915,12 +937,14 @@ namespace Cgs.Play.Multiplayer
             // ReSharper disable once UnusedParameter.Local
             ClientRpcParams clientRpcParams = default)
         {
-            Debug.Log($"[CgsNet Player] Dealt {cardIds}!");
-            PlayController.Instance.AddCardsToHand(
-                cardIds.Where(cardId => !string.IsNullOrEmpty(cardId) && !UnityCard.Blank.Id.Equals(cardId))
-                    .Select(cardId => CardGameManager.Current.Cards[cardId]).ToList(),
+            Debug.Log($"[CgsNet Player] Dealt {cardIds.Length} cards!");
+            PlayController.Instance.ShowDealtCards(
+                cardIds.Where(IsPlayingCard).Select(cardId => CardGameManager.Current.Cards[cardId]).ToList(),
                 from.ToFlightEnd(this), isFacedown);
         }
+
+        private static bool IsPlayingCard(CgsNetString cardId) =>
+            !string.IsNullOrEmpty(cardId) && !UnityCard.Blank.Id.Equals(cardId);
 
         #endregion
 
@@ -971,14 +995,19 @@ namespace Cgs.Play.Multiplayer
                 return;
 
             _sentHandEdits++;
+            if (newIndex < 0)
+                OnLiftedCard();
             var order = priorOrder ?? _handCards[handIndex].ToListString();
-            EditHandServerRpc(handIndex, cardId, previousIndex, newIndex, string.Join("|", order));
+            EditHandServerRpc(handIndex, cardId, previousIndex, newIndex, string.Join("|", order), _restartCount);
         }
 
         [ServerRpc]
-        private void EditHandServerRpc(int handIndex, string cardId, int previousIndex, int newIndex, string priorOrder)
+        private void EditHandServerRpc(int handIndex, string cardId, int previousIndex, int newIndex,
+            string priorOrder, int restartCount)
         {
-            EditHand(handIndex, cardId, previousIndex, newIndex, priorOrder);
+            // The cards of the game before the restart are gone
+            if (restartCount == _restartCount)
+                EditHand(handIndex, cardId, previousIndex, newIndex, priorOrder);
             _seenHandEdits.Value++;
         }
 
@@ -996,6 +1025,8 @@ namespace Cgs.Play.Multiplayer
                     !TryRebaseHandEdit(ids, before, ref previousIndex, ref newIndex))
                     return;
                 ids.RemoveAt(previousIndex);
+                if (newIndex < 0)
+                    Hold(new HeldCard { CardId = cardId, Index = previousIndex, Hand = handIndex });
             }
 
             if (newIndex >= 0)
@@ -1041,6 +1072,8 @@ namespace Cgs.Play.Multiplayer
             }
 
             _handCards.RemoveAt(handIndex);
+            if (handIndex < _handNames.Count)
+                _handNames.RemoveAt(handIndex);
 
             CurrentHand = 0;
             UseHandClientRpc(CurrentHand, OwnerClientRpcParams);
@@ -1292,6 +1325,8 @@ namespace Cgs.Play.Multiplayer
         private void RestartServerRpc()
         {
             Debug.Log("[CgsNet Player] Game server to restart!...");
+            var recorder = PlayController.Instance.Recorder;
+            recorder.Close();
             foreach (var cardStack in PlayController.Instance.PlayAreaCardZone.GetComponentsInChildren<CardStack>())
                 cardStack.MyNetworkObject.Despawn();
             foreach (var cardModel in PlayController.Instance.PlayAreaCardZone.GetComponentsInChildren<CardModel>())
@@ -1300,20 +1335,29 @@ namespace Cgs.Play.Multiplayer
                 die.MyNetworkObject.Despawn();
             foreach (var counter in PlayController.Instance.PlayAreaCardZone.GetComponentsInChildren<Counter>())
                 counter.MyNetworkObject.Despawn();
-            foreach (var player in FindObjectsByType<CgsNetPlayer>())
-                player.RestartClientRpc(player.OwnerClientRpcParams);
+
+            var players = GetServerPlayers(NetworkManager).Append(this).Distinct().ToList();
+            var restartCount = players.Max(player => player._restartCount) + 1;
+            foreach (var player in players)
+                player.ResetForNewGame(restartCount);
+            PlayController.Instance.HeldSeats.Clear();
+            recorder.BeginNew(recorder.TableId);
+            foreach (var player in players)
+            {
+                // A guest without a seat yet starts once they have one
+                if (!player.IsJoining)
+                    player.RestartClientRpc(restartCount, player.OwnerClientRpcParams);
+            }
         }
 
         [ClientRpc]
         // ReSharper disable once UnusedParameter.Local
-        private void RestartClientRpc(ClientRpcParams clientRpcParams = default)
+        private void RestartClientRpc(int restartCount, ClientRpcParams clientRpcParams = default)
         {
             Debug.Log("[CgsNet Player] Game is restarting!...");
+            _restartCount = restartCount;
             PlayController.Instance.ResetPlayArea();
             PlayController.Instance.Drawer.Clear();
-            Points = CardGameManager.Current.GameStartPointsCount;
-            CurrentDeck = null;
-            CurrentHand = 0;
             StartCoroutine(WaitToRestartGame());
         }
 
@@ -1353,7 +1397,19 @@ namespace Cgs.Play.Multiplayer
             // Every player is despawned when the game ends, but otherwise only one who left
             var isLeaving = !IsOwner && NetworkManager == CgsNetManager.Instance && !NetworkManager.ShutdownInProgress;
             if (isLeaving && PlayController.Instance != null)
+            {
                 PlayController.Instance.PlayerNameplates.ShowLeft(Name);
+                if (IsServer)
+                    KeepSeat();
+            }
+
+            if (IsServer)
+            {
+                // The guests are removed one by one before hosting stops, so save while all of them are still here
+                if (NetworkManager.ShutdownInProgress && PlayController.Instance != null)
+                    PlayController.Instance.Recorder.Close(true);
+                StopAskingForSeat();
+            }
 
             _currentDeck.OnValueChanged -= OnCurrentDeckChanged;
             _handCards.OnListChanged -= OnHandCardsChanged;

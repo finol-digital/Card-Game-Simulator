@@ -137,6 +137,15 @@
         "date": "2026-11-26"
       }
     },
+    "common.always.load.last.session": {
+      "text": "Letzte Sitzung immer laden",
+      "status": "machine",
+      "sourceHash": "cf0da7944d9b9b00cd483fdbadda733d098c0d68f751f1248c0a64684f73d5b6",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
     "common.always.load.start.decks": {
       "text": "Startdecks immer laden",
       "status": "machine",
@@ -1019,6 +1028,15 @@
         "date": "2026-10-05"
       }
     },
+    "common.load.session": {
+      "text": "Sitzung laden",
+      "status": "machine",
+      "sourceHash": "7862a59b965a476aafc9b636baf8a162516a1673179a5bb0c6841665e78c7f02",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
     "common.lock.rotation": {
       "text": "Drehung sperren",
       "status": "machine",
@@ -1170,6 +1188,15 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "common.no.sessions.saved": {
+      "text": "Keine gespeicherten Sitzungen",
+      "status": "machine",
+      "sourceHash": "2ac51b8caf374378454d7727825b87bebbb3f9ef2faa0aa6e155806e3bde698c",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "common.offline": {
@@ -2459,6 +2486,15 @@
         "date": "2026-11-26"
       }
     },
+    "help.always.load.last.session": {
+      "text": "Die letzte Sitzung dieses Spiels beim Start im Einzelspieler ohne Nachfrage laden.",
+      "status": "machine",
+      "sourceHash": "8e1d357ef8945a1337b9f07168ef2f890d0d26c9aad6cc966d6d7f97f1cb3971",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
     "help.always.load.start.decks": {
       "text": "Die Startdecks dieses Spiels beim Start ohne Nachfrage laden.",
       "status": "machine",
@@ -2892,6 +2928,15 @@
         "date": "2026-12-31"
       }
     },
+    "network.player.name": {
+      "text": "Name:",
+      "status": "machine",
+      "sourceHash": "a21eabfa54fc161ebd816c29ad89882d1a39bf547fe5df08af43813a97e8842d",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
     "network.room.id": {
       "text": "Raum-ID:",
       "status": "machine",
@@ -2926,6 +2971,24 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "network.seat.give": {
+      "text": "Spielt {player} für {seat} weiter? {seat} ist nicht da.",
+      "status": "machine",
+      "sourceHash": "e43e451f4b40796dd4fdcdd07de503cf2096e84268bfaae59ff2bafb41365534",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "network.seat.wait": {
+      "text": "Warten, bis der Host deinen Platz auswählt...",
+      "status": "machine",
+      "sourceHash": "0a977dd9f0bfcbdde4ecf5dd1864969e426ddd571f4f59e38520aa0422c94351",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "network.server.invalid": {
@@ -3169,6 +3232,42 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "play.session.load.error": {
+      "text": "Die gespeicherte Sitzung konnte nicht geladen werden: {detail}",
+      "status": "machine",
+      "sourceHash": "6b8481aa41fb495627fe15f94a822e2ab10bcbaf42cd5966c7dbb0d95c87beb3",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "play.session.load.last": {
+      "text": "Letzte Sitzung vom {time} laden?",
+      "status": "machine",
+      "sourceHash": "a2ef9cbb60e24020729a77968f3284a446d5425e0b091a166560505b159b7c3a",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "play.session.missing.cards": {
+      "text": "Das Spiel wurde seit dem Speichern geändert. Fehlende Karten: {count}",
+      "status": "machine",
+      "sourceHash": "a9845b53842d113d9e88b23d42f9b85a5afa4d6c9969a49051a30b66ce4babed",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "play.session.save.error": {
+      "text": "Diese Sitzung wird nicht gespeichert und kann später nicht geladen werden: {detail}",
+      "status": "machine",
+      "sourceHash": "38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "play.stack.save": {

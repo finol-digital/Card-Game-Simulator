@@ -272,6 +272,14 @@ namespace Cgs.CardGameView.Multiplayer
 
         public bool ToDelete { get; private set; }
 
+        /// <summary>
+        /// The seat of a player who is not here, if this was theirs. Only the server knows, and anyone can still use this.
+        /// </summary>
+        internal int? KeptForSeat { get; set; }
+
+        /// <summary>Whether this is from a saved table, and so starts as it was instead of being turned or rolled.</summary>
+        internal bool IsRestored { get; set; }
+
         public virtual string ViewValue => "<Playable:Value>";
 
         protected CanvasGroup Visibility => _visibility ??= gameObject.GetOrAddComponent<CanvasGroup>();
@@ -1161,7 +1169,7 @@ namespace Cgs.CardGameView.Multiplayer
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        protected void DeleteServerRpc(RpcParams rpcParams = default)
+        protected void DeleteServerRpc(bool isLifted = false, RpcParams rpcParams = default)
         {
             TraceServerAction("delete-received", rpcParams.Receive.SenderClientId);
             if (!IsClientAuthorized(rpcParams.Receive.SenderClientId))
@@ -1172,8 +1180,16 @@ namespace Cgs.CardGameView.Multiplayer
             }
 
             Debug.Log($"DeleteServerRpc {gameObject.name}");
+            if (isLifted)
+                OnLifted(rpcParams.Receive.SenderClientId);
             MyNetworkObject.Despawn();
             Destroy(gameObject);
+        }
+
+        /// <summary>Called on the server before it deletes this because a player has taken it into their hand.</summary>
+        protected virtual void OnLifted(ulong clientId)
+        {
+            // Child classes may override
         }
     }
 }

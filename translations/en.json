@@ -103,6 +103,12 @@
       "arguments": {},
       "smart": false
     },
+    "common.always.load.last.session": {
+      "text": "Always Load Last Session",
+      "context": "Interface label at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle/Label in Assets/Prefabs/Menus/Play Settings Menu.prefab. A session is the saved table of a game in progress. When on, starting single-player continues the last one without asking. Keep control labels concise.",
+      "arguments": {},
+      "smart": false
+    },
     "common.always.load.start.decks": {
       "text": "Always Load Start Decks",
       "context": "Interface label at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadStartDecks Toggle/Label in Assets/Prefabs/Menus/Play Settings Menu.prefab. When on, starting the current game loads its start decks without asking. Keep control labels concise.",
@@ -693,6 +699,12 @@
       "arguments": {},
       "smart": false
     },
+    "common.load.session": {
+      "text": "Load Session",
+      "context": "Button in the multiplayer lobby and title of the list it opens, in Assets/Prefabs/Menus/Lobby Menu.prefab and Session Load Menu.prefab. Hosts a saved table again. Keep very short: three buttons share one row.",
+      "arguments": {},
+      "smart": false
+    },
     "common.lock.rotation": {
       "text": "Lock Rotation",
       "context": "Tooltip explaining a control at PlayGame Canvas/RotationZoom Panel/LockRotation Button in Assets/Scenes/PlayGame.unity. Keep control labels concise.",
@@ -792,6 +804,12 @@
     "common.no.rooms.found": {
       "text": "No Rooms Found",
       "context": "Interface label or button at Lobby Menu/Frame/Lobby View/Viewport/NoRoomsFound Label in Assets/Prefabs/Menus/Lobby Menu.prefab. Keep control labels concise.",
+      "arguments": {},
+      "smart": false
+    },
+    "common.no.sessions.saved": {
+      "text": "No Sessions Saved",
+      "context": "Shown in Assets/Prefabs/Menus/Session Load Menu.prefab when the list of saved sessions is empty.",
       "arguments": {},
       "smart": false
     },
@@ -1721,6 +1739,12 @@
       "arguments": {},
       "smart": false
     },
+    "help.always.load.last.session": {
+      "text": "Load this game's last session without asking when you start in single-player.",
+      "context": "Tooltip explaining a control at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle in Assets/Prefabs/Menus/Play Settings Menu.prefab. The setting applies only to the game being played.",
+      "arguments": {},
+      "smart": false
+    },
     "help.always.load.start.decks": {
       "text": "Load this game's start decks without asking when it starts.",
       "context": "Tooltip explaining a control at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadStartDecks Toggle in Assets/Prefabs/Menus/Play Settings Menu.prefab. The setting applies only to the game being played. Keep control labels concise.",
@@ -2030,6 +2054,12 @@
       },
       "smart": true
     },
+    "network.player.name": {
+      "text": "Name:",
+      "context": "Label beside the input for the player's own name in the multiplayer lobby, above Room Id: and Password:. Keep the trailing colon to match those labels.",
+      "arguments": {},
+      "smart": false
+    },
     "network.room.id": {
       "text": "Room Id:",
       "context": "CGS runtime network.room.id presentation; keep supplied names and model data unchanged.",
@@ -2051,6 +2081,21 @@
     "network.room.ip.placeholder": {
       "text": "Enter Room IP...",
       "context": "CGS runtime network.room.ip.placeholder presentation; keep supplied names and model data unchanged.",
+      "arguments": {},
+      "smart": false
+    },
+    "network.seat.give": {
+      "text": "Does {player} continue for {seat}, who is not here?",
+      "context": "Question for the host when someone joins while a seat at the table is kept for a player who left. Yes gives the seat with its hand and pieces to the one joining.",
+      "arguments": {
+        "player": "Name of the player joining, unchanged.",
+        "seat": "Name of the player whose seat is kept, unchanged."
+      },
+      "smart": true
+    },
+    "network.seat.wait": {
+      "text": "Waiting for the host to choose your seat...",
+      "context": "Shown to a player who is joining while the host decides whether they take over a kept seat.",
       "arguments": {},
       "smart": false
     },
@@ -2237,6 +2282,38 @@
       "context": "CGS runtime play.restart presentation; keep supplied names and model data unchanged.",
       "arguments": {},
       "smart": false
+    },
+    "play.session.load.error": {
+      "text": "The saved session could not be loaded: {detail}",
+      "context": "Error shown before a new game starts instead.",
+      "arguments": {
+        "detail": "Technical reason, unchanged."
+      },
+      "smart": true
+    },
+    "play.session.load.last": {
+      "text": "Load your last session, saved {time}?",
+      "context": "Question when single-player starts. The answers are Yes, No and Always. No starts a new game.",
+      "arguments": {
+        "time": "Local date and time when the session was saved."
+      },
+      "smart": true
+    },
+    "play.session.missing.cards": {
+      "text": "The game has changed since this was saved. Missing cards: {count}",
+      "context": "Shown after a saved session was loaded without the cards that the game no longer has.",
+      "arguments": {
+        "count": "Number of cards left out."
+      },
+      "smart": true
+    },
+    "play.session.save.error": {
+      "text": "This session is not being saved, so you cannot load it later: {detail}",
+      "context": "Shown once when saving the table fails, for example because the device is full.",
+      "arguments": {
+        "detail": "Technical reason, unchanged."
+      },
+      "smart": true
     },
     "play.stack.save": {
       "text": "Save {name}?",

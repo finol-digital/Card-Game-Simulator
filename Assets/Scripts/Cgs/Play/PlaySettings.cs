@@ -27,6 +27,7 @@ namespace Cgs.Play
         private const string PlayerPrefsDefaultZoom = "DefaultZoom";
         private const string PlayerPrefsPieceSize = "DiceAndCounterDisplaySize";
         private const string PlayerPrefsAlwaysLoadStartDecksPrefix = "AlwaysLoadStartDecks:";
+        private const string PlayerPrefsAlwaysLoadLastSessionPrefix = "AlwaysLoadLastSession:";
 
         public static event Action PieceSizeChanged;
 
@@ -105,16 +106,31 @@ namespace Cgs.Play
 
         /// <summary>Whether starting the game with <paramref name="gameId"/> loads its start decks without asking.</summary>
         public static bool GetAlwaysLoadStartDecks(string gameId) =>
-            !string.IsNullOrEmpty(gameId) && PlayerPrefs.GetInt(PlayerPrefsAlwaysLoadStartDecksPrefix + gameId) == 1;
+            GetGameChoice(PlayerPrefsAlwaysLoadStartDecksPrefix, gameId);
 
-        public static void SetAlwaysLoadStartDecks(string gameId, bool alwaysLoad)
+        public static void SetAlwaysLoadStartDecks(string gameId, bool alwaysLoad) =>
+            SetGameChoice(PlayerPrefsAlwaysLoadStartDecksPrefix, gameId, alwaysLoad);
+
+        /// <summary>
+        /// Whether starting the game with <paramref name="gameId"/> alone loads its last session without asking.
+        /// </summary>
+        public static bool GetAlwaysLoadLastSession(string gameId) =>
+            GetGameChoice(PlayerPrefsAlwaysLoadLastSessionPrefix, gameId);
+
+        public static void SetAlwaysLoadLastSession(string gameId, bool alwaysLoad) =>
+            SetGameChoice(PlayerPrefsAlwaysLoadLastSessionPrefix, gameId, alwaysLoad);
+
+        private static bool GetGameChoice(string prefix, string gameId) =>
+            !string.IsNullOrEmpty(gameId) && PlayerPrefs.GetInt(prefix + gameId) == 1;
+
+        private static void SetGameChoice(string prefix, string gameId, bool isChosen)
         {
             if (string.IsNullOrEmpty(gameId))
                 return;
-            if (alwaysLoad)
-                PlayerPrefs.SetInt(PlayerPrefsAlwaysLoadStartDecksPrefix + gameId, 1);
+            if (isChosen)
+                PlayerPrefs.SetInt(prefix + gameId, 1);
             else
-                PlayerPrefs.DeleteKey(PlayerPrefsAlwaysLoadStartDecksPrefix + gameId);
+                PlayerPrefs.DeleteKey(prefix + gameId);
         }
     }
 }

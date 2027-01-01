@@ -1317,6 +1317,8 @@ namespace Cgs
             {
                 LocalizationCache.Invalidate(Current.GameDirectoryPath);
                 Directory.Delete(Current.GameDirectoryPath, true);
+                if (Directory.Exists(Current.SessionsDirectoryPath))
+                    Directory.Delete(Current.SessionsDirectoryPath, true);
                 AllCardGames.Remove(Current.Id);
                 ResetCurrentToDefault();
                 ResetGameScene();

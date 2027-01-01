@@ -426,8 +426,8 @@ namespace Cgs.CardGameView.Multiplayer
             ((RectTransform)transform).sizeDelta = CardGameManager.PixelsPerInch * cardSize;
             gameObject.GetOrAddComponent<BoxCollider2D>().size = CardGameManager.PixelsPerInch * cardSize;
 
-            if (CgsNetManager.Instance == null || !CgsNetManager.Instance.IsOnline ||
-                (CgsNetManager.Instance.IsServer && !IsSpawned))
+            if (!IsRestored && (CgsNetManager.Instance == null || !CgsNetManager.Instance.IsOnline ||
+                                (CgsNetManager.Instance.IsServer && !IsSpawned)))
             {
                 var targetRotation = Value.GetPropertyValueInt(CardGameManager.Current.CardRotationIdentifier);
                 if (targetRotation == 0)
@@ -1154,9 +1154,20 @@ namespace Cgs.CardGameView.Multiplayer
                 PlaceHolder.gameObject.SetActive(false);
 
             if (IsSpawned)
-                DeleteServerRpc();
+            {
+                if (CgsNetManager.Instance.LocalPlayer != null)
+                    CgsNetManager.Instance.LocalPlayer.OnLiftedCard();
+                DeleteServerRpc(true);
+            }
             else
                 Destroy(gameObject);
+        }
+
+        protected override void OnLifted(ulong clientId)
+        {
+            if (NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) && client.PlayerObject != null &&
+                client.PlayerObject.TryGetComponent<CgsNetPlayer>(out var player))
+                player.HoldTableCard(this);
         }
 
         [PublicAPI]

@@ -34,7 +34,7 @@ namespace Cgs.Play.Multiplayer
 
         private const string StartHostFailedDetail = "The host could not start.";
 
-        private const int DefaultPort = 7777;
+        internal const int DefaultPort = 7777;
         private const int MaxPlayers = 10;
         private const string RelayClientDisconnectedErrorMessage = "The network client disconnected before joining the host.";
         private string _relayJoinReference;
@@ -201,6 +201,14 @@ namespace Cgs.Play.Multiplayer
             Transports = GetComponent<Transports>();
             OnClientConnectedCallback += OnJoinedGame;
             OnClientStopped += OnGameStopped;
+            OnPreShutdown += SaveHostedTable;
+        }
+
+        // Stopping on purpose has already saved the table, but a network failure can also stop the game
+        private void SaveHostedTable()
+        {
+            if (IsServer && LocalPlayer != null && LocalPlayer.IsSpawned && PlayController.Instance != null)
+                PlayController.Instance.Recorder.Close(true);
         }
 
         // Whether this player is in another player's game, so that a stop they did not ask for means the host is gone
@@ -364,7 +372,7 @@ namespace Cgs.Play.Multiplayer
 
             if (createLobbyUtilityTask.IsFaulted)
             {
-                Shutdown();
+                yield return StopHostingButKeepTable();
                 Debug.LogError(GenericConnectionErrorMessage + createLobbyUtilityTask.Exception?.Message);
                 CardGameManager.Instance.Messenger.Show(UiMessage.With("errors.connection", GenericConnectionErrorMessage + createLobbyUtilityTask.Exception?.Message, ("detail", createLobbyUtilityTask.Exception?.Message)));
                 yield break;
@@ -386,6 +394,20 @@ namespace Cgs.Play.Multiplayer
             }
 
             CurrentLobby = null;
+        }
+
+        // Stopping removes what was shared, so the host gets the table back as it was for playing alone
+        internal IEnumerator StopHostingButKeepTable()
+        {
+            var table = PlayController.Instance;
+            var session = table != null ? table.Recorder.Close() : null;
+            Shutdown();
+            while (ShutdownInProgress)
+                yield return null;
+            // What was shared is destroyed at the end of the frame
+            yield return null;
+            if (table != null && session != null)
+                table.ContinueOffline(session);
         }
 
         private static async Task<Tuple<RelayServerData, string>> AllocateRelayServerAndGetCode(int maxConnections,
@@ -878,6 +900,9 @@ namespace Cgs.Play.Multiplayer
             ClearRelayConnectionTracking();
             ClearLanConnectionTracking();
             StopLanDiscovery();
+            // The order in which the app's parts are told to quit is not known, so the table is saved here too
+            if (PlayController.Instance != null)
+                PlayController.Instance.Recorder.Close();
             Shutdown();
             CurrentLobby = null;
             // Stopping ends a hosting attempt before it can clear this itself

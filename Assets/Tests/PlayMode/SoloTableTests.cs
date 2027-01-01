@@ -38,6 +38,9 @@ namespace Tests.PlayMode
         private string _defaultGame;
         private bool _isMenuLoaded;
 
+        private readonly List<NetworkManager> _clients = new();
+
+        /// <summary>The player who joined last.</summary>
         protected NetworkManager Client { get; private set; }
 
         [SetUp]
@@ -54,16 +57,14 @@ namespace Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            if (Client != null)
+            foreach (var client in _clients.Where(client => client != null))
             {
-                if (Client.IsListening)
-                    Client.Shutdown();
-                // Shutting down takes a few frames, and needs the transport that is destroyed with the manager
-                for (var frame = 0; frame < TimeoutFrames && (Client.IsListening || Client.ShutdownInProgress); frame++)
-                    yield return null;
-                Object.Destroy(Client.gameObject);
-                Client = null;
+                yield return Leave(client);
+                Object.Destroy(client.gameObject);
             }
+
+            _clients.Clear();
+            Client = null;
 
             CardGameManager.LaunchDeepLink = _launchDeepLink;
             PlayerPrefs.SetInt(HasSeenWelcome, _hasSeenWelcome);
@@ -86,6 +87,15 @@ namespace Tests.PlayMode
             foreach (var scene in Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
                          .Where(scene => scene != empty).ToList())
                 yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        protected static IEnumerator Leave(NetworkManager client)
+        {
+            if (client.IsListening)
+                client.Shutdown();
+            // Shutting down takes a few frames, and needs the transport that is destroyed with the manager
+            for (var frame = 0; frame < TimeoutFrames && (client.IsListening || client.ShutdownInProgress); frame++)
+                yield return null;
         }
 
         protected static PointerEventData BeginDrag(CardModel cardModel, Vector2 grabOffset)
@@ -304,7 +314,7 @@ namespace Tests.PlayMode
         }
 
         // A second NetworkManager in this process stands in for another device on the local network
-        protected IEnumerator JoinAsAnotherPlayer()
+        protected IEnumerator JoinAsAnotherPlayer(Action<NetworkManager> prepare = null)
         {
             var host = CgsNetManager.Instance;
             // The other player's own table code would act on this process's shared play screen, so it gets no player
@@ -312,6 +322,7 @@ namespace Tests.PlayMode
             var node = new GameObject("Joining player");
             var transport = node.AddComponent<UnityTransport>();
             Client = node.AddComponent<NetworkManager>();
+            _clients.Add(Client);
             Client.enabled = false;
             Client.NetworkConfig = new NetworkConfig();
             Client.NetworkConfig.FromBase64(host.NetworkConfig.ToBase64());
@@ -320,6 +331,7 @@ namespace Tests.PlayMode
                 Client.AddNetworkPrefab(networkPrefab.Prefab);
             var hostTransport = (UnityTransport)host.NetworkConfig.NetworkTransport;
             transport.SetConnectionData("127.0.0.1", hostTransport.ConnectionData.Port, "127.0.0.1");
+            prepare?.Invoke(Client);
             Assert.IsTrue(Client.StartClient(), "The other player starts joining");
             for (var frame = 0; frame < TimeoutFrames && !Client.IsConnectedClient; frame++)
                 yield return null;

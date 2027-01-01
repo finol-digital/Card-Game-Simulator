@@ -1995,6 +1995,61 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 5784078394072498285
+  - m_Id: 31543734435831808
+    m_Key: common.always.load.last.session
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458773
+  - m_Id: 31543734536495104
+    m_Key: common.load.session
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458774
+  - m_Id: 31543734540689408
+    m_Key: common.no.sessions.saved
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458775
+  - m_Id: 31543734578438144
+    m_Key: help.always.load.last.session
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458776
+  - m_Id: 31543734595215360
+    m_Key: network.seat.give
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458777
+  - m_Id: 31543734595215361
+    m_Key: network.seat.wait
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458778
+  - m_Id: 31543734603603968
+    m_Key: play.session.load.error
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458779
+  - m_Id: 31543734603603969
+    m_Key: play.session.load.last
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458780
+  - m_Id: 31543734603603970
+    m_Key: play.session.missing.cards
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458781
+  - m_Id: 31543734603603971
+    m_Key: play.session.save.error
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458782
+  - m_Id: 31552060091523072
+    m_Key: network.player.name
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459009
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
@@ -3590,3 +3645,47 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: '{"text":"Unable to join the game. Check that the host is still online and the room password is correct, then try again. Reference: {reference}","context":"Connection failure message. Reference identifies the local diagnostic attempt; preserve it unchanged. Internet refers to the multiplayer connection source.","arguments":{"reference":"Diagnostic attempt identifier, unchanged."},"smart":true}'
+    - rid: 8382933960306458773
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Always Load Last Session","context":"Interface label at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle/Label in Assets/Prefabs/Menus/Play Settings Menu.prefab. A session is the saved table of a game in progress. When on, starting single-player continues the last one without asking. Keep control labels concise.","arguments":{},"smart":false}'
+    - rid: 8382933960306458774
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Load Session","context":"Button in the multiplayer lobby and title of the list it opens, in Assets/Prefabs/Menus/Lobby Menu.prefab and Session Load Menu.prefab. Hosts a saved table again. Keep very short: three buttons share one row.","arguments":{},"smart":false}'
+    - rid: 8382933960306458775
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"No Sessions Saved","context":"Shown in Assets/Prefabs/Menus/Session Load Menu.prefab when the list of saved sessions is empty.","arguments":{},"smart":false}'
+    - rid: 8382933960306458776
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Load this game''s last session without asking when you start in single-player.","context":"Tooltip explaining a control at Play Settings Menu/Frame/ScrollView Vertical/Viewport/Content/AlwaysLoadLastSession Toggle in Assets/Prefabs/Menus/Play Settings Menu.prefab. The setting applies only to the game being played.","arguments":{},"smart":false}'
+    - rid: 8382933960306458777
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Does {player} continue for {seat}, who is not here?","context":"Question for the host when someone joins while a seat at the table is kept for a player who left. Yes gives the seat with its hand and pieces to the one joining.","arguments":{"player":"Name of the player joining, unchanged.","seat":"Name of the player whose seat is kept, unchanged."},"smart":true}'
+    - rid: 8382933960306458778
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Waiting for the host to choose your seat...","context":"Shown to a player who is joining while the host decides whether they take over a kept seat.","arguments":{},"smart":false}'
+    - rid: 8382933960306458779
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"The saved session could not be loaded: {detail}","context":"Error shown before a new game starts instead.","arguments":{"detail":"Technical reason, unchanged."},"smart":true}'
+    - rid: 8382933960306458780
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Load your last session, saved {time}?","context":"Question when single-player starts. The answers are Yes, No and Always. No starts a new game.","arguments":{"time":"Local date and time when the session was saved."},"smart":true}'
+    - rid: 8382933960306458781
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"The game has changed since this was saved. Missing cards: {count}","context":"Shown after a saved session was loaded without the cards that the game no longer has.","arguments":{"count":"Number of cards left out."},"smart":true}'
+    - rid: 8382933960306458782
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"This session is not being saved, so you cannot load it later: {detail}","context":"Shown once when saving the table fails, for example because the device is full.","arguments":{"detail":"Technical reason, unchanged."},"smart":true}'
+    - rid: 8382933960306459009
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Name:","context":"Label beside the input for the player''s own name in the multiplayer lobby, above Room Id: and Password:. Keep the trailing colon to match those labels.","arguments":{},"smart":false}'

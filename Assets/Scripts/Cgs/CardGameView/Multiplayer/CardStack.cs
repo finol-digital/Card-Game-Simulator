@@ -196,6 +196,18 @@ namespace Cgs.CardGameView.Multiplayer
             }
         }
 
+        /// <returns>The IDs of the cards from the bottom up, even of cards that this game does not have.</returns>
+        public List<string> GetCardIds()
+        {
+            if (!IsOnline)
+                return _cards.Select(card => card.Id).ToList();
+
+            var cardIds = new List<string>(_cardIds.Count);
+            foreach (var cardId in _cardIds)
+                cardIds.Add(cardId);
+            return cardIds;
+        }
+
         // Cards rebuilds its list while online, so this is the cheaper check
         public bool HasCards => IsOnline ? _cardIds.Count > 0 : _cards.Count > 0;
 

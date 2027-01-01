@@ -10,6 +10,7 @@ using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using Cgs.Menu;
+using Cgs.Play.Sessions;
 using Cgs.UI;
 using JetBrains.Annotations;
 using Unity.Services.Lobbies;
@@ -55,6 +56,8 @@ namespace Cgs.Play.Multiplayer
         [SerializeField] InputField roomIdIpInputField;
         [SerializeField] InputField passwordInputField;
         [SerializeField] InputField playerNameInputField;
+        [SerializeField] Button loadSessionButton;
+        [SerializeField] GameObject sessionLoadMenuPrefab;
 
         [UsedImplicitly]
         public bool IsLanConnectionSource
@@ -104,6 +107,13 @@ namespace Cgs.Play.Multiplayer
 
         private Modal _menu;
 
+        private SessionLoadMenu SessionLoader =>
+            _sessionLoader ??= Instantiate(sessionLoadMenuPrefab).GetOrAddComponent<SessionLoadMenu>();
+
+        private SessionLoadMenu _sessionLoader;
+
+        private IReadOnlyList<GameSession> _sessions = Array.Empty<GameSession>();
+
         private bool IsBlocked => Menu.IsBlocked || roomIdIpInputField.isFocused || passwordInputField.isFocused ||
                                   playerNameInputField.isFocused;
 
@@ -125,6 +135,7 @@ namespace Cgs.Play.Multiplayer
             InputSystem.actions.FindAction(Tags.SubMenuFocusPrevious).performed += InputFocusPrevious;
             InputSystem.actions.FindAction(Tags.SubMenuFocusNext).performed += InputFocusNext;
             InputSystem.actions.FindAction(Tags.SubMenuHost).performed += InputHost;
+            InputSystem.actions.FindAction(Tags.DecksLoad).performed += InputLoadSession;
             InputSystem.actions.FindAction(Tags.PlayerSubmit).performed += InputSubmit;
             InputSystem.actions.FindAction(Tags.PlayerCancel).performed += InputCancel;
         }
@@ -245,6 +256,18 @@ namespace Cgs.Play.Multiplayer
                 RefreshSoon();
 
             Redisplay();
+
+            ReadSessions();
+        }
+
+        private void ReadSessions()
+        {
+            loadSessionButton.interactable = false;
+            StartCoroutine(PlayController.ReadSessions(CardGameManager.Current, sessions =>
+            {
+                _sessions = sessions;
+                loadSessionButton.interactable = sessions.Count > 0;
+            }));
         }
 
         // The chosen list searches on the next frame instead of waiting for the refresh interval
@@ -485,6 +508,34 @@ namespace Cgs.Play.Multiplayer
                 ShowConnectionStartError();
         }
 
+        private void InputLoadSession(InputAction.CallbackContext callbackContext)
+        {
+            if (!IsBlocked && loadSessionButton.interactable)
+                LoadSession();
+        }
+
+        [UsedImplicitly]
+        public void LoadSession()
+        {
+            SessionLoader.Show(_sessions, HostSession);
+        }
+
+        // The table is loaded before hosting starts, which then shares it as if it had just been played
+        internal void HostSession(GameSession session)
+        {
+            if (!ValidatePassword(IsInternetConnectionSource) || !PlayController.Instance.TryLoadSession(session))
+                return;
+            if (StartHost())
+            {
+                Hide();
+                return;
+            }
+
+            PlayController.Instance.Recorder.Close();
+            ReadSessions();
+            ShowConnectionStartError();
+        }
+
         private bool ValidatePassword(bool isInternet)
         {
             if (!isInternet || LobbyPassword.IsValid(_password))
@@ -632,6 +683,7 @@ namespace Cgs.Play.Multiplayer
             InputSystem.actions.FindAction(Tags.SubMenuFocusPrevious).performed -= InputFocusPrevious;
             InputSystem.actions.FindAction(Tags.SubMenuFocusNext).performed -= InputFocusNext;
             InputSystem.actions.FindAction(Tags.SubMenuHost).performed -= InputHost;
+            InputSystem.actions.FindAction(Tags.DecksLoad).performed -= InputLoadSession;
             InputSystem.actions.FindAction(Tags.PlayerSubmit).performed -= InputSubmit;
             InputSystem.actions.FindAction(Tags.PlayerCancel).performed -= InputCancel;
         }

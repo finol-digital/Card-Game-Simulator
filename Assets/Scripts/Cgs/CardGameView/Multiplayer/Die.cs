@@ -138,7 +138,7 @@ namespace Cgs.CardGameView.Multiplayer
 
         protected override void OnStartPlayable()
         {
-            if (!NetworkManager.Singleton.IsConnectedClient || IsServer)
+            if (!IsRestored && (!NetworkManager.Singleton.IsConnectedClient || IsServer))
                 _rollRemainingTime = RollTotalTime;
         }
 

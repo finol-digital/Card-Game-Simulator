@@ -55,6 +55,16 @@ namespace FinolDigital.Cgs.Json.Unity
 #endif
         public static string GamesExportPath => GamesDirectoryPath + "Export";
 
+        /// <summary>Saved sessions are not in the games folder, because a game's folder is exported and replaced.</summary>
+#if UNITY_EDITOR || (CGS_DEMO && UNITY_STANDALONE_OSX)
+        public static string SessionsRootPath => Path.Combine(PreviewProfile.DataPath, "sessions");
+#else
+        public static string SessionsRootPath => Path.Combine(Application.persistentDataPath, "sessions");
+#endif
+
+        /// <summary>Where the sessions of this game are saved.</summary>
+        public string SessionsDirectoryPath => Path.Combine(SessionsRootPath, UnityFileMethods.GetSafeFileName(Id));
+
         public string GameDirectoryPath => Path.Combine(GamesDirectoryPath, UnityFileMethods.GetSafeFileName(Id));
 
         public string GameBackupFilePath => Path.Combine(GameDirectoryPath,
@@ -298,6 +308,7 @@ namespace FinolDigital.Cgs.Json.Unity
             {
                 // We need to read the cgs.json file, but reading it can cause *Game:ID* to change, so account for that
                 var gameDirectoryPath = GameDirectoryPath;
+                var sessionsDirectoryPath = SessionsDirectoryPath;
                 var gameFilePath = GameFilePath;
                 if (!File.Exists(gameFilePath))
                     gameFilePath = GameBackupFilePath;
@@ -332,6 +343,8 @@ namespace FinolDigital.Cgs.Json.Unity
                 DefinitionOrigin = LocalizationFiles.ReadDefinitionOrigin(GameDirectoryPath, GameFilePath);
                 DefinitionGeneration++;
                 HasReadProperties = true;
+                if (movedFrom != null)
+                    MoveSessions(sessionsDirectoryPath, SessionsDirectoryPath);
             }
             catch (Exception e)
             {
@@ -380,6 +393,20 @@ namespace FinolDigital.Cgs.Json.Unity
                 {
                     Debug.LogWarning("Game-content presentation refresh failed: " + e.Message);
                 }
+            }
+        }
+
+        // The sessions follow their game when its id changes; failing to move them does not stop the game from loading
+        private static void MoveSessions(string from, string to)
+        {
+            try
+            {
+                if (Directory.Exists(from) && !Directory.Exists(to))
+                    Directory.Move(from, to);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Saved sessions could not be moved: " + e.Message);
             }
         }
 

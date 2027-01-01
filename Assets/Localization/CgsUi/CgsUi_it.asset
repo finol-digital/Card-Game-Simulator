@@ -2090,6 +2090,66 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277773
       - rid: 5784078394072498282
+  - m_Id: 31543734435831808
+    m_Localized: Carica sempre l'ultima sessione
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458763
+  - m_Id: 31543734536495104
+    m_Localized: Carica sessione
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458764
+  - m_Id: 31543734540689408
+    m_Localized: Nessuna sessione salvata
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458765
+  - m_Id: 31543734578438144
+    m_Localized: Carica l'ultima sessione di questo gioco all'avvio in giocatore singolo, senza chiedere.
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458766
+  - m_Id: 31543734595215360
+    m_Localized: "{player} continua al posto di {seat}, che non \xE8 qui?"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277773
+      - rid: 8382933960306458767
+  - m_Id: 31543734595215361
+    m_Localized: "In attesa che l\u2019host scelga il tuo posto..."
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458768
+  - m_Id: 31543734603603968
+    m_Localized: 'Impossibile caricare la sessione salvata: {detail}'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277773
+      - rid: 8382933960306458769
+  - m_Id: 31543734603603969
+    m_Localized: Caricare l'ultima sessione, salvata il {time}?
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277773
+      - rid: 8382933960306458770
+  - m_Id: 31543734603603970
+    m_Localized: "Il gioco \xE8 cambiato da quando \xE8 stata salvata la sessione. Carte mancanti: {count}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277773
+      - rid: 8382933960306458771
+  - m_Id: 31543734603603971
+    m_Localized: 'Questa sessione non viene salvata, quindi non potrai caricarla in seguito: {detail}'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277773
+      - rid: 8382933960306458772
+  - m_Id: 31552060091523072
+    m_Localized: 'Nome:'
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459008
   references:
     version: 2
     RefIds:
@@ -2223,6 +2283,11 @@ MonoBehaviour:
         - id: 7237786089279488
         - id: 31421381907308544
         - id: 31421381907308545
+        - id: 31543734595215360
+        - id: 31543734603603968
+        - id: 31543734603603969
+        - id: 31543734603603970
+        - id: 31543734603603971
     - rid: 7133309420632277774
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3739,3 +3804,47 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"Impossibile partecipare alla partita. Verifica che l\u2019host sia ancora online e che la password della stanza sia corretta, quindi riprova. Riferimento: {reference}\",\"status\":\"machine\",\"sourceHash\":\"52124dda1e4ab1a185ce2eae3db470e44ce0c5a9708ec35978539a271b92851d\",\"provenance\":{\"method\":\"Codex contextual machine draft; English connection error context\",\"date\":\"2026-10-18\"}}"
+    - rid: 8382933960306458763
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Carica sempre l''ultima sessione","status":"machine","sourceHash":"cf0da7944d9b9b00cd483fdbadda733d098c0d68f751f1248c0a64684f73d5b6","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458764
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Carica sessione","status":"machine","sourceHash":"7862a59b965a476aafc9b636baf8a162516a1673179a5bb0c6841665e78c7f02","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458765
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Nessuna sessione salvata","status":"machine","sourceHash":"2ac51b8caf374378454d7727825b87bebbb3f9ef2faa0aa6e155806e3bde698c","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458766
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Carica l''ultima sessione di questo gioco all''avvio in giocatore singolo, senza chiedere.","status":"machine","sourceHash":"8e1d357ef8945a1337b9f07168ef2f890d0d26c9aad6cc966d6d7f97f1cb3971","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458767
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"{player} continua al posto di {seat}, che non \xE8 qui?\",\"status\":\"machine\",\"sourceHash\":\"e43e451f4b40796dd4fdcdd07de503cf2096e84268bfaae59ff2bafb41365534\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458768
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"In attesa che l\u2019host scelga il tuo posto...\",\"status\":\"machine\",\"sourceHash\":\"0a977dd9f0bfcbdde4ecf5dd1864969e426ddd571f4f59e38520aa0422c94351\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458769
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Impossibile caricare la sessione salvata: {detail}","status":"machine","sourceHash":"6b8481aa41fb495627fe15f94a822e2ab10bcbaf42cd5966c7dbb0d95c87beb3","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458770
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Caricare l''ultima sessione, salvata il {time}?","status":"machine","sourceHash":"a2ef9cbb60e24020729a77968f3284a446d5425e0b091a166560505b159b7c3a","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458771
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Il gioco \xE8 cambiato da quando \xE8 stata salvata la sessione. Carte mancanti: {count}\",\"status\":\"machine\",\"sourceHash\":\"a9845b53842d113d9e88b23d42f9b85a5afa4d6c9969a49051a30b66ce4babed\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458772
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Questa sessione non viene salvata, quindi non potrai caricarla in seguito: {detail}","status":"machine","sourceHash":"38ea8da46e076f433f6c5024ce252e3dff2ddff2940295d6db36ff248942c9b2","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306459008
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Nome:","status":"machine","sourceHash":"a21eabfa54fc161ebd816c29ad89882d1a39bf547fe5df08af43813a97e8842d","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
