@@ -10,6 +10,7 @@ CGS is a virtual tabletop: you move cards, manage your hand, and follow your cho
 
 - [Do I need an account?](#do-i-need-an-account)
 - [Try your first table](#try-your-first-table)
+- [Continue a saved table](#continue-a-saved-table)
 - [Play online with friends](#play-online-with-friends)
 - [Mouse and touch controls](#mouse-and-touch-controls)
 - [Hands, decks, and game rules](#hands-decks-and-game-rules)
@@ -43,6 +44,8 @@ This practice session uses **Standard Playing Cards**, included with CGS. It tea
 
    To load this game's starting decks without the prompt from now on, choose **Always** instead. To be asked again, open the play settings during a game and turn off **Always Load Start Decks**.
 
+   If you have played this game before, CGS first asks whether to load your last session. Choose the red cancel button to start a new table. See [Continue a saved table](#continue-a-saved-table).
+
 4. **Put cards in your hand.** If a draw prompt appears, set the number of cards and confirm. For practice, use two cards. Your hand is in the drawer at the bottom of the screen; open it to see your cards. Use **Draw X** (**Deal X** in older versions) to choose a hand size or **Draw 1** to draw one card from your play deck. On a keyboard, with no card selected or dialog open, the corresponding shortcuts are **0** and **1**.
 5. **Play a card.** Drag one card from your hand onto an empty part of the table. Select it and use **Flip** in its action panel to turn it over. The card stays on the table and its displayed face changes.
 
@@ -57,6 +60,15 @@ This practice session uses **Standard Playing Cards**, included with CGS. It tea
    *Select the deck to show its stack actions. Hover over Shuffle to see its tooltip; choose it and confirm when your game's rules call for shuffling.*
 
 You have now loaded a deck, drawn a hand, and played a card. To play a full game, agree on its rules and starting hand size, then carry out those actions on the tabletop. For a discard pile, place cards where your group agrees it belongs; the **Delete** action removes a card rather than choosing a discard pile for you.
+
+## Continue a saved table
+
+CGS saves your table on your device as you play, including the cards, hands, and points. You do not need to save it yourself.
+
+- **Single-player:** when you start a game that has a saved table, CGS asks whether to load the last session. Choose the green checkmark to continue, or the red cancel button to start a new table. Choose **Always** to continue without being asked. To be asked again, open the play settings during a game and turn off **Always Load Last Session**.
+- **Multiplayer:** only the host saves the table. To continue it, the host opens **Multi-player** and chooses **Load Session**, then picks the table by its date and players. Each player who rejoins from the same device gets their hand, points, and pieces back. If CGS does not recognize a player, it asks the host whose place they should take.
+
+CGS keeps the 10 most recent tables for each game. Deleting a game also deletes its saved tables.
 
 ## Play online with friends
 
@@ -118,6 +130,7 @@ A second click/tap on an already-selected card can perform its configured defaul
 | A stack moves when you wanted one card | Begin dragging sooner; holding first moves the whole stack. |
 | One card moves when you wanted the stack | Hold the stack still for about half a second before dragging. |
 | The table will not zoom or rotate | Check the zoom/rotation toggles in the in-game help panel. |
+| A saved table says that cards are missing | The game has changed since the table was saved. CGS loads the rest as a new table and keeps the original. |
 | A lobby is missing or joining fails | Confirm Internet versus LAN, the current Room Id/IP, any password, and matching game content. Ask the host to confirm the room is still open. A game ID is not a Room Id. |
 | Cards or decks differ between players | Check the CGS app version and game content on every device. Custom games without automatic updates may need the same game archive installed by each player. |
 | Only the host can move cards | This is not a registration requirement. Try the same action locally, note whether selection or dragging fails, and report both players' app versions, devices, game, and connection type. |

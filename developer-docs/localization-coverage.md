@@ -38,7 +38,7 @@ control symbols and empty templates do not require their own translation keys.
 
 ## Runtime producers and ownership
 
-`localization-runtime-inventory.json` records 153 literal-key call sites with source
+`localization-runtime-inventory.json` records 159 literal-key call sites with source
 locations. These locations are an audit snapshot; semantic keys remain stable.
 The following state-selected families and adapters supplement those sites:
 

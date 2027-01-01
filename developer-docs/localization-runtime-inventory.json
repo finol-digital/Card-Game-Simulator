@@ -766,6 +766,36 @@
       "source": "Assets/Scripts/Cgs/CardGameView/Viewer/PlayableViewer.cs",
       "line": 299,
       "key": "play.die.value"
+    },
+    {
+      "source": "Assets/Scripts/Cgs/Play/Sessions/GameSessionRecorder.cs",
+      "line": 142,
+      "key": "play.session.save.error"
+    },
+    {
+      "source": "Assets/Scripts/Cgs/Play/Sessions/SessionMessages.cs",
+      "line": 12,
+      "key": "play.session.load.last"
+    },
+    {
+      "source": "Assets/Scripts/Cgs/Play/Sessions/SessionMessages.cs",
+      "line": 13,
+      "key": "network.seat.give"
+    },
+    {
+      "source": "Assets/Scripts/Cgs/Play/Sessions/SessionMessages.cs",
+      "line": 14,
+      "key": "network.seat.wait"
+    },
+    {
+      "source": "Assets/Scripts/Cgs/Play/Sessions/SessionMessages.cs",
+      "line": 26,
+      "key": "play.session.load.error"
+    },
+    {
+      "source": "Assets/Scripts/Cgs/Play/Sessions/SessionMessages.cs",
+      "line": 28,
+      "key": "play.session.missing.cards"
     }
   ]
 }
