@@ -15,6 +15,7 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
+using PlayerPrefs = UnityExtensionMethods.PreviewProfile;
 
 namespace Tests.PlayMode
 {
@@ -24,6 +25,7 @@ namespace Tests.PlayMode
         private const string PrefabPath = "Assets/Prefabs/Menus/Play Settings Menu.prefab";
 
         private string _language;
+        private string _savedLanguage;
         private GameObject _menu;
         private Camera _camera;
         private RenderTexture _texture;
@@ -31,6 +33,9 @@ namespace Tests.PlayMode
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            _savedLanguage = PlayerPrefs.HasKey(CgsLocaleSelector.PreferenceKey)
+                ? PlayerPrefs.GetString(CgsLocaleSelector.PreferenceKey)
+                : null;
             yield return LocalizationSettings.InitializationOperation;
             _language = LocalizationSettings.SelectedLocale.Identifier.Code;
         }
@@ -40,6 +45,12 @@ namespace Tests.PlayMode
         {
             CloseMenu();
             yield return SelectLanguage(_language);
+            // Without a saved language, CGS follows the device
+            if (_savedLanguage != null)
+                PlayerPrefs.SetString(CgsLocaleSelector.PreferenceKey, _savedLanguage);
+            else
+                PlayerPrefs.DeleteKey(CgsLocaleSelector.PreferenceKey);
+            PlayerPrefs.Save();
         }
 
         private static IEnumerator SelectLanguage(string code)
@@ -114,6 +125,15 @@ namespace Tests.PlayMode
             var scroll = _menu.GetComponentInChildren<ScrollRect>();
             var view = EdgesOf(scroll.viewport, scroll.viewport);
             Assert.Greater(scroll.content.childCount, 5);
+            foreach (var part in new[] { scroll.viewport }.Concat(_menu.GetComponentsInChildren<Button>()
+                         .Select(button => (RectTransform)button.transform)))
+            {
+                var (left, right) = EdgesOf(part, _menu.transform);
+                var canvas = ((RectTransform)_menu.transform).rect;
+                if (left < canvas.xMin - 0.5f || right > canvas.xMax + 0.5f)
+                    problems.Add($"{screen}: {part.name} is off the screen, at {left} to {right} of {canvas}");
+            }
+
             foreach (var graphic in scroll.content.GetComponentsInChildren<Graphic>().Where(graphic => graphic.enabled))
             {
                 var (left, right) = EdgesOf(graphic.rectTransform, scroll.viewport);
