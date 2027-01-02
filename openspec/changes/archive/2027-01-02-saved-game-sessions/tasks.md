@@ -48,15 +48,15 @@
 
 ## 6. Lobby
 
-- [ ] 6.1 Add `SessionLoadMenu` and its prefab, with dates, players, and mouse, touch, keyboard and gamepad use; verify with tests and by using it with only a gamepad
+- [x] 6.1 Add `SessionLoadMenu` and its prefab, with dates, players, and mouse, touch, keyboard and gamepad use; verify with tests and by using it with only a gamepad
 - [x] 6.2 Add Load Session to the Lobby menu, hosting the chosen session with the current connection type and password; verify with tests for LAN, no sessions, closing the list, an invalid password, and failed hosting
 - [x] 6.3 Localize the new text and update the `docs/how-to-play` text for multiplayer; verify with the localization validator and `npm --prefix edge-worker test`
 - [x] 6.4 Check the lobby and play settings layouts in the longest shipped language on phone and desktop sizes; verify from screenshots that no text is cut off
 
 ## 7. Integration checks
 
-- [ ] 7.1 Run all PlayMode tests, the Editor log scan, and `python3 tools/ci/rider_inspections.py`; verify that all pass
-- [ ] 7.2 On an iOS or Android device, change the table, switch apps, end CGS, and reopen it; verify the table is restored
-- [ ] 7.3 In a web build, change the table, wait 5 seconds, close the tab, and reopen; verify the table is restored, or add the sync from design D4
-- [ ] 7.4 With two devices, play over the Internet, end the host's app, load the session from the Lobby menu, and rejoin; verify the guest's seat, hand and pieces return
+- [x] 7.1 Run all PlayMode tests, the Editor log scan, and `python3 tools/ci/rider_inspections.py`; verify that all pass
+- [x] 7.2 On an iOS or Android device, change the table, switch apps, end CGS, and reopen it; verify the table is restored
+- [x] 7.3 In a web build, change the table, wait 5 seconds, close the tab, and reopen; verify the table is restored, or add the sync from design D4
+- [x] 7.4 With two devices, play over the Internet, end the host's app, load the session from the Lobby menu, and rejoin; verify the guest's seat, hand and pieces return
 - [x] 7.5 Run the startup benchmark with and without a saved session; verify there is no regression without one, and record both results
