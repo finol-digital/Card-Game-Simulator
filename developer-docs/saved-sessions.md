@@ -94,6 +94,33 @@ is not a login, and whoever has the session file can read every hand in it.
 Cards that the game no longer has are left out and counted in a message. Zones that no longer match put their cards on the
 mat instead, and boards that are gone are left out. All of these continue as a new session, so the original stays as it was.
 
+## Cost
+
+Measured on 2027-01-02 with version 1.175.44 (`659dd73fc`).
+
+**Saving.** The target is under 2 ms of main-thread time per capture with 500 cards. On a Pixel 11 Pro XL (Android 17,
+Google Play build) with 500 loose cards on the mat, a save added about 1.8 ms of processor time to its frame (median of 197
+saves compared with 192 moments without a save; 95% confidence interval 1.5 to 2.2 ms). Five saves added more than 6 ms, at
+most about 11 ms, and no moment without a save did. The table was idle, so the main thread mostly ran at about 1 GHz. This
+is too close to the target to say that it is met, and older phones may exceed it. It was accepted as it is. If large tables
+stutter, spread the capture over several frames and start over when the table changes meanwhile.
+
+To measure it again, put a session file with 500 cards in the `sessions` folder of the app, load it, and record
+`perfetto -t 200s -b 256mb sched freq` with the screen kept on. A thread named `IL2CPP Threadpo` wakes at the end of each
+capture, every 2 seconds. Compare the running time of `Unity Main Thre` in those frames with the drawn frames around them.
+
+**Startup.** `desktop_benchmark.py` on a Mac, medians of 30 alternating runs of each:
+
+| Build | Launch to menu | Start to action |
+|---|---|---|
+| Before saved sessions (`06a543ad0`) | 1152 ms | 111 ms |
+| With saved sessions, nothing saved | 1093 ms | 122 ms |
+| With saved sessions, one saved | 938 ms | 110 ms |
+
+Starting single-player with nothing saved took about 11 ms longer (95% confidence interval 8 to 20 ms; the budget is 500 ms).
+The runs with a saved session always followed a run of the same build, which probably made them faster. The benchmark turns
+saved sessions off, so it does not include reading or loading one.
+
 ## Turning it off
 
 Set `GameSessionRecorder.IsDisabled` for runs that must always start with a new table and must not save, as the startup

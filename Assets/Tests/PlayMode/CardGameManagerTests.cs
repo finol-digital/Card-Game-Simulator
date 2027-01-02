@@ -231,35 +231,72 @@ namespace Tests.PlayMode
             var games = JsonConvert.DeserializeObject<List<Game>>(jsonFile.text);
             Assert.IsTrue(games.Count > 0);
 
-            foreach (var game in games)
+            // Check every game before failing, so that one run reports all of the broken games. A logged error would
+            // otherwise end the test at the first broken game, so collect those errors as failures instead.
+            var failures = new List<string>();
+            var loggedErrors = new List<string>();
+            void CollectError(string message, string stackTrace, LogType type)
+            {
+                if (type is LogType.Error or LogType.Exception or LogType.Assert)
+                    loggedErrors.Add(message.Split('\n')[0]); // The test output has the rest
+            }
+
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceived += CollectError;
+            try
             {
                 // Enable retry if there are a lot of tests to do
                 var maxAttempts = games.Count > 10 ? 5 : 1;
-                var missingImages = new List<string>();
-                for (var attempt = 1; attempt <= maxAttempts; attempt++)
+                foreach (var game in games)
                 {
-                    Debug.Log($"Testing download for: {game.name}, attempt {attempt} of {maxAttempts}");
-                    var downloadStart = DateTime.UtcNow.AddSeconds(-2);
-                    yield return CardGameManager.Instance.GetCardGame(game.autoUpdateUrl);
-                    yield return new WaitForSeconds(1); // Wait to load set cards
-                    missingImages = MissingImages(CardGameManager.Current, downloadStart);
-                    if (CardGameManager.Current.HasLoaded && string.IsNullOrEmpty(CardGameManager.Current.Error) &&
-                        CardGameManager.Current.Cards.Count > 0 && missingImages.Count == 0)
-                        break;
-                    yield return new WaitForSeconds(10 * attempt);
+                    var problems = new List<string>();
+                    for (var attempt = 1; attempt <= maxAttempts; attempt++)
+                    {
+                        Debug.Log($"Testing download for: {game.name}, attempt {attempt} of {maxAttempts}");
+                        loggedErrors.Clear();
+                        var downloadStart = DateTime.UtcNow.AddSeconds(-2);
+                        yield return CardGameManager.Instance.GetCardGame(game.autoUpdateUrl);
+                        yield return new WaitForSeconds(1); // Wait to load set cards
+                        problems = DownloadProblems(game, CardGameManager.Current, downloadStart);
+                        problems.AddRange(loggedErrors);
+                        if (problems.Count == 0)
+                            break;
+                        yield return new WaitForSeconds(10 * attempt);
+                    }
+
+                    if (problems.Count > 0)
+                        failures.Add($"{game.name}: {string.Join("; ", problems.Distinct())}");
                 }
 
-                Assert.IsTrue(CardGameManager.Current.HasLoaded);
-                Assert.IsTrue(string.IsNullOrEmpty(CardGameManager.Current.Error));
-                Assert.IsTrue(CardGameManager.Current.Cards.Count > 0);
-                Assert.AreEqual(game.name, CardGameManager.Current.Name);
-                Assert.IsEmpty(missingImages,
-                    $"{game.name} failed to download: {string.Join(", ", missingImages)}");
+                // No need to wait for slow card loads
+                CardGameManager.Instance.StopAllCoroutines();
+                yield return new WaitForSeconds(1);
+            }
+            finally
+            {
+                Application.logMessageReceived -= CollectError;
+                LogAssert.ignoreFailingMessages = false;
             }
 
-            // No need to wait for slow card loads
-            CardGameManager.Instance.StopAllCoroutines();
-            yield return new WaitForSeconds(1);
+            if (failures.Count > 0)
+                Assert.Fail($"{failures.Count} of {games.Count} games failed:\n{string.Join("\n", failures)}");
+        }
+
+        private static List<string> DownloadProblems(Game game, UnityCardGame current, DateTime downloadStart)
+        {
+            // A failed download leaves the previous game selected, so its state says nothing about this game
+            if (game.name != current.Name)
+                return new List<string> { $"was not selected after downloading; the current game is {current.Name}" };
+
+            var problems = new List<string>();
+            if (!current.HasLoaded)
+                problems.Add("did not load");
+            if (!string.IsNullOrEmpty(current.Error))
+                problems.Add(current.Error.Split('\n')[0]);
+            if (current.Cards.Count == 0)
+                problems.Add("has no cards");
+            problems.AddRange(MissingImages(current, downloadStart).Select(url => $"failed to download {url}"));
+            return problems;
         }
 
         private static List<string> MissingImages(UnityCardGame cardGame, DateTime downloadStart)

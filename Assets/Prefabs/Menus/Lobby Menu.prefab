@@ -804,6 +804,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1386231791397677434}
+  - component: {fileID: 7903944523354796986}
   m_Layer: 5
   m_Name: Connection Panel
   m_TagString: Untagged
@@ -834,6 +835,23 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 200}
   m_SizeDelta: {x: -200, y: 200}
   m_Pivot: {x: 0.5, y: 0}
+--- !u!114 &7903944523354796986
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3199003627180835425}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 281548bddcebf4f38bb9238f077334d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cgs::Cgs.UI.LabelColumn
+  labels:
+  - {fileID: 5321441380517756159}
+  - {fileID: 331895161895529680}
+  - {fileID: 3050078901526743796}
+  maxWidth: 340
 --- !u!1 &6120218351850149342
 GameObject:
   m_ObjectHideFlags: 0
@@ -988,7 +1006,7 @@ MonoBehaviour:
   isBelow: 0
   isLeft: 0
   maxSideWidth: 300
-  inputActionId: Decks/Load
+  inputActionId: SubMenu/LoadSession
   parentTransform: {fileID: 0}
   singleLineBounds: {fileID: 0}
   hideWithoutSelectedCard: 0
@@ -1607,7 +1625,7 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: 300
   m_MinHeight: -1
-  m_PreferredWidth: 500
+  m_PreferredWidth: 640
   m_PreferredHeight: -1
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1
@@ -2626,7 +2644,7 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: 300
   m_MinHeight: -1
-  m_PreferredWidth: 500
+  m_PreferredWidth: 640
   m_PreferredHeight: -1
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1
@@ -3757,7 +3775,7 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: 300
   m_MinHeight: -1
-  m_PreferredWidth: 500
+  m_PreferredWidth: 640
   m_PreferredHeight: -1
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1

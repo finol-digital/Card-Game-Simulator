@@ -2,9 +2,11 @@
 
 ## Purpose
 Defines deterministic, seat-based deck (and extra-group stack) placement and rotation so multiplayer placement is independent of deck-load order, and solo multi-deck loading preserves reserved slots for missing extra groups.
+
 ## Requirements
+
 ### Requirement: Server assigns each player a stable seat index
-In a networked play session, the server SHALL assign each player a seat index when that player's network object spawns, in join order (first player = seat 0, second player = seat 1, and so on). The seat index SHALL be replicated to all clients and SHALL NOT change for the duration of the player's connection.
+In a networked play session, the server SHALL assign each player a seat index before that player loads decks or receives a hand. The host SHALL have seat 0. A player who reclaims a held seat SHALL get that seat's index; any other player SHALL get the lowest index that is neither occupied nor held for an absent player. The seat index SHALL be replicated to all clients and SHALL NOT change afterward for the duration of the player's connection.
 
 #### Scenario: Seats assigned in join order
 - **WHEN** a host starts a session and a second player joins
@@ -12,7 +14,15 @@ In a networked play session, the server SHALL assign each player a seat index wh
 
 #### Scenario: Seat index is stable across the session
 - **WHEN** a player performs any number of actions (loading decks, moving cards) after joining
-- **THEN** that player's seat index remains the value assigned at spawn
+- **THEN** that player's seat index remains the value assigned when they joined
+
+#### Scenario: Returning player joins after someone else
+- **WHEN** a session with held seats 1 and 2 is loaded and the player of seat 2 joins first
+- **THEN** that player has seat index 2, and seat 1 stays held
+
+#### Scenario: New player joins while a seat is held
+- **WHEN** seat 1 is held for an absent player and a new player joins without being given it
+- **THEN** the new player has seat index 2
 
 ### Requirement: Slots per player are inferred from the game's extras definitions
 The system SHALL compute the number of deck-position slots per player as 1 (for the deck) plus the number of distinct extra group names in the game's `extras` definitions, without requiring any new field in the cgs.json game configuration.

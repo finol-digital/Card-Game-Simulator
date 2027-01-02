@@ -14,6 +14,7 @@ using Cgs.Play.Multiplayer;
 using Cgs.Play.Sessions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -94,6 +95,8 @@ namespace Tests.PlayMode
             yield return OpenLobby();
             SessionLoadMenu menu = null;
             yield return OpenList(opened => menu = opened);
+            Assert.AreSame(menu.gameObject, CardGameManager.Instance.ModalCanvas.gameObject,
+                "The list is in front of the Lobby menu");
             var rows = Rows(menu);
             Assert.AreEqual(2, rows.Length);
             StringAssert.EndsWith("\nAna", LabelOf(rows[0]));
@@ -120,6 +123,50 @@ namespace Tests.PlayMode
             Assert.IsTrue(LoadButton.gameObject.activeInHierarchy);
             Assert.IsFalse(LoadButton.interactable);
         }
+
+        [UnityTest]
+        public IEnumerator TheFieldsStartRightAfterTheWidestLabel()
+        {
+            yield return OpenLobby();
+            var labels = new[] { "Player Name", "RoomIdIp", "Password" }.Select(field =>
+                Lobby.GetComponentsInChildren<Text>().Single(text => text.name == field + " Label")).ToArray();
+            foreach (var text in new[] { "Password:", "A longer label:" })
+            {
+                labels[2].text = text;
+                yield return null;
+                yield return null;
+                var widest = labels.Max(label => label.preferredWidth);
+                foreach (var label in labels)
+                {
+                    Assert.AreEqual(widest, label.rectTransform.rect.width, 1, label.name + " with " + text);
+                    var row = label.transform.parent;
+                    var field = (RectTransform)row.GetComponentInChildren<InputField>().transform;
+                    Assert.AreEqual(row.GetComponent<HorizontalLayoutGroup>().spacing,
+                        LeftOf(field, row) - LeftOf(label.rectTransform, row) - label.rectTransform.rect.width, 1,
+                        "The gap after " + label.name + " with " + text);
+                }
+            }
+        }
+
+        private static float LeftOf(RectTransform rectTransform, Transform row) =>
+            row.InverseTransformPoint(rectTransform.TransformPoint(rectTransform.rect.min)).x;
+
+        [Test]
+        public void LoadingASessionDoesNotShareAShortcutWithTheRestOfTheLobby()
+        {
+            var paths = PathsOf(Tags.SubMenuLoadSession);
+            Assert.IsNotEmpty(paths);
+            foreach (var action in new[]
+                     {
+                         Tags.ViewerSelectPrevious, Tags.ViewerSelectNext, Tags.SubMenuFocusPrevious,
+                         Tags.SubMenuFocusNext, Tags.SubMenuHost, Tags.PlayerSubmit, Tags.PlayerCancel,
+                         Tags.PlayerMove, Tags.PlayerPage
+                     })
+                Assert.That(PathsOf(action).Intersect(paths), Is.Empty, action);
+        }
+
+        private static string[] PathsOf(string action) =>
+            InputSystem.actions.FindAction(action).bindings.Select(binding => binding.path).ToArray();
 
         [UnityTest]
         public IEnumerator ClosingTheListReturnsToTheLobby()

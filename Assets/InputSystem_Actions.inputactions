@@ -2164,6 +2164,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "LoadSession",
+                    "type": "Button",
+                    "id": "08671656-9e14-4fa8-b5c6-94b6d24ece05",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "Host",
                     "type": "Button",
                     "id": "9745a6f5-620e-4f94-8442-7b670775b5f6",
@@ -2225,6 +2235,28 @@
                 }
             ],
             "bindings": [
+                {
+                    "name": "",
+                    "id": "daed6413-2fd0-4504-bb2a-5e51cd071d4b",
+                    "path": "<Gamepad>/buttonNorth",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Gamepad",
+                    "action": "LoadSession",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4d9d1f9b-186d-4156-a4a8-2869413c9c1d",
+                    "path": "<Keyboard>/l",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "LoadSession",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
                 {
                     "name": "",
                     "id": "c555a525-2936-439f-b2b8-3e5967a867fc",

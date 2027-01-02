@@ -135,7 +135,7 @@ namespace Cgs.Play.Multiplayer
             InputSystem.actions.FindAction(Tags.SubMenuFocusPrevious).performed += InputFocusPrevious;
             InputSystem.actions.FindAction(Tags.SubMenuFocusNext).performed += InputFocusNext;
             InputSystem.actions.FindAction(Tags.SubMenuHost).performed += InputHost;
-            InputSystem.actions.FindAction(Tags.DecksLoad).performed += InputLoadSession;
+            InputSystem.actions.FindAction(Tags.SubMenuLoadSession).performed += InputLoadSession;
             InputSystem.actions.FindAction(Tags.PlayerSubmit).performed += InputSubmit;
             InputSystem.actions.FindAction(Tags.PlayerCancel).performed += InputCancel;
         }
@@ -687,7 +687,7 @@ namespace Cgs.Play.Multiplayer
             InputSystem.actions.FindAction(Tags.SubMenuFocusPrevious).performed -= InputFocusPrevious;
             InputSystem.actions.FindAction(Tags.SubMenuFocusNext).performed -= InputFocusNext;
             InputSystem.actions.FindAction(Tags.SubMenuHost).performed -= InputHost;
-            InputSystem.actions.FindAction(Tags.DecksLoad).performed -= InputLoadSession;
+            InputSystem.actions.FindAction(Tags.SubMenuLoadSession).performed -= InputLoadSession;
             InputSystem.actions.FindAction(Tags.PlayerSubmit).performed -= InputSubmit;
             InputSystem.actions.FindAction(Tags.PlayerCancel).performed -= InputCancel;
         }

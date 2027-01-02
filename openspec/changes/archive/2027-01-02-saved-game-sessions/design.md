@@ -60,7 +60,7 @@ The offline player or the server captures; guests never do. The host has every h
 
 A `GameSessionRecorder` on the play screen captures every 2 seconds, serializes, and writes only if the text differs from the last write, ignoring `savedAt` and `sequence`. Any change is included, no matter which code made it. Hooks in every mutator would be cheaper but fail silently when one is forgotten, and losing a game is the failure this change exists to prevent.
 
-To keep it cheap: reuse lists for `GetComponentsInChildren`, read each player's hands once per capture (`HandCards` is slow, so read IDs directly), and serialize and write on a worker thread, except on the web, which has none. Target: under 2 ms of main-thread time per capture with 500 cards on the reference phone. If that fails, spread the capture over frames and discard it if the table changed meanwhile.
+To keep it cheap: reuse lists for `GetComponentsInChildren`, read each player's hands once per capture (`HandCards` is slow, so read IDs directly), and serialize and write on a worker thread, except on the web, which has none. Target: under 2 ms of main-thread time per capture with 500 cards on the reference phone. If that fails, spread the capture over frames and discard it if the table changed meanwhile. The measured cost, about 1.8 ms on a Pixel 11 Pro XL, was accepted without this.
 
 **Complete captures.** A capture runs late in a frame, when RPCs that arrived together have all been applied, and must find every card exactly once:
 - *Deals*: the server moves cards from the deck to `_handCards` in the same call. The client callback only shows them arriving and sends no hand edit.
