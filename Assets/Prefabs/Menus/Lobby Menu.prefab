@@ -1006,7 +1006,7 @@ MonoBehaviour:
   isBelow: 0
   isLeft: 0
   maxSideWidth: 300
-  inputActionId: Decks/Load
+  inputActionId: SubMenu/LoadSession
   parentTransform: {fileID: 0}
   singleLineBounds: {fileID: 0}
   hideWithoutSelectedCard: 0
