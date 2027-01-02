@@ -94,6 +94,8 @@ namespace Tests.PlayMode
             yield return OpenLobby();
             SessionLoadMenu menu = null;
             yield return OpenList(opened => menu = opened);
+            Assert.AreSame(menu.gameObject, CardGameManager.Instance.ModalCanvas.gameObject,
+                "The list is in front of the Lobby menu");
             var rows = Rows(menu);
             Assert.AreEqual(2, rows.Length);
             StringAssert.EndsWith("\nAna", LabelOf(rows[0]));
@@ -119,6 +121,23 @@ namespace Tests.PlayMode
             yield return WaitUntil(() => !Lobby.IsReadingSessions, "The sessions are read");
             Assert.IsTrue(LoadButton.gameObject.activeInHierarchy);
             Assert.IsFalse(LoadButton.interactable);
+        }
+
+        [UnityTest]
+        public IEnumerator TheFieldsStartRightAfterTheWidestLabel()
+        {
+            yield return OpenLobby();
+            var labels = new[] { "Player Name", "RoomIdIp", "Password" }.Select(field =>
+                Lobby.GetComponentsInChildren<Text>().Single(text => text.name == field + " Label")).ToArray();
+            foreach (var text in new[] { "Password:", "A longer label:" })
+            {
+                labels[2].text = text;
+                yield return null;
+                yield return null;
+                var widest = labels.Max(label => label.preferredWidth);
+                foreach (var label in labels)
+                    Assert.AreEqual(widest, label.rectTransform.rect.width, 1, label.name + " with " + text);
+            }
         }
 
         [UnityTest]
