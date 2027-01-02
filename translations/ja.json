@@ -1019,6 +1019,15 @@
         "date": "2026-10-05"
       }
     },
+    "common.load.session": {
+      "text": "セッションを読み込む",
+      "status": "machine",
+      "sourceHash": "7862a59b965a476aafc9b636baf8a162516a1673179a5bb0c6841665e78c7f02",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
     "common.lock.rotation": {
       "text": "回転をロック",
       "status": "machine",
@@ -1170,6 +1179,15 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "common.no.sessions.saved": {
+      "text": "保存済みセッションはありません",
+      "status": "machine",
+      "sourceHash": "2ac51b8caf374378454d7727825b87bebbb3f9ef2faa0aa6e155806e3bde698c",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "common.offline": {
@@ -2594,6 +2612,15 @@
         "date": "2026-10-05"
       }
     },
+    "help.load.last.session": {
+      "text": "シングルプレイでこのゲームを開始するときに、前回のセッションを読み込むか、先に確認するか、新しいゲームを始めるかを選びます。",
+      "status": "machine",
+      "sourceHash": "c88b6f91701935f7bed3117ce3140931cd9197b45e6923144ef8085717e466a4",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
     "help.mobile": {
       "text": "カード選択：カードをタップ。\nカードを見る：長押しして拡大。\nカード移動：1本指でドラッグ。\n画面移動：プレイエリアを2本指でドラッグ。\nズーム：2本指でピンチ。\n回転：回転が有効なときに2本指でひねる。",
       "status": "machine",
@@ -2892,6 +2919,15 @@
         "date": "2026-12-31"
       }
     },
+    "network.player.name": {
+      "text": "名前：",
+      "status": "machine",
+      "sourceHash": "a21eabfa54fc161ebd816c29ad89882d1a39bf547fe5df08af43813a97e8842d",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
     "network.room.id": {
       "text": "ルームID：",
       "status": "machine",
@@ -2926,6 +2962,24 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "network.seat.give": {
+      "text": "{player}さんは、不在の{seat}さんの続きをプレイしますか？",
+      "status": "machine",
+      "sourceHash": "e43e451f4b40796dd4fdcdd07de503cf2096e84268bfaae59ff2bafb41365534",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "network.seat.wait": {
+      "text": "ホストが席を決めるのを待っています...",
+      "status": "machine",
+      "sourceHash": "0a977dd9f0bfcbdde4ecf5dd1864969e426ddd571f4f59e38520aa0422c94351",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "network.server.invalid": {
@@ -3090,6 +3144,42 @@
         "date": "2026-10-05"
       }
     },
+    "play.load.last.session": {
+      "text": "前回のセッションを読み込む",
+      "status": "machine",
+      "sourceHash": "69823a1e3625d633f7279fac5cc2b3ff14260a54e8543ed87b96791db02d6f78",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
+    "play.load.last.session.always": {
+      "text": "常に",
+      "status": "machine",
+      "sourceHash": "ef301baa8a1ddf2cef25e78cc19bc39deaadbbf4f28d71748d5b43ef3a3fa60a",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
+    "play.load.last.session.ask": {
+      "text": "確認する",
+      "status": "machine",
+      "sourceHash": "5cc9f8b15eb6c2f31036191c1f4b1afd09f61ee9298dbb4a8887059410657100",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
+    "play.load.last.session.never": {
+      "text": "しない",
+      "status": "machine",
+      "sourceHash": "7ef999ed61ba4da13367fa79c721bc8ddff4c79db8c9323146744b7e825fb3e1",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2027-01-01"
+      }
+    },
     "play.no.autoupdate": {
       "text": "このゲームには有効な自動更新URLが設定されていません！",
       "status": "machine",
@@ -3169,6 +3259,42 @@
       "provenance": {
         "method": "Codex contextual machine draft; English context and CGS glossary",
         "date": "2026-10-05"
+      }
+    },
+    "play.session.load.error": {
+      "text": "保存したセッションを読み込めませんでした：{detail}",
+      "status": "machine",
+      "sourceHash": "6b8481aa41fb495627fe15f94a822e2ab10bcbaf42cd5966c7dbb0d95c87beb3",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "play.session.load.last": {
+      "text": "前回のセッション（保存日時：{time}）を読み込みますか？",
+      "status": "machine",
+      "sourceHash": "a2ef9cbb60e24020729a77968f3284a446d5425e0b091a166560505b159b7c3a",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "play.session.missing.cards": {
+      "text": "保存後にゲームが変更されました。見つからないカード：{count}",
+      "status": "machine",
+      "sourceHash": "a9845b53842d113d9e88b23d42f9b85a5afa4d6c9969a49051a30b66ce4babed",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
+      }
+    },
+    "play.session.save.error": {
+      "text": "このテーブルの最近の変更を保存できませんでした：{detail}",
+      "status": "machine",
+      "sourceHash": "53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f",
+      "provenance": {
+        "method": "Claude contextual machine draft; English context and CGS glossary",
+        "date": "2026-12-31"
       }
     },
     "play.stack.save": {

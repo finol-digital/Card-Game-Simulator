@@ -13,6 +13,7 @@ using Cgs.Decks;
 using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Drawer;
+using Cgs.Play.Sessions;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
 using UnityEngine;
@@ -84,6 +85,7 @@ namespace Cgs.Demo
             }
             // Go straight from the menu to the table, without the prompt to load the default deck.
             PlaySettings.SetAlwaysLoadStartDecks(CardGameManager.Current.Id, true);
+            GameSessionRecorder.IsDisabled = true;
             yield return _end;
             _mouse = InputSystem.AddDevice<Mouse>();
             _keyboard = InputSystem.AddDevice<Keyboard>();

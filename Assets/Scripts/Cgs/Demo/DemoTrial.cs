@@ -12,6 +12,7 @@ using Cgs.Menu;
 using Cgs.Play;
 using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
+using Cgs.Play.Sessions;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -162,6 +163,7 @@ namespace Cgs.Demo
                 yield return null;
 
             PlaySettings.SetAlwaysLoadStartDecks(CardGameManager.Current.Id, true);
+            GameSessionRecorder.IsDisabled = true;
             FindAnyObjectByType<MainMenu>().JoinGame();
             Step("lobby");
             while (Table == null || FindAnyObjectByType<LobbyMenu>() == null)

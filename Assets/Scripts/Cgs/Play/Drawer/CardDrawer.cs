@@ -8,6 +8,7 @@ using Cgs.CardGameView;
 using Cgs.CardGameView.Multiplayer;
 using Cgs.CardGameView.Viewer;
 using Cgs.Play.Multiplayer;
+using Cgs.Play.Sessions;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
 using JetBrains.Annotations;
@@ -97,7 +98,7 @@ namespace Cgs.Play.Drawer
         private const float ExpectedCardSeconds = 5f;
 
         // Cards that this player moved to the hand, which the server adds
-        private readonly List<(string CardId, CardFlightEnd From, CardFace FromFace, float ExpiryTime)>
+        private readonly List<(string CardId, CardFlightEnd From, CardFace FromFace, float Delay, float ExpiryTime)>
             _expectedCards = new();
 
         private bool _isHandDirty;
@@ -389,6 +390,13 @@ namespace Cgs.Play.Drawer
         [UsedImplicitly]
         public void AddTab()
         {
+            CreateTab();
+            if (CgsNetManager.Instance.IsOnline)
+                CgsNetManager.Instance.LocalPlayer.RequestNewHand(DefaultDrawerName);
+        }
+
+        private void CreateTab()
+        {
             var sizeDelta = tabsRectTransform.sizeDelta;
             sizeDelta = new Vector2(sizeDelta.x + ((RectTransform)tabPrefab.transform).sizeDelta.x, sizeDelta.y);
             tabsRectTransform.sizeDelta = sizeDelta;
@@ -427,9 +435,36 @@ namespace Cgs.Play.Drawer
             cardZoneCardDropArea.DropHandler = viewer;
             viewer.AddDropArea(cardZoneCardDropArea);
             tabTemplate.CardZoneCardDropArea = cardZoneCardDropArea;
+        }
 
-            if (CgsNetManager.Instance.IsOnline)
-                CgsNetManager.Instance.LocalPlayer.RequestNewHand(DefaultDrawerName);
+        /// <summary>
+        /// Shows a tab for each hand that this player has, without changing the hands. Select a tab afterward.
+        /// </summary>
+        public void SetTabCount(int count)
+        {
+            while (cardZoneRectTransforms.Count > Mathf.Max(1, count))
+                DeleteTab(cardZoneRectTransforms.Count - 1);
+            while (cardZoneRectTransforms.Count < count)
+                CreateTab();
+        }
+
+        /// <summary>Replaces the hands with saved ones, before the table is hosted.</summary>
+        public void SetLocalHands(IReadOnlyList<SessionHand> hands, int shownHand)
+        {
+            SetTabCount(hands.Count);
+            _localHandNames.Clear();
+            _localHandNames.AddRange(hands.Select(hand => hand.Name));
+            for (var i = 0; i < cardZoneRectTransforms.Count; i++)
+            {
+                cardZoneRectTransforms[i].GetComponentInChildren<CardZone>(true).Clear();
+                Localization.LocalizedUiText.SetNumber(_countTexts[i], 0);
+                if (i >= hands.Count)
+                    continue;
+                foreach (var cardId in hands[i].Cards)
+                    AddLocalCard(CardGameManager.Current.Cards[cardId], i);
+            }
+
+            SelectTab(Mathf.Clamp(shownHand, 0, cardZoneRectTransforms.Count - 1));
         }
 
         [UsedImplicitly]
@@ -474,6 +509,16 @@ namespace Cgs.Play.Drawer
             .Select(cardZone => (IReadOnlyList<string>)cardZone.GetComponentsInChildren<CardModel>(true)
                 .Select(cardModel => cardModel.Id).ToList())
             .ToList();
+
+        // Given by a loaded session, before the table is hosted
+        private readonly List<string> _localHandNames = new();
+
+        public string GetLocalHandName(int handIndex)
+        {
+            if (handIndex < _localHandNames.Count && !string.IsNullOrEmpty(_localHandNames[handIndex]))
+                return _localHandNames[handIndex];
+            return handIndex == 0 ? DefaultHandName : DefaultDrawerName;
+        }
 
         /// <summary>The index of the hand that is shown.</summary>
         public int SelectedHandIndex
@@ -533,10 +578,10 @@ namespace Cgs.Play.Drawer
         }
 
         /// <summary>Shows a card moving to the shown hand from this place once the server adds it.</summary>
-        public void ExpectCard(string cardId, CardFlightEnd from, CardFace fromFace)
+        public void ExpectCard(string cardId, CardFlightEnd from, CardFace fromFace, float delay = 0)
         {
             _expectedCards.RemoveAll(expected => expected.ExpiryTime < Time.unscaledTime);
-            _expectedCards.Add((cardId, from, fromFace, Time.unscaledTime + ExpectedCardSeconds));
+            _expectedCards.Add((cardId, from, fromFace, delay, Time.unscaledTime + ExpectedCardSeconds));
         }
 
         public void StopExpectingCard(CardFlightEnd from)
@@ -557,9 +602,9 @@ namespace Cgs.Play.Drawer
             if (index < 0)
                 return model;
 
-            var (_, from, fromFace, _) = _expectedCards[index];
+            var (_, from, fromFace, delay, _) = _expectedCards[index];
             _expectedCards.RemoveAt(index);
-            CardFlight.Launch(from, CardFlightEnd.AtCard(model), fromFace, CardFace.Of(card, false));
+            CardFlight.Launch(from, CardFlightEnd.AtCard(model), fromFace, CardFace.Of(card, false), delay);
             return model;
         }
 
@@ -600,6 +645,16 @@ namespace Cgs.Play.Drawer
             }
 
             SelectTab(0);
+            DeleteTab(tabIndex);
+
+            if (CgsNetManager.Instance.IsOnline)
+                CgsNetManager.Instance.LocalPlayer.RequestRemoveHand(tabIndex);
+        }
+
+        private void DeleteTab(int tabIndex)
+        {
+            if (tabIndex < _localHandNames.Count)
+                _localHandNames.RemoveAt(tabIndex);
 
             var tabRectTransform = tabsRectTransform.GetChild(tabIndex);
             var tabTemplate = tabRectTransform.GetComponent<TabTemplate>();
@@ -629,15 +684,15 @@ namespace Cgs.Play.Drawer
             var sizeDelta = tabsRectTransform.sizeDelta;
             sizeDelta = new Vector2(sizeDelta.x - ((RectTransform)tabPrefab.transform).sizeDelta.x, sizeDelta.y);
             tabsRectTransform.sizeDelta = sizeDelta;
-
-            if (CgsNetManager.Instance.IsOnline)
-                CgsNetManager.Instance.LocalPlayer.RequestRemoveHand(tabIndex);
         }
 
         public void Clear()
         {
-            foreach (var cardZone in cardZonesRectTransform.GetComponentsInChildren<CardZone>())
+            // Also the hands that are not shown
+            foreach (var cardZone in cardZonesRectTransform.GetComponentsInChildren<CardZone>(true))
                 cardZone.Clear();
+            foreach (var countText in _countTexts)
+                Localization.LocalizedUiText.SetNumber(countText, 0);
         }
 
         private void Dock()

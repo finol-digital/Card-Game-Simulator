@@ -2056,6 +2056,81 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309421012648837
       - rid: 5784078394072498297
+  - m_Id: 31828549148073984
+    m_Localized: "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044E\u044E \u0441\u0435\u0441\u0441\u0438\u044E"
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459173
+  - m_Id: 31543734536495104
+    m_Localized: "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0441\u0435\u0441\u0441\u0438\u044E"
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458814
+  - m_Id: 31543734540689408
+    m_Localized: "\u041D\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0445 \u0441\u0435\u0441\u0441\u0438\u0439"
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458815
+  - m_Id: 31828549122908160
+    m_Localized: "\u041F\u0440\u0438 \u0437\u0430\u043F\u0443\u0441\u043A\u0435 \u044D\u0442\u043E\u0439 \u0438\u0433\u0440\u044B \u0432 \u043E\u0434\u0438\u043D\u043E\u0447\u043D\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044E\u044E \u0441\u0435\u0441\u0441\u0438\u044E, \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C \u0438\u043B\u0438 \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E \u0438\u0433\u0440\u0443."
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459174
+  - m_Id: 31543734595215360
+    m_Localized: "{player} \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442 \u0438\u0433\u0440\u0443 \u0432\u043C\u0435\u0441\u0442\u043E \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u0433\u043E \u0438\u0433\u0440\u043E\u043A\u0430 {seat}?"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012648837
+      - rid: 8382933960306458817
+  - m_Id: 31543734595215361
+    m_Localized: "\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435: \u0445\u043E\u0441\u0442 \u0432\u044B\u0431\u0438\u0440\u0430\u0435\u0442 \u0432\u0430\u0448\u0435 \u043C\u0435\u0441\u0442\u043E..."
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458818
+  - m_Id: 31543734603603968
+    m_Localized: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u0443\u044E \u0441\u0435\u0441\u0441\u0438\u044E: {detail}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012648837
+      - rid: 8382933960306458819
+  - m_Id: 31543734603603969
+    m_Localized: "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044E\u044E \u0441\u0435\u0441\u0441\u0438\u044E? \u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430: {time}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012648837
+      - rid: 8382933960306458820
+  - m_Id: 31543734603603970
+    m_Localized: "\u0418\u0433\u0440\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0430\u0441\u044C \u043F\u043E\u0441\u043B\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F. \u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043A\u0430\u0440\u0442: {count}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012648837
+      - rid: 8382933960306458821
+  - m_Id: 31543734603603971
+    m_Localized: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u043D\u0430 \u044D\u0442\u043E\u043C \u0441\u0442\u043E\u043B\u0435: {detail}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309421012648837
+      - rid: 8382933960306458822
+  - m_Id: 31552060091523072
+    m_Localized: "\u0418\u043C\u044F:"
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459013
+  - m_Id: 31828549148073985
+    m_Localized: "\u0412\u0441\u0435\u0433\u0434\u0430"
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459175
+  - m_Id: 31828549148073986
+    m_Localized: "\u0421\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C"
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459176
+  - m_Id: 31828549148073987
+    m_Localized: "\u041D\u0438\u043A\u043E\u0433\u0434\u0430"
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459177
   references:
     version: 2
     RefIds:
@@ -2189,6 +2264,11 @@ MonoBehaviour:
         - id: 7237786089279488
         - id: 31421381907308544
         - id: 31421381907308545
+        - id: 31543734595215360
+        - id: 31543734603603968
+        - id: 31543734603603969
+        - id: 31543734603603970
+        - id: 31543734603603971
     - rid: 7133309421012648838
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3705,3 +3785,59 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u0438\u0441\u043E\u0435\u0434\u0438\u043D\u0438\u0442\u044C\u0441\u044F \u043A \u0438\u0433\u0440\u0435. \u0423\u0431\u0435\u0434\u0438\u0442\u0435\u0441\u044C, \u0447\u0442\u043E \u0432\u0435\u0434\u0443\u0449\u0438\u0439 \u0432\u0441\u0451 \u0435\u0449\u0451 \u0432 \u0441\u0435\u0442\u0438 \u0438 \u043F\u0430\u0440\u043E\u043B\u044C \u043A\u043E\u043C\u043D\u0430\u0442\u044B \u0443\u043A\u0430\u0437\u0430\u043D \u0432\u0435\u0440\u043D\u043E, \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443. \u041D\u043E\u043C\u0435\u0440 \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u044F: {reference}\",\"status\":\"machine\",\"sourceHash\":\"52124dda1e4ab1a185ce2eae3db470e44ce0c5a9708ec35978539a271b92851d\",\"provenance\":{\"method\":\"Codex contextual machine draft; English connection error context\",\"date\":\"2026-10-18\"}}"
+    - rid: 8382933960306458814
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0441\u0435\u0441\u0441\u0438\u044E\",\"status\":\"machine\",\"sourceHash\":\"7862a59b965a476aafc9b636baf8a162516a1673179a5bb0c6841665e78c7f02\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458815
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u041D\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0445 \u0441\u0435\u0441\u0441\u0438\u0439\",\"status\":\"machine\",\"sourceHash\":\"2ac51b8caf374378454d7727825b87bebbb3f9ef2faa0aa6e155806e3bde698c\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458817
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"{player} \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442 \u0438\u0433\u0440\u0443 \u0432\u043C\u0435\u0441\u0442\u043E \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u0433\u043E \u0438\u0433\u0440\u043E\u043A\u0430 {seat}?\",\"status\":\"machine\",\"sourceHash\":\"e43e451f4b40796dd4fdcdd07de503cf2096e84268bfaae59ff2bafb41365534\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458818
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435: \u0445\u043E\u0441\u0442 \u0432\u044B\u0431\u0438\u0440\u0430\u0435\u0442 \u0432\u0430\u0448\u0435 \u043C\u0435\u0441\u0442\u043E...\",\"status\":\"machine\",\"sourceHash\":\"0a977dd9f0bfcbdde4ecf5dd1864969e426ddd571f4f59e38520aa0422c94351\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458819
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u0443\u044E \u0441\u0435\u0441\u0441\u0438\u044E: {detail}\",\"status\":\"machine\",\"sourceHash\":\"6b8481aa41fb495627fe15f94a822e2ab10bcbaf42cd5966c7dbb0d95c87beb3\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458820
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044E\u044E \u0441\u0435\u0441\u0441\u0438\u044E? \u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430: {time}\",\"status\":\"machine\",\"sourceHash\":\"a2ef9cbb60e24020729a77968f3284a446d5425e0b091a166560505b159b7c3a\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458821
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u0418\u0433\u0440\u0430 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0430\u0441\u044C \u043F\u043E\u0441\u043B\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F. \u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043A\u0430\u0440\u0442: {count}\",\"status\":\"machine\",\"sourceHash\":\"a9845b53842d113d9e88b23d42f9b85a5afa4d6c9969a49051a30b66ce4babed\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458822
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u043D\u0430 \u044D\u0442\u043E\u043C \u0441\u0442\u043E\u043B\u0435: {detail}\",\"status\":\"machine\",\"sourceHash\":\"53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306459013
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u0418\u043C\u044F:\",\"status\":\"machine\",\"sourceHash\":\"a21eabfa54fc161ebd816c29ad89882d1a39bf547fe5df08af43813a97e8842d\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306459173
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044E\u044E \u0441\u0435\u0441\u0441\u0438\u044E\",\"status\":\"machine\",\"sourceHash\":\"69823a1e3625d633f7279fac5cc2b3ff14260a54e8543ed87b96791db02d6f78\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2027-01-01\"}}"
+    - rid: 8382933960306459174
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u041F\u0440\u0438 \u0437\u0430\u043F\u0443\u0441\u043A\u0435 \u044D\u0442\u043E\u0439 \u0438\u0433\u0440\u044B \u0432 \u043E\u0434\u0438\u043D\u043E\u0447\u043D\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0442\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044E\u044E \u0441\u0435\u0441\u0441\u0438\u044E, \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C \u0438\u043B\u0438 \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E \u0438\u0433\u0440\u0443.\",\"status\":\"machine\",\"sourceHash\":\"c88b6f91701935f7bed3117ce3140931cd9197b45e6923144ef8085717e466a4\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2027-01-01\"}}"
+    - rid: 8382933960306459175
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u0412\u0441\u0435\u0433\u0434\u0430\",\"status\":\"machine\",\"sourceHash\":\"ef301baa8a1ddf2cef25e78cc19bc39deaadbbf4f28d71748d5b43ef3a3fa60a\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2027-01-01\"}}"
+    - rid: 8382933960306459176
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u0421\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C\",\"status\":\"machine\",\"sourceHash\":\"5cc9f8b15eb6c2f31036191c1f4b1afd09f61ee9298dbb4a8887059410657100\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2027-01-01\"}}"
+    - rid: 8382933960306459177
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"\u041D\u0438\u043A\u043E\u0433\u0434\u0430\",\"status\":\"machine\",\"sourceHash\":\"7ef999ed61ba4da13367fa79c721bc8ddff4c79db8c9323146744b7e825fb3e1\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2027-01-01\"}}"

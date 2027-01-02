@@ -93,3 +93,23 @@ Use `unity command recompile` and poll `unity command recompile_status`, then ru
 `unity command test_status`. Run `NetworkDiagnosticsTests` the same way to check opt-in
 recording, the toolbar toggle, sampling, and bounded storage. On devices, also check that Developer Mode off produces no
 trace toolbar, that export works, and that only the toolbar's own rectangle intercepts input.
+
+## How a guest gets a seat
+
+Since saved sessions were added, a guest is not seated when they spawn. The order is:
+
+1. The guest spawns with a provisional seat and selects and loads the host's game.
+2. The guest sends the host a key for this table. It is a hash of a secret of their
+   installation and the table ID, and it is never replicated to other guests.
+3. The host decides the seat:
+   - The key matches a seat that the host holds for an absent player: the guest gets that
+     seat with its points, hands, current deck and any pieces nobody else has taken.
+   - Seats are held but none match: the host is asked about each one. The guest sees a
+     message that they are waiting. Questions about several guests are queued.
+   - Otherwise: the lowest free seat.
+4. Only then is the table rotated. A new player continues with decks, points and a new hand;
+   a returning player skips them.
+
+If a guest appears stuck after joining, check for an open question on the host first. Until they
+are seated, a guest is left out of saved sessions. The code is in `CgsNetPlayer.Seats.cs` and
+`HeldSeats.cs`; see [saved sessions](saved-sessions.md) for what is stored.

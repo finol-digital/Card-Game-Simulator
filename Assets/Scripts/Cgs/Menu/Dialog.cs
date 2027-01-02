@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cgs.Localization;
 using JetBrains.Annotations;
 using UnityEngine;
@@ -271,6 +272,17 @@ namespace Cgs.Menu
             _ignoreClose = message.Unskippable;
 
             _isNewMessage = true;
+        }
+
+        /// <summary>Closes the message with this key, or forgets it if it waits for others to be closed.</summary>
+        public void Dismiss(string key)
+        {
+            var waiting = MessageQueue.Where(message => message.Localized?.Key != key).ToList();
+            MessageQueue.Clear();
+            foreach (var message in waiting)
+                MessageQueue.Enqueue(message);
+            if (CurrentMessageKey == key)
+                OkClose();
         }
 
         protected void OnEnable()

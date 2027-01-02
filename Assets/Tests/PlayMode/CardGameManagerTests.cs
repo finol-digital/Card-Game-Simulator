@@ -36,6 +36,47 @@ namespace Tests.PlayMode
         }
 
         [Test]
+        public void DeletingAGameDeletesItsSessions()
+        {
+            var manager = CardGameManager.Instance;
+            var previous = CardGameManager.Current;
+            var current = typeof(CardGameManager).GetProperty(nameof(CardGameManager.Current));
+            var deleted = new UnityCardGame(manager, "DeleteTest-" + Guid.NewGuid().ToString("N"));
+            var kept = new UnityCardGame(manager, "KeepTest-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                foreach (var game in new[] { deleted, kept })
+                {
+                    manager.AllCardGames[game.Id] = game;
+                    Directory.CreateDirectory(game.GameDirectoryPath);
+                    Directory.CreateDirectory(game.SessionsDirectoryPath);
+                }
+
+                while (manager.Messenger.IsShowing)
+                    manager.Messenger.OkClose();
+                current!.SetValue(null, deleted);
+                manager.PromptDelete();
+                Assert.IsTrue(Directory.Exists(deleted.SessionsDirectoryPath), "The player can still change their mind");
+                manager.Messenger.ChooseYes();
+                Assert.IsFalse(Directory.Exists(deleted.GameDirectoryPath));
+                Assert.IsFalse(Directory.Exists(deleted.SessionsDirectoryPath));
+                Assert.IsTrue(Directory.Exists(kept.SessionsDirectoryPath));
+            }
+            finally
+            {
+                foreach (var game in new[] { deleted, kept })
+                {
+                    manager.AllCardGames.Remove(game.Id);
+                    foreach (var path in new[] { game.GameDirectoryPath, game.SessionsDirectoryPath })
+                        if (Directory.Exists(path))
+                            Directory.Delete(path, true);
+                }
+
+                current!.SetValue(null, previous);
+            }
+        }
+
+        [Test]
         public void ImportCompletionRunsWhenFileIsMissing()
         {
             var path = Path.Combine(Application.temporaryCachePath, Guid.NewGuid() + ".cgs.zip");

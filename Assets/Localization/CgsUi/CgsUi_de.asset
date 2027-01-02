@@ -2088,6 +2088,81 @@ MonoBehaviour:
       m_Items:
       - rid: 7133309420632277086
       - rid: 5784078394072498267
+  - m_Id: 31828549148073984
+    m_Localized: Letzte Sitzung laden
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459123
+  - m_Id: 31543734536495104
+    m_Localized: Sitzung laden
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458714
+  - m_Id: 31543734540689408
+    m_Localized: Keine gespeicherten Sitzungen
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458715
+  - m_Id: 31828549122908160
+    m_Localized: Beim Start dieses Spiels im Einzelspieler die letzte Sitzung laden, vorher fragen oder ein neues Spiel beginnen.
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459124
+  - m_Id: 31543734595215360
+    m_Localized: "Spielt {player} f\xFCr {seat} weiter? {seat} ist nicht da."
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277086
+      - rid: 8382933960306458717
+  - m_Id: 31543734595215361
+    m_Localized: "Warten, bis der Host deinen Platz ausw\xE4hlt..."
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306458718
+  - m_Id: 31543734603603968
+    m_Localized: 'Die gespeicherte Sitzung konnte nicht geladen werden: {detail}'
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277086
+      - rid: 8382933960306458719
+  - m_Id: 31543734603603969
+    m_Localized: Letzte Sitzung vom {time} laden?
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277086
+      - rid: 8382933960306458720
+  - m_Id: 31543734603603970
+    m_Localized: "Das Spiel wurde seit dem Speichern ge\xE4ndert. Fehlende Karten: {count}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277086
+      - rid: 8382933960306458721
+  - m_Id: 31543734603603971
+    m_Localized: "Die letzten \xC4nderungen an diesem Tisch konnten nicht gespeichert werden: {detail}"
+    m_Metadata:
+      m_Items:
+      - rid: 7133309420632277086
+      - rid: 8382933960306458722
+  - m_Id: 31552060091523072
+    m_Localized: 'Name:'
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459003
+  - m_Id: 31828549148073985
+    m_Localized: Immer
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459125
+  - m_Id: 31828549148073986
+    m_Localized: Fragen
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459126
+  - m_Id: 31828549148073987
+    m_Localized: Nie
+    m_Metadata:
+      m_Items:
+      - rid: 8382933960306459127
   references:
     version: 2
     RefIds:
@@ -2221,6 +2296,11 @@ MonoBehaviour:
         - id: 7237786089279488
         - id: 31421381907308544
         - id: 31421381907308545
+        - id: 31543734595215360
+        - id: 31543734603603968
+        - id: 31543734603603969
+        - id: 31543734603603970
+        - id: 31543734603603971
     - rid: 7133309420632277087
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
@@ -3737,3 +3817,59 @@ MonoBehaviour:
       type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
       data:
         m_CommentText: "{\"text\":\"Beitritt zum Spiel nicht m\xF6glich. Pr\xFCfe, ob der Gastgeber noch online und das Raumpasswort korrekt ist, und versuche es erneut. Referenz: {reference}\",\"status\":\"machine\",\"sourceHash\":\"52124dda1e4ab1a185ce2eae3db470e44ce0c5a9708ec35978539a271b92851d\",\"provenance\":{\"method\":\"Codex contextual machine draft; English connection error context\",\"date\":\"2026-10-18\"}}"
+    - rid: 8382933960306458714
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Sitzung laden","status":"machine","sourceHash":"7862a59b965a476aafc9b636baf8a162516a1673179a5bb0c6841665e78c7f02","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458715
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Keine gespeicherten Sitzungen","status":"machine","sourceHash":"2ac51b8caf374378454d7727825b87bebbb3f9ef2faa0aa6e155806e3bde698c","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458717
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Spielt {player} f\xFCr {seat} weiter? {seat} ist nicht da.\",\"status\":\"machine\",\"sourceHash\":\"e43e451f4b40796dd4fdcdd07de503cf2096e84268bfaae59ff2bafb41365534\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458718
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Warten, bis der Host deinen Platz ausw\xE4hlt...\",\"status\":\"machine\",\"sourceHash\":\"0a977dd9f0bfcbdde4ecf5dd1864969e426ddd571f4f59e38520aa0422c94351\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458719
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Die gespeicherte Sitzung konnte nicht geladen werden: {detail}","status":"machine","sourceHash":"6b8481aa41fb495627fe15f94a822e2ab10bcbaf42cd5966c7dbb0d95c87beb3","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458720
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Letzte Sitzung vom {time} laden?","status":"machine","sourceHash":"a2ef9cbb60e24020729a77968f3284a446d5425e0b091a166560505b159b7c3a","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306458721
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Das Spiel wurde seit dem Speichern ge\xE4ndert. Fehlende Karten: {count}\",\"status\":\"machine\",\"sourceHash\":\"a9845b53842d113d9e88b23d42f9b85a5afa4d6c9969a49051a30b66ce4babed\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306458722
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: "{\"text\":\"Die letzten \xC4nderungen an diesem Tisch konnten nicht gespeichert werden: {detail}\",\"status\":\"machine\",\"sourceHash\":\"53726877e60a3990f76e262f808403fa1e2928fc0828fb10223331d95838ea7f\",\"provenance\":{\"method\":\"Claude contextual machine draft; English context and CGS glossary\",\"date\":\"2026-12-31\"}}"
+    - rid: 8382933960306459003
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Name:","status":"machine","sourceHash":"a21eabfa54fc161ebd816c29ad89882d1a39bf547fe5df08af43813a97e8842d","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2026-12-31"}}'
+    - rid: 8382933960306459123
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Letzte Sitzung laden","status":"machine","sourceHash":"69823a1e3625d633f7279fac5cc2b3ff14260a54e8543ed87b96791db02d6f78","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459124
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Beim Start dieses Spiels im Einzelspieler die letzte Sitzung laden, vorher fragen oder ein neues Spiel beginnen.","status":"machine","sourceHash":"c88b6f91701935f7bed3117ce3140931cd9197b45e6923144ef8085717e466a4","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459125
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Immer","status":"machine","sourceHash":"ef301baa8a1ddf2cef25e78cc19bc39deaadbbf4f28d71748d5b43ef3a3fa60a","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459126
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Fragen","status":"machine","sourceHash":"5cc9f8b15eb6c2f31036191c1f4b1afd09f61ee9298dbb4a8887059410657100","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'
+    - rid: 8382933960306459127
+      type: {class: Comment, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_CommentText: '{"text":"Nie","status":"machine","sourceHash":"7ef999ed61ba4da13367fa79c721bc8ddff4c79db8c9323146744b7e825fb3e1","provenance":{"method":"Claude contextual machine draft; English context and CGS glossary","date":"2027-01-01"}}'

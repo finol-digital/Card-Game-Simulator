@@ -18,6 +18,7 @@ using Cgs.Cards;
 using Cgs.Decks;
 using Cgs.Play.Drawer;
 using Cgs.Play.Multiplayer;
+using Cgs.Play.Sessions;
 using Cgs.UI.ScrollRects;
 using FinolDigital.Cgs.Json;
 using FinolDigital.Cgs.Json.Unity;
@@ -265,6 +266,22 @@ namespace Cgs.Play
         private readonly List<CardZone> _cardZones = new();
         private readonly List<CardStack> _cardStacks = new();
 
+        /// <summary>Finds a row by its index among the zones that the game defines.</summary>
+        internal CardZone FindCardZone(int zoneIndex)
+        {
+            var index = 0;
+            foreach (Transform child in playAreaCardZone.transform)
+            {
+                var isCardZone = child.TryGetComponent<CardZone>(out var cardZone);
+                if (!isCardZone && !child.TryGetComponent<DiceZone>(out _))
+                    continue;
+                if (index++ == zoneIndex)
+                    return cardZone;
+            }
+
+            return null;
+        }
+
         public CardZone FindCardZoneAt(Vector2 worldPosition)
         {
             playAreaCardZone.GetComponentsInChildren(_cardZones);
@@ -295,9 +312,20 @@ namespace Cgs.Play
         public CardStack CurrentDeckStack { get; set; }
 
         // Solo play: which seat block the next deck load occupies (counts deck loads, not stacks)
-        private int _soloDeckLoadCount;
+        internal int SoloDeckLoadCount { get; set; }
 
-        // Solo play: the start decks are being asked about or loaded, so hosting waits
+        /// <summary>Keeps this table saved.</summary>
+        public GameSessionRecorder Recorder => _recorder ??= gameObject.GetOrAddComponent<GameSessionRecorder>();
+
+        private GameSessionRecorder _recorder;
+
+        /// <summary>The seats of players who are not here; only the host uses these.</summary>
+        internal HeldSeats HeldSeats { get; } = new();
+
+        /// <summary>The guest that the host is being asked about, so that there is one question at a time.</summary>
+        internal CgsNetPlayer SeatAsker { get; set; }
+
+        // Solo play: the last session or the start decks are being asked about or loaded, so hosting waits
         private bool _isStartingDecks;
 
         public LobbyMenu Lobby => _lobby ??= Instantiate(lobbyMenuPrefab).GetOrAddComponent<LobbyMenu>();
@@ -339,6 +367,7 @@ namespace Cgs.Play
         {
             Instance = this;
             CgsNetManager.GetOrCreate();
+            _ = Recorder;
         }
 
         protected void OnEnable()
@@ -407,15 +436,19 @@ namespace Cgs.Play
                 CgsNetManager.Instance.LocalPlayer.RequestRestart();
             else
             {
+                Recorder.Close();
                 ResetPlayArea();
                 drawer.Clear();
+                HeldSeats.Clear();
+                CurrentDeckStack = null;
+                Recorder.BeginNew(Recorder.TableId);
                 StartDecks();
             }
         }
 
         public void ResetPlayArea()
         {
-            _soloDeckLoadCount = 0;
+            SoloDeckLoadCount = 0;
             EndCardMovement();
 
             var rectTransform = (RectTransform)playAreaCardZone.transform;
@@ -478,9 +511,137 @@ namespace Cgs.Play
                 Lobby.Show();
             else
             {
-                StartDecks();
+                StartSolo();
                 StartCoroutine(HostSoloTableWhenReady());
             }
+        }
+
+        private void StartSolo()
+        {
+            var game = CardGameManager.Current;
+            if (GameSessionRecorder.IsDisabled ||
+                PlaySettings.GetLoadLastSession(game.Id) == LastSessionLoading.Never ||
+                !Directory.Exists(game.SessionsDirectoryPath))
+            {
+                StartNewGame();
+                return;
+            }
+
+            _isStartingDecks = true;
+            StartCoroutine(ReadSessions(game, sessions => OfferLastSession(game, sessions.FirstOrDefault())));
+        }
+
+        private void StartNewGame()
+        {
+            Recorder.BeginNew();
+            StartDecks();
+            // Without start decks there is nothing to wait for
+            if (CardGameManager.Current.GameStartDecks.Count == 0)
+                _isStartingDecks = false;
+        }
+
+        private void OfferLastSession(UnityCardGame game, [CanBeNull] GameSession session)
+        {
+            if (session == null)
+            {
+                StartNewGame();
+                return;
+            }
+
+            if (PlaySettings.GetLoadLastSession(game.Id) == LastSessionLoading.Always)
+            {
+                LoadSessionOrStartNew(session);
+                return;
+            }
+
+            var isAnswered = false;
+            CardGameManager.Instance.Messenger.Ask(SessionMessages.LoadLast(session),
+                () => Answer(StartNewGame),
+                () => Answer(() => LoadSessionOrStartNew(session)),
+                () => Answer(() =>
+                {
+                    PlaySettings.SetLoadLastSession(game.Id, LastSessionLoading.Always);
+                    LoadSessionOrStartNew(session);
+                }),
+                // Closing the prompt without an answer also starts a new game
+                () => Answer(StartNewGame));
+            return;
+
+            void Answer(Action action)
+            {
+                if (isAnswered)
+                    return;
+                isAnswered = true;
+                action();
+            }
+        }
+
+        /// <summary>Reads the sessions of this game without holding up the screen, where there are threads.</summary>
+        internal static IEnumerator ReadSessions(UnityCardGame game, Action<IReadOnlyList<GameSession>> onRead)
+        {
+            var store = new GameSessionStore(game.SessionsDirectoryPath);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            yield return null;
+            onRead(store.List());
+#else
+            var reading = System.Threading.Tasks.Task.Run(store.List);
+            while (!reading.IsCompleted)
+                yield return null;
+            if (reading.IsFaulted)
+                Debug.Log(SessionMessages.LoadError + reading.Exception);
+            onRead(reading.IsFaulted ? Array.Empty<GameSession>() : reading.Result);
+#endif
+        }
+
+        private void LoadSessionOrStartNew(GameSession session)
+        {
+            if (TryLoadSession(session))
+                _isStartingDecks = false;
+            else
+                StartNewGame();
+        }
+
+        /// <summary>Replaces the table, which must not be hosted, with a saved one.</summary>
+        /// <returns>Whether it could be loaded. If not, the player is told, and the table is empty.</returns>
+        public bool TryLoadSession(GameSession session)
+        {
+            Recorder.Close();
+            try
+            {
+                var restorable = RestorableSession.Of(session);
+                GameSessionRestore.Restore(this, restorable.Session);
+                // The original stays as it was, in case the game gets back what is missing
+                if (restorable.IsIncomplete)
+                    Recorder.ContinueIncomplete(session);
+                else
+                    Recorder.Continue(session);
+                StartupTimeline.Mark(StartupMilestone.TablePlayable);
+                if (restorable.MissingCardCount > 0)
+                    CardGameManager.Instance.Messenger.Show(SessionMessages.MissingCards(restorable.MissingCardCount));
+                return true;
+            }
+            catch (Exception e)
+            {
+                // A plain log, because development builds show warnings and errors as another dialog
+                Debug.Log(SessionMessages.LoadError + e);
+                CardGameManager.Instance.Messenger.Show(SessionMessages.LoadFailed(e.Message));
+                ClearTable();
+                return false;
+            }
+        }
+
+        private void ClearTable()
+        {
+            ResetPlayArea();
+            drawer.SetLocalHands(Array.Empty<SessionHand>(), 0);
+            HeldSeats.Clear();
+            CurrentDeckStack = null;
+        }
+
+        /// <summary>Goes on alone with the table that was hosted, once hosting it has ended.</summary>
+        internal void ContinueOffline(GameSession session)
+        {
+            TryLoadSession(session);
         }
 
         // A solo table is still hosted on the local network so that others can join, but only once the start decks
@@ -552,6 +713,7 @@ namespace Cgs.Play
         /// </summary>
         public void StartDecksOnceHosting()
         {
+            Recorder.BeginNew();
             StartCoroutine(StartDecksOnceHostingRoutine());
         }
 
@@ -737,8 +899,8 @@ namespace Cgs.Play
             }
             else
             {
-                var blockIndex = _soloDeckLoadCount;
-                _soloDeckLoadCount++;
+                var blockIndex = SoloDeckLoadCount;
+                SoloDeckLoadCount++;
                 if (!TryGetSeatSlotPosition(blockIndex, 0, out var newDeckPosition))
                     newDeckPosition = NewPlayablePosition;
                 List<CardStack> cardStacks = new();
@@ -1145,6 +1307,18 @@ namespace Cgs.Play
                 StartupTimeline.Mark(StartupMilestone.FirstCardAction);
         }
 
+        /// <summary>Shows cards moving to the hand one after another as the server adds them there.</summary>
+        public void ShowDealtCards(IReadOnlyList<UnityCard> cards, CardFlightEnd from, bool isFromFacedown)
+        {
+            for (var i = 0; i < cards.Count; i++)
+                drawer.ExpectCard(cards[i].Id, from, CardFace.Of(cards[i], isFromFacedown),
+                    CardFlight.GetDelay(i, cards.Count));
+            drawer.SelectTab(0);
+
+            if (cards.Count > 0)
+                StartupTimeline.Mark(StartupMilestone.FirstCardAction);
+        }
+
         private IReadOnlyList<UnityCard> PopSoloDeckCards(int count)
         {
             var cards = new List<UnityCard>();
@@ -1355,28 +1529,15 @@ namespace Cgs.Play
         {
             SpawnUnspawnedZones();
 
-            foreach (var board in LocalOnly<Board>())
-                board.SpawnWithLocalState();
+            // Zones were spawned first, so cards in a zone keep their zone. The rest are spawned from the bottom up, so
+            // that what is on top of something else also is for the players who join.
+            var pieces = playAreaCardZone.GetComponentsInChildren<CgsNetPlayable>().Where(playable =>
+                playable is Board or CardStack or CardModel or Die or Counter && IsLocalOnly(playable)).ToList();
+            foreach (var piece in pieces)
+                piece.SpawnWithLocalState();
 
-            var cardStacks = LocalOnly<CardStack>();
-            foreach (var cardStack in cardStacks)
-                cardStack.SpawnWithLocalState();
-
-            // Zones were spawned first, so cards in a zone keep their zone
-            foreach (var cardModel in LocalOnly<CardModel>())
-                cardModel.SpawnWithLocalState();
-
-            foreach (var die in LocalOnly<Die>())
-                die.SpawnWithLocalState();
-
-            foreach (var counter in LocalOnly<Counter>())
-                counter.SpawnWithLocalState();
-
-            return cardStacks;
+            return pieces.OfType<CardStack>().ToList();
         }
-
-        private List<T> LocalOnly<T>() where T : CgsNetPlayable =>
-            playAreaCardZone.GetComponentsInChildren<T>().Where(IsLocalOnly).ToList();
 
         private static bool IsLocalOnly(CgsNetPlayable playable) =>
             playable != null && !playable.IsSpawned && !playable.ToDelete && playable.MyNetworkObject != null;
@@ -1552,8 +1713,9 @@ namespace Cgs.Play
             SceneManager.LoadScene(Tags.MainMenuSceneIndex);
         }
 
-        private static void StopNetworking()
+        private void StopNetworking()
         {
+            Recorder.Close();
             if (CgsNetManager.Instance != null)
                 CgsNetManager.Instance.Stop();
         }
